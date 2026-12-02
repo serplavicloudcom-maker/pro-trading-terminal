@@ -1,6 +1,6 @@
 import os 
 import asyncio
-import logging
+import logging 
 from contextlib import asynccontextmanager
 
 import yfinance as yf
