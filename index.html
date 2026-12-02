@@ -205,7 +205,7 @@ const f = document.getElementById('q').value.toUpperCase().trim();
 PAIRS.filter(function(p) { return p.includes(f); }).forEach(function(p) {
 const d = document.createElement('div');
 d.className = 'card';
-d.innerHTML = p + 'PRO SETUP';
+d.innerHTML = p + '<span>PRO SETUP</span>';
 d.onclick = function() {
 curP = p;
 document.getElementById('p-badge').textContent = p;
@@ -215,20 +215,12 @@ g.appendChild(d);
 });
 }
 function buildSvgChart(arr, color) {
-if (!arr || arr.length < 2) return '';
-const min = Math.min.apply(null, arr);
-const max = Math.max.apply(null, arr);
-const range = (max - min) || 1;
-const w = 260, h = 52;
-const pts = arr.map(function(val, idx) {
-const x = (idx / (arr.length - 1)) * w;
-const y = h - ((val - min) / range) * (h - 8) - 4;
-return x.toFixed(1) + ',' + y.toFixed(1);
-}).join(' ');
-return '' +
-'' +
-'';
+  if (!arr || arr.length < 2) return '';
+  const min = Math.min(...arr), max = Math.max(...arr), rng = (max - min) || 1;
+  const pts = arr.map((v, i) => ((i / (arr.length - 1)) * 260).toFixed(1) + ',' + (48 - ((v - min) / rng) * 40).toFixed(1)).join(' ');
+  return '<svg width="100%" height="52" viewBox="0 0 260 52"><polyline fill="none" stroke="' + color + '" stroke-width="2.5" points="' + pts + '"/></svg>';
 }
+
 function startCountdown(m) {
 if (timerInt) clearInterval(timerInt);
 let s = m * 60;
@@ -270,24 +262,23 @@ const bull = j.bull_power || 50;
 const rh = (j.reasons || []).map(function(x) { return '• ' + x + ''; }).join('');
 const tb = j.direction !== 'PAUSE' ? '' + d.startTimer + ' (' + m + ' ' + d.m + ')' : '';
 const svgHtml = buildSvgChart(j.chart, col);
-r.innerHTML =
-'' +
-'' + arrow + '' +
-'' + dir + '' +
-'' +
-'' +
-'' + d.prob + ' / ' + d.entry + '' + j.win_prob + '% • ' + j.entry + '' +
-'' + d.fvg + '' + j.fvg_status + '' +
-'' + d.brk + '' + j.brk_status + '' +
-'' + d.pat + '' + j.pat_status + '' +
-'' +
-'' +
-'' + d.chart + 'RSI: ' + j.rsi + ' | ' + j.volatility + '' +
-svgHtml +
-'' +
-'' + d.buyers + ' ' + bull + '%' + (100 - bull) + '% ' + d.sellers + '' +
-'' +
-'' + rh + '' + tb;
+    const rh = (j.reasons || []).map(x => '<li>• ' + x + '</li>').join('');
+    const tb = j.direction !== 'PAUSE' ? '<button class="timer-btn" id="t-countdown" onclick="startCountdown(' + m + ')">' + d.startTimer + ' (' + m + ' ' + d.m + ')</button>' : '';
+
+    r.innerHTML =
+      '<div class="arrow-wrap"><div class="big-arrow" style="color:' + col + ';background:' + bgArrow + ';border:2px solid ' + col + '">' + arrow + '</div>' +
+      '<div class="sig-dir" style="color:' + col + '">' + dir + '</div></div>' +
+      '<div class="tel-grid">' +
+        '<div class="tel-item"><small>' + d.prob + ' / ' + d.entry + '</small><b>' + j.win_prob + '% • ' + j.entry + '</b></div>' +
+        '<div class="tel-item"><small>' + d.fvg + '</small><b>' + j.fvg_status + '</b></div>' +
+        '<div class="tel-item"><small>' + d.brk + '</small><b>' + j.brk_status + '</b></div>' +
+        '<div class="tel-item"><small>' + d.pat + '</small><b>' + j.pat_status + '</b></div>' +
+      '</div>' +
+      '<div class="chart-box"><div class="chart-title"><span>' + d.chart + '</span><span>RSI: ' + j.rsi + ' | ' + j.volatility + '</span></div>' + svgHtml + '</div>' +
+      '<div class="sent-labels"><span>' + d.buyers + ' ' + bull + '%</span><span>' + (100 - bull) + '% ' + d.sellers + '</span></div>' +
+      '<div class="sent-bar"><div class="sent-fill" style="width:' + bull + '%"></div></div>' +
+      '<ul class="reasons">' + rh + '</ul>' + tb;
+
 } catch (e) {
 r.innerHTML = 'Error';
 }
