@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PRO Signals Terminal</title>
+<script src="https://telegram.org"></script>
+<link rel="preconnect" href="https://googleapis.com">
+<link rel="preconnect" href="https://gstatic.com" crossorigin>
+<link href="https://googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: linear-gradient(145deg, #0b1120 0%, #172033 50%, #1e1b4b 100%);
+  --card: rgba(255, 255, 255, 0.06);
+  --card-hover: rgba(255, 255, 255, 0.12);
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #6366f1;
+  --nav-bg: rgba(11, 17, 32, 0.88);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding-bottom: 92px;
+  transition: background 0.4s ease;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  background: rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.dots { display: flex; gap: 10px; align-items: center; }
+.dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.65);
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.dot:active { transform: scale(0.88); }
+
+.lang {
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-weight: 500;
+  font-size: 13px;
+  outline: none;
+}
+.lang option { background: #0f172a; color: #fff; }
+
+.page { display: none; padding: 16px; animation: fadeIn 0.25s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.search-wrap { position: relative; margin-bottom: 16px; }
+.search {
+  width: 100%;
+  padding: 13px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: #fff;
+  font-size: 14.5px;
+  outline: none;
+  backdrop-filter: blur(10px);
+  transition: border-color 0.2s;
+}
+.search::placeholder { color: var(--muted); }
+.search:focus { border-color: var(--accent); }
+
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 18px 6px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.card span { font-size: 11px; font-weight: 400; color: var(--muted); }
+.card:active { transform: scale(0.95); background: var(--card-hover); border-color: var(--accent); }
+
+.back {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 16px;
+  border-radius: 12px;
+  font-weight: 500;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.t-head { text-align: center; margin: 16px 0 20px; }
+.t-head h2 { font-weight: 600; font-size: 19px; margin-bottom: 8px; }
+.badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  padding: 6px 18px;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.4px;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+}
+
+.t-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.t-btn {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 15px;
+  border-radius: 16px;
+  font-size: 15.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.t-btn:active { background: var(--accent); border-color: var(--accent); transform: scale(0.97); }
+
+.res {
+  margin-top: 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding: 18px;
+  border-radius: 20px;
+  display: none;
+  backdrop-filter: blur(14px);
+}
+
+.sig-dir { font-size: 22px; font-weight: 700; text-align: center; margin-bottom: 10px; }
+.sig-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 14px; }
+.pill {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid var(--border);
+  padding: 5px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: #e2e8f0;
+}
+
+.sent-wrap { margin: 12px 0 14px; }
+.sent-labels { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-bottom: 5px; }
+.sent-bar { height: 7px; background: #ef4444; border-radius: 10px; overflow: hidden; display: flex; }
+.sent-fill { background: #10b981; height: 100%; transition: width 0.5s ease; }
+
+.reasons { border-top: 1px solid var(--border); padding-top: 12px; font-size: 13px; color: #cbd5e1; line-height: 1.45; }
+.reasons li { margin-bottom: 6px; list-style: none; padding-left: 16px; position: relative; }
+.reasons li::before { content: "•"; color: var(--accent); position: absolute; left: 0; font-weight: bold; }
+
+.timer-btn {
+  width: 100%;
+  margin-top: 12px;
+  padding: 11px;
+  border-radius: 12px;
+  border: 1px solid var(--accent);
+  background: rgba(99, 102, 241, 0.18);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.earn { display: flex; flex-direction: column; gap: 12px; }
+.box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 16px;
+}
+.st-tbl {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 14px;
+  padding: 12px 4px;
+  text-align: center;
+}
+.st-col:nth-child(2) { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+.st-col div { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.st-col b { font-size: 18px; font-weight: 700; }
+
+.rst {
+  display: block;
+  margin: 12px auto 0;
+  background: rgba(255,255,255,0.08);
+  color: var(--muted);
+  border: 0;
+  padding: 6px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.row { display: flex; gap: 10px; margin: 12px 0; }
+.fld { flex: 1; }
+.fld label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+.fld input {
+  width: 100%;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(0,0,0,0.25);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  outline: none;
+}
+
+.acts { display: flex; gap: 10px; }
+.acts button {
+  flex: 1;
+  border: 0;
+  padding: 12px;
+  border-radius: 14px;
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(0,0,0,0.22);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  border-left: 4px solid #10b981;
+}
+.tr.l { border-left-color: #ef4444; }
+
+.info-b {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 16px;
+  margin-bottom: 12px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #cbd5e1;
+}
+.info-b h3 { font-size: 15.5px; font-weight: 600; margin-bottom: 6px; color: #fff; }
+
+.nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 72px;
+  background: var(--nav-bg);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  display: flex;
+  padding: 6px 12px;
+  gap: 8px;
+  z-index: 20;
+}
+.n-btn {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  transition: 0.2s;
+}
+.n-btn span:first-child { font-size: 18px; }
+.n-btn.active {
+  color: #fff;
+  background: rgba(99, 102, 241, 0.22);
+  font-weight: 600;
+}
+
+.loader {
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgba(255,255,255,0.15);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 10px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="dots">
+    <div class="dot" style="background:linear-gradient(145deg,#0b1120,#1e1b4b)" onclick="setTheme('linear-gradient(145deg, #0b1120 0%, #172033 50%, #1e1b4b 100%)', '#6366f1')"></div>
+    <div class="dot" style="background:linear-gradient(145deg,#042f2e,#064e3b)" onclick="setTheme('linear-gradient(145deg, #042f2e 0%, #064e3b 100%)', '#10b981')"></div>
+    <div class="dot" style="background:linear-gradient(145deg,#2e1065,#1e1b4b)" onclick="setTheme('linear-gradient(145deg, #2e1065 0%, #1e1b4b 100%)', '#a855f7')"></div>
+    <div class="dot" style="background:linear-gradient(145deg,#18181b,#27272a)" onclick="setTheme('linear-gradient(145deg, #18181b 0%, #27272a 100%)', '#3b82f6')"></div>
+  </div>
+  <select class="lang" id="lang" onchange="setLang()">
+    <option value="uk">🇺🇦 UA</option>
+    <option value="ru">🇷🇺 RU</option>
+    <option value="en">🇬🇧 EN</option>
+  </select>
+</div>
+
+<div id="p-info" class="page">
+  <div class="info-b">
+    <h3 id="i-t1">Комплексний аналіз індикаторів</h3>
+    <p id="i-d1">Алгоритм одночасно перевіряє тренд за ковзними середніми EMA (9/21), імпульс за MACD, зони перекупленості RSI (14), Stochastic та межі каналу Bollinger Bands.</p>
+  </div>
+  <div class="info-b">
+    <h3 id="i-t2">Радар настрою та захист від флету</h3>
+    <p id="i-d2">Шкала сили покупців і продавців показує перевагу на ринку. Якщо волатильність занадто низька, термінал видає сигнал «ПАУЗА», зберігаючи ваш баланс.</p>
+  </div>
+  <div class="info-b">
+    <h3 id="i-t3">Управління капіталом</h3>
+Оптимальний розмір ставки — 1–3% від депозиту. Фіксуйте кожну угоду у вкладці «Заробіток», щоб стежити за реальним вінрейтом.
+← Назад до пар
+
+Виберіть час експірації
+EUR/USD
+
+
+3 хв
+5 хв
+10 хв
+15 хв
+
+
+Статистика торгівлі
+
+Плюс0
+Вінрейт0%
+Мінус0
+
+Скинути статистику
+Чистий прибуток:
+$0.00
+
+
+Ставка ($)
+Виплата (%)
+
+
++ Угода в плюс
+- Угода в мінус
+
+Історія угод
+
+
+
+📘Інфо
+📊Сигнали
+💼Заробіток
+if (window.Telegram && Telegram.WebApp) {
+Telegram.WebApp.ready();
+Telegram.WebApp.expand();
+}
+const PAIRS = [
+'EUR/USD','GBP/USD','USD/JPY','USD/CHF','AUD/USD','USD/CAD','NZD/USD',
+'EUR/GBP','EUR/JPY','EUR/CHF','EUR/AUD','EUR/CAD','EUR/NZD','GBP/JPY',
+'GBP/CHF','GBP/AUD','GBP/CAD','GBP/NZD','AUD/JPY','AUD/CHF','AUD/CAD',
+'AUD/NZD','CAD/JPY','CAD/CHF','CHF/JPY','NZD/JPY','NZD/CHF','NZD/CAD'
+];
+let curP = 'EUR/USD', curM = 5, lang = 'uk', timerInt = null;
+let st = JSON.parse(localStorage.getItem('pro_st_v2') || '{"w":0,"l":0,"p":0,"h":[]}');
+const T = {
+uk: {
+ni1: 'Інфо', ni2: 'Сигнали', ni3: 'Заробіток',
+q: 'Пошук валютної пари (напр. EUR)...', t: 'Виберіть час експірації', b: '← Назад до пар',
+m: 'хв', an: 'Сканування графіка та індикаторів...',
+buy: 'ВГОРУ (CALL)', sell: 'ВНИЗ (PUT)', pause: 'ПАУЗА (Флет)',
+prob: 'Точність', entry: 'Вхід', vol: 'Волатильність',
+buyers: 'Покупці', sellers: 'Продавці',
+startTimer: '⏱ Запустити таймер угоди', timerDone: '✅ Час угоди вийшов!',
+pr: 'Статистика торгівлі', w: 'Плюс', l: 'Мінус', wr: 'Вінрейт',
+rst: 'Скинути статистику', tot: 'Чистий прибуток:', st: 'Ставка ($)', po: 'Виплата (%)',
+bwin: '+ Угода в плюс', bloss: '- Угода в мінус', h: 'Історія угод',
+it1: 'Комплексний аналіз індикаторів', id1: 'Алгоритм одночасно перевіряє тренд за ковзними середніми EMA (9/21), імпульс за MACD, зони перекупленості RSI (14), Stochastic та межі каналу Bollinger Bands.',
+it2: 'Радар настрою та захист від флету', id2: 'Шкала сили покупців і продавців показує перевагу на ринку. Якщо волатильність занадто низька, термінал видає сигнал «ПАУЗА», зберігаючи ваш баланс.',
+it3: 'Управління капіталом', id3: 'Оптимальний розмір ставки — 1–3% від депозиту. Фіксуйте кожну угоду у вкладці «Заробіток», щоб стежити за реальним вінрейтом.'
+},
+ru: {
+ni1: 'Инфо', ni2: 'Сигналы', ni3: 'Заработок',
+q: 'Поиск валютной пары (напр. EUR)...', t: 'Выберите время экспирации', b: '← Назад к парам',
+m: 'мин', an: 'Сканирование графика и индикаторов...',
+buy: 'ВВЕРХ (CALL)', sell: 'ВНИЗ (PUT)', pause: 'ПАУЗА (Флэт)',
+prob: 'Точность', entry: 'Вход', vol: 'Волатильность',
+buyers: 'Покупатели', sellers: 'Продавцы',
+startTimer: '⏱ Запустить таймер сделки', timerDone: '✅ Время сделки истекло!',
+pr: 'Статистика торговли', w: 'Плюс', l: 'Минус', wr: 'Винрейт',
+rst: 'Сбросить статистику', tot: 'Чистая прибыль:', st: 'Ставка ($)', po: 'Выплата (%)',
+bwin: '+ Сделка в плюс', bloss: '- Сделка в минус', h: 'История сделок',
+it1: 'Комплексный анализ индикаторов', id1: 'Алгоритм одновременно проверяет тренд по скользящим средним EMA (9/21), импульс по MACD, зоны перекупленности RSI (14), Stochastic и границы канала Bollinger Bands.',
+it2: 'Радар настроения и защита от флэта', id2: 'Шкала силы покупателей и продавцов показывает перевес на рынке. Если волатильность слишком низкая, терминал выдает сигнал «ПАУЗА», сохраняя депозит.',
+it3: 'Управление капиталом', id3: 'Оптимальный размер ставки — 1–3% от депозита. Фиксируйте каждую сделку во вкладке «Заработок», чтобы следить за реальным винрейтом.'
+},
+en: {
+ni1: 'Info', ni2: 'Signals', ni3: 'Earnings',
+q: 'Search currency pair (e.g. EUR)...', t: 'Choose expiration time', b: '← Back to pairs',
+m: 'min', an: 'Scanning chart & indicators...',
+buy: 'UP (CALL)', sell: 'DOWN (PUT)', pause: 'PAUSE (Flat)',
+prob: 'Accuracy', entry: 'Entry', vol: 'Volatility',
+buyers: 'Buyers', sellers: 'Sellers',
+startTimer: '⏱ Start trade timer', timerDone: '✅ Trade time expired!',
+pr: 'Trading Statistics', w: 'Wins', l: 'Losses', wr: 'Winrate',
+rst: 'Reset statistics', tot: 'Net Profit:', st: 'Stake ($)', po: 'Payout (%)',
+bwin: '+ Win Trade', bloss: '- Loss Trade', h: 'Trade History',
+it1: 'Multi-Indicator Analysis', id1: 'The algorithm simultaneously checks trend via EMA (9/21), momentum via MACD, RSI (14), Stochastic overbought/oversold zones, and Bollinger Bands.',
+it2: 'Sentiment Radar & Flat Protection', id2: 'The buyer/seller power bar shows market dominance. If volatility is too low, the terminal outputs PAUSE to protect your balance.',
+it3: 'Capital Management', id3: 'Optimal trade size is 1–3% of your deposit. Log every trade in the Earnings tab to monitor your real winrate.'
+}
+};
+function setTheme(bg, accent) {
+document.documentElement.style.setProperty('--bg', bg);
+document.documentElement.style.setProperty('--accent', accent);
+}
+function tab(n) {
+if (timerInt) clearInterval(timerInt);
+document.querySelectorAll('.page').forEach(e => e.classList.remove('active'));
+document.querySelectorAll('.n-btn').forEach(e => e.classList.remove('active'));
+document.getElementById('p-' + n).classList.add('active');
+const navBtn = document.getElementById('n-' + n);
+if (navBtn) navBtn.classList.add('active');
+document.getElementById('res').style.display = 'none';
+}
+function drawPairs() {
+const g = document.getElementById('grid');
+g.innerHTML = '';
+const f = document.getElementById('q').value.toUpperCase().trim();
+PAIRS.filter(p => p.includes(f)).forEach(p => {
+const d = document.createElement('div');
+d.className = 'card';
+d.innerHTML = ${p}<span>FX OTC / LIVE</span>;
+d.onclick = () => {
+curP = p;
+document.getElementById('p-badge').textContent = p;
+tab('time');
+};
+g.appendChild(d);
+});
+}
+function startCountdown(minutes) {
+if (timerInt) clearInterval(timerInt);
+let sec = minutes * 60;
+const btn = document.getElementById('t-countdown');
+timerInt = setInterval(() => {
+sec--;
+if (sec <= 0) {
+clearInterval(timerInt);
+btn.textContent = T[lang].timerDone;
+btn.style.background = 'rgba(16, 185, 129, 0.25)';
+return;
+}
+const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+const ss = String(sec % 60).padStart(2, '0');
+btn.textContent = ⏳ ${mm}:${ss};
+}, 1000);
+}
+async function sig(m) {
+if (timerInt) clearInterval(timerInt);
+curM = m;
+const d = T[lang];
+const r = document.getElementById('res');
+r.style.display = 'block';
+r.innerHTML = <div style="text-align:center;padding:12px"><div class="loader"></div><div style="font-size:13.5px;color:var(--muted)">${d.an}</div></div>;
+try {
+const res = await fetch('/api/signal', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ pair: curP, minutes: m, lang: lang })
+});
+const j = await res.json();
+if (j.error) {
+r.innerHTML = <div style="color:#ef4444;text-align:center;font-size:14px">${j.error}</div>;
+return;
+}
+let dir = d.pause, col = '#f59e0b', arrow = '⏸';
+if (j.direction === 'BUY') { dir = d.buy; col = '#10b981'; arrow = '▲'; }
+if (j.direction === 'SELL') { dir = d.sell; col = '#ef4444'; arrow = '▼'; }
+const bull = j.bull_power || 50;
+const bear = 100 - bull;
+const reasonsHtml = (j.reasons || []).map(x => <li>${x}</li>).join('');
+const timerBtnHtml = j.direction !== 'PAUSE'
+? <button class="timer-btn" id="t-countdown" onclick="startCountdown(${m})">${d.startTimer} (${m} ${d.m})</button>
+: '';
+r.innerHTML = `
+${arrow} ${dir}
+
+${d.prob}: ${j.win_prob}%
+${d.entry}: ${j.entry}
+RSI: ${j.rsi}
+${d.vol}: ${j.volatility}
+
+
+
+${d.buyers} ${bull}%
+${bear}% ${d.sellers}
+
+
+
+
+${reasonsHtml}
+${timerBtnHtml}
+; } catch (e) { r.innerHTML = Connection error`;
+}
+}
+function upd() {
+document.getElementById('w-c').textContent = st.w;
+document.getElementById('l-c').textContent = st.l;
+const tot = st.w + st.l;
+document.getElementById('wr-v').textContent = (tot ? Math.round((st.w / tot) * 100) : 0) + '%';
+const tv = document.getElementById('tot-v');
+tv.textContent = (st.p >= 0 ? '+$' : '-$') + Math.abs(st.p).toFixed(2);
+tv.style.color = st.p >= 0 ? '#10b981' : '#ef4444';
+const hl = document.getElementById('h-list');
+hl.innerHTML = '';
+st.h.forEach(x => {
+const div = document.createElement('div');
+div.className = 'tr' + (x.w ? '' : ' l');
+div.innerHTML = <div><b>${x.p}</b> <span style="color:var(--muted);font-size:12px">(${x.m}m • ${x.t1})</span></div> <div style="font-weight:700;color:${x.w ? '#10b981' : '#ef4444'}">${x.a}</div>;
+hl.appendChild(div);
+});
+}
+function addTr(w) {
+const s = +document.getElementById('stk').value || 0;
+const pay = +document.getElementById('pay').value || 0;
+if (s <= 0) return;
+const n = new Date();
+const dl = w ? s * (pay / 100) : -s;
+if (w) st.w++; else st.l++;
+st.p += dl;
+st.h.unshift({
+p: curP,
+m: curM,
+t1: n.toTimeString().slice(0, 5),
+w: w,
+a: (w ? '+$' : '-$') + Math.abs(dl).toFixed(2)
+});
+if (st.h.length > 25) st.h.pop();
+localStorage.setItem('pro_st_v2', JSON.stringify(st));
+upd();
+}
+function rst() {
+st = { w: 0, l: 0, p: 0, h: [] };
+localStorage.setItem('pro_st_v2', JSON.stringify(st));
+upd();
+}
+function setLang() {
+lang = document.getElementById('lang').value;
+const d = T[lang];
+document.getElementById('ni-1').textContent = d.ni1;
+document.getElementById('ni-2').textContent = d.ni2;
+document.getElementById('ni-3').textContent = d.ni3;
+document.getElementById('q').placeholder = d.q;
+document.getElementById('t-lbl').textContent = d.t;
+document.getElementById('b-btn').textContent = d.b;
+document.getElementById('m3').textContent = '3 ' + d.m;
+document.getElementById('m5').textContent = '5 ' + d.m;
+document.getElementById('m10').textContent = '10 ' + d.m;
+document.getElementById('m15').textContent = '15 ' + d.m;
+document.getElementById('pr-lbl').textContent = d.pr;
+document.getElementById('w-lbl').textContent = d.w;
+document.getElementById('l-lbl').textContent = d.l;
+document.getElementById('wr-lbl').textContent = d.wr;
+document.getElementById('rst-btn').textContent = d.rst;
+document.getElementById('tot-lbl').textContent = d.tot;
+document.getElementById('st-lbl').textContent = d.st;
+document.getElementById('po-lbl').textContent = d.po;
+document.getElementById('btn-win').textContent = d.bwin;
+document.getElementById('btn-loss').textContent = d.bloss;
+document.getElementById('h-lbl').textContent = d.h;
+document.getElementById('i-t1').textContent = d.it1;
+document.getElementById('i-d1').textContent = d.id1;
+document.getElementById('i-t2').textContent = d.it2;
+document.getElementById('i-d2').textContent = d.id2;
+document.getElementById('i-t3').textContent = d.it3;
+document.getElementById('i-d3').textContent = d.id3;
+}
+drawPairs();
+upd();
