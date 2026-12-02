@@ -115,35 +115,29 @@ def analyze_market(df: pd.DataFrame):
     high = df['High']
     low = df['Low']
 
-    # 1. EMA 9 & 21
     ema9 = close.ewm(span=9, adjust=False).mean()
     ema21 = close.ewm(span=21, adjust=False).mean()
 
-    # 2. RSI (14)
     delta = close.diff()
     gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
     loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
     rs = gain / loss.replace(0, np.nan)
     rsi = 100 - (100 / (1 + rs))
 
-    # 3. MACD (12, 26, 9)
     ema12 = close.ewm(span=12, adjust=False).mean()
     ema26 = close.ewm(span=26, adjust=False).mean()
     macd = ema12 - ema26
     macd_sig = macd.ewm(span=9, adjust=False).mean()
 
-    # 4. Bollinger Bands (20, 2)
     sma20 = close.rolling(window=20).mean()
     std20 = close.rolling(window=20).std()
     bb_upper = sma20 + (std20 * 2)
     bb_lower = sma20 - (std20 * 2)
 
-    # 5. Stochastic (14, 3)
     low14 = low.rolling(window=14).min()
     high14 = high.rolling(window=14).max()
     stoch_k = 100 * ((close - low14) / (high14 - low14).replace(0, np.nan))
 
-    # Волатильність (ширина каналу Боллінджера у %)
     bb_width = ((bb_upper.iloc[-1] - bb_lower.iloc[-1]) / sma20.iloc[-1]) * 100
 
     return {
@@ -253,4 +247,3 @@ if __name__ == "__main__":
     import uvicorn
     port = int(os.environ.get("PORT", 10000))
     uvicorn.run(app, host="0.0.0.0", port=port)
-    
