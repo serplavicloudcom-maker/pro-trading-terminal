@@ -130,10 +130,13 @@ body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:88px
     </div>
     <div class="acts"><button style="background:#10b981" onclick="addTr(1)" id="btn-win">+ Плюс</button><button style="background:#ef4444" onclick="addTr(0)" id="btn-loss">- Мінус</button></div>
   </div>
-  Історія
-📘Інфо
-📊Сигнали
-💼Заробіток
+
+<nav class="nav">
+  <button class="n-btn" id="n-info" onclick="tab('info')"><span>📘</span><span id="ni-1">Інфо</span></button>
+  <button class="n-btn active" id="n-signals" onclick="tab('signals')"><span>📊</span><span id="ni-2">Сигнали</span></button>
+  <button class="n-btn" id="n-earn" onclick="tab('earn')"><span>💼</span><span id="ni-3">Заробіток</span></button>
+</nav>
+<script>
 const PAIRS = ['EUR/USD','GBP/USD','USD/JPY','USD/CHF','AUD/USD','USD/CAD','NZD/USD','EUR/GBP','EUR/JPY','EUR/CHF','EUR/AUD','EUR/CAD','EUR/NZD','GBP/JPY','GBP/CHF','GBP/AUD','GBP/CAD','GBP/NZD','AUD/JPY','AUD/CHF','AUD/CAD','AUD/NZD','CAD/JPY','CAD/CHF','CHF/JPY','NZD/JPY','NZD/CHF','NZD/CAD'];
 let curP = 'EUR/USD', curM = 5, lang = 'uk', timerInt = null;
 let st = JSON.parse(localStorage.getItem('pro_st_v2') || '{"w":0,"l":0,"p":0,"h":[]}');
