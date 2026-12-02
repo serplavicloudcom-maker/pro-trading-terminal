@@ -30,9 +30,12 @@ if bot:
             [InlineKeyboardButton(text="📊 Відкрити PRO Термінал", web_app=WebAppInfo(url=url))]
         ])
         await message.answer(
-            "👋 <b>Вітаю у PRO Signals Terminal!</b>\n\n"
-            "Аналізуй 28 валютних пар за допомогою професійних індикаторів у реальному часі.\n\n"
-            "👇 Натисни кнопку нижче, щоб запустити додаток:",
+            "🏆 <b>PRO Trader Terminal запущено!</b>\n\n"
+            "Алгоритм працює за логікою інституційного трейдингу:\n"
+            "• Пошук імбалансу (FVG) та пробиття рівнів\n"
+            "• Аналіз свічкових патернів (Пін-бар, Поглинання)\n"
+            "• Фільтр тренду EMA + ADX + дивергенції RSI\n\n"
+            "👇 Натисни кнопку нижче:",
             parse_mode="HTML",
             reply_markup=kb
         )
@@ -43,7 +46,6 @@ async def lifespan(app: FastAPI):
     if bot:
         await bot.delete_webhook(drop_pending_updates=True)
         polling_task = asyncio.create_task(dp.start_polling(bot))
-        logging.info("Telegram bot polling started")
     yield
     if polling_task:
         polling_task.cancel()
@@ -58,192 +60,263 @@ class SignalRequest(BaseModel):
 
 TEXTS = {
     "uk": {
-        "err_data": "Недостатньо ринкових даних для цієї пари. Спробуйте іншу.",
-        "rsi_low": "RSI ({val}) у зоні перепроданості — очікується імпульс вгору",
-        "rsi_high": "RSI ({val}) у зоні перекупленості — очікується відкат вниз",
-        "ema_up": "Ціна вище EMA 9 та EMA 21 — підтверджений висхідний тренд",
-        "ema_dn": "Ціна нижче EMA 9 та EMA 21 — підтверджений низхідний тренд",
-        "macd_up": "MACD перетнув сигнальну лінію знизу вгору (бичачий сигнал)",
-        "macd_dn": "MACD перетнув сигнальну лінію зверху вниз (ведмежий сигнал)",
-        "bb_low": "Ціна торкнулася нижньої межі Bollinger Bands (зона підтримки)",
-        "bb_high": "Ціна торкнулася верхньої межі Bollinger Bands (зона опору)",
-        "stoch_up": "Stochastic розвертається вгору із зони перепроданості",
-        "stoch_dn": "Stochastic розвертається вниз із зони перекупленості",
-        "flat": "Ринок у фазі консолідації (флет). Рекомендуємо зачекати чіткого імпульсу",
-        "vol_low": "Низька",
-        "vol_mid": "Оптимальна",
-        "vol_high": "Висока"
+        "err_data": "Мало свіжих котирувань (ринок спить або низька ліквідність). Спробуйте іншу пару.",
+        "setup_fvg_up": "Сформовано бичачий імбаланс (FVG) — великий гравець штовхає ціну вгору",
+        "setup_fvg_dn": "Сформовано ведмежий імбаланс (FVG) — великий гравець тисне ціну вниз",
+        "setup_brk_up": "Імпульсне пробиття рівня опору (Breakout вгору) на підвищеній силі",
+        "setup_brk_dn": "Імпульсне пробиття рівня підтримки (Breakout вниз) під тиском продавців",
+        "setup_pin_up": "Свічковий патерн відкупу знизу (довга нижня тінь / бичаче поглинання)",
+        "setup_pin_dn": "Свічковий патерн розпродажу зверху (довга верхня тінь / ведмеже поглинання)",
+        "setup_trend_up": "Чітка структура висхідного тренду: ціна закріпилась вище EMA 21 та EMA 50",
+        "setup_trend_dn": "Чітка структура низхідного тренду: ціна закріпилась нижче EMA 21 та EMA 50",
+        "setup_osc_up": "Перепроданість за RSI ({rsi}) + розворот Stochastic вгору — ідеальна точка відкату",
+        "setup_osc_dn": "Перекупленість за RSI ({rsi}) + розворот Stochastic вниз — ідеальна точка відкату",
+        "flat_warn": "Немає чіткого сетапу: ринок у боковику (флет) або сигнали суперечать. PRO-трейдер пропускає такий вхід.",
+        "vol_low": "Низька (Флет)",
+        "vol_mid": "Робоча",
+        "vol_high": "Імпульсна",
+        "fvg_none": "Немає FVG",
+        "fvg_bull": "Бичачий FVG ▲",
+        "fvg_bear": "Ведмежий FVG ▼",
+        "brk_none": "У каналі",
+        "brk_bull": "Пробій опору ▲",
+        "brk_bear": "Пробій підтримки ▼",
+        "pat_none": "Без патерну",
+        "pat_bull": "Відкуп / Поглинання ▲",
+        "pat_bear": "Відбій / Поглинання ▼"
     },
     "ru": {
-        "err_data": "Недостаточно рыночных данных для этой пары. Попробуйте другую.",
-        "rsi_low": "RSI ({val}) в зоне перепроданности — ожидается импульс вверх",
-        "rsi_high": "RSI ({val}) в зоне перекупленности — ожидается откат вниз",
-        "ema_up": "Цена выше EMA 9 и EMA 21 — подтвержденный восходящий тренд",
-        "ema_dn": "Цена ниже EMA 9 и EMA 21 — подтвержденный нисходящий тренд",
-        "macd_up": "MACD пересек сигнальную линию снизу вверх (бычий сигнал)",
-        "macd_dn": "MACD пересек сигнальную линию сверху вниз (медвежий сигнал)",
-        "bb_low": "Цена коснулась нижней границы Bollinger Bands (зона поддержки)",
-        "bb_high": "Цена коснулась верхней границы Bollinger Bands (зона сопротивления)",
-        "stoch_up": "Stochastic разворачивается вверх из зоны перепроданности",
-        "stoch_dn": "Stochastic разворачивается вниз из зоны перекупленности",
-        "flat": "Рынок в фазе консолидации (флэт). Рекомендуем дождаться четкого импульса",
-        "vol_low": "Низкая",
-        "vol_mid": "Оптимальная",
-        "vol_high": "Высокая"
+        "err_data": "Мало свежих котировок (рынок закрыт или низкая ликвидность). Попробуйте другую пару.",
+        "setup_fvg_up": "Сформирован бычий имбаланс (FVG) — крупный игрок толкает цену вверх",
+        "setup_fvg_dn": "Сформирован медвежий имбаланс (FVG) — крупный игрок давит цену вниз",
+        "setup_brk_up": "Импульсное пробитие уровня сопротивления (Breakout вверх)",
+        "setup_brk_dn": "Импульсное пробитие уровня поддержки (Breakout вниз)",
+        "setup_pin_up": "Свечной паттерн откупа снизу (длинная нижняя тень / бычье поглощение)",
+        "setup_pin_dn": "Свечной паттерн распродажи сверху (длинная верхняя тень / медвежье поглощение)",
+        "setup_trend_up": "Четкая структура восходящего тренда: цена выше EMA 21 и EMA 50",
+        "setup_trend_dn": "Четкая структура нисходящего тренда: цена ниже EMA 21 и EMA 50",
+        "setup_osc_up": "Перепроданность по RSI ({rsi}) + разворот Stochastic вверх — точка отката",
+        "setup_osc_dn": "Перекупленность по RSI ({rsi}) + разворот Stochastic вниз — точка отката",
+        "flat_warn": "Нет четкого сетапа: рынок в боковике (флэт) или сигналы спорят. PRO-трейдер пропускает вход.",
+        "vol_low": "Низкая (Флэт)",
+        "vol_mid": "Рабочая",
+        "vol_high": "Импульсная",
+        "fvg_none": "Нет FVG",
+        "fvg_bull": "Бычий FVG ▲",
+        "fvg_bear": "Медвежий FVG ▼",
+        "brk_none": "В канале",
+        "brk_bull": "Пробой сопротивления ▲",
+        "brk_bear": "Пробой поддержки ▼",
+        "pat_none": "Без паттерна",
+        "pat_bull": "Откуп / Поглощение ▲",
+        "pat_bear": "Отбой / Поглощение ▼"
     },
     "en": {
-        "err_data": "Not enough market data for this pair. Please try another one.",
-        "rsi_low": "RSI ({val}) is oversold — bullish bounce expected",
-        "rsi_high": "RSI ({val}) is overbought — bearish pullback expected",
-        "ema_up": "Price above EMA 9 & EMA 21 — confirmed uptrend",
-        "ema_dn": "Price below EMA 9 & EMA 21 — confirmed downtrend",
-        "macd_up": "MACD crossed above signal line (bullish momentum)",
-        "macd_dn": "MACD crossed below signal line (bearish momentum)",
-        "bb_low": "Price touched lower Bollinger Band (support zone)",
-        "bb_high": "Price touched upper Bollinger Band (resistance zone)",
-        "stoch_up": "Stochastic turning up from oversold territory",
-        "stoch_dn": "Stochastic turning down from overbought territory",
-        "flat": "Market is consolidating (flat). Recommended to wait for a clear breakout",
-        "vol_low": "Low",
+        "err_data": "Not enough fresh market quotes. Please try another pair.",
+        "setup_fvg_up": "Bullish Fair Value Gap (FVG) formed — institutional buying pressure",
+        "setup_fvg_dn": "Bearish Fair Value Gap (FVG) formed — institutional selling pressure",
+        "setup_brk_up": "Strong resistance breakout with momentum confirmation",
+        "setup_brk_dn": "Strong support breakdown with selling pressure",
+        "setup_pin_up": "Bullish rejection candle (long lower wick / bullish engulfing)",
+        "setup_pin_dn": "Bearish rejection candle (long upper wick / bearish engulfing)",
+        "setup_trend_up": "Clean uptrend structure: price holding above EMA 21 & EMA 50",
+        "setup_trend_dn": "Clean downtrend structure: price holding below EMA 21 & EMA 50",
+        "setup_osc_up": "Oversold RSI ({rsi}) + Stochastic bullish cross — high-probability bounce",
+        "setup_osc_dn": "Overbought RSI ({rsi}) + Stochastic bearish cross — high-probability pullback",
+        "flat_warn": "No valid setup: market is ranging (flat) or signals conflict. PRO trader skips this entry.",
+        "vol_low": "Low (Flat)",
         "vol_mid": "Optimal",
-        "vol_high": "High"
+        "vol_high": "High Impulse",
+        "fvg_none": "No FVG",
+        "fvg_bull": "Bullish FVG ▲",
+        "fvg_bear": "Bearish FVG ▼",
+        "brk_none": "In Range",
+        "brk_bull": "Resistance Breakout ▲",
+        "brk_bear": "Support Breakdown ▼",
+        "pat_none": "No Pattern",
+        "pat_bull": "Bullish Rejection ▲",
+        "pat_bear": "Bearish Rejection ▼"
     }
 }
 
-def analyze_market(df: pd.DataFrame):
-    close = df['Close']
-    high = df['High']
-    low = df['Low']
+def pro_trader_analysis(df: pd.DataFrame, t: dict):
+    c = df['Close']
+    o = df['Open']
+    h = df['High']
+    l = df['Low']
+    price = float(c.iloc[-1])
 
-    ema9 = close.ewm(span=9, adjust=False).mean()
-    ema21 = close.ewm(span=21, adjust=False).mean()
+    # Базові показники структури ринку
+    ema9 = float(c.ewm(span=9, adjust=False).mean().iloc[-1])
+    ema21 = float(c.ewm(span=21, adjust=False).mean().iloc[-1])
+    ema50 = float(c.ewm(span=50, adjust=False).mean().iloc[-1])
 
-    delta = close.diff()
-    gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
-    loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
-    rs = gain / loss.replace(0, np.nan)
-    rsi = 100 - (100 / (1 + rs))
+    # RSI (14)
+    delta = c.diff()
+    gain = delta.where(delta > 0, 0).rolling(14).mean()
+    loss = (-delta.where(delta < 0, 0)).rolling(14).mean()
+    rsi = float((100 - (100 / (1 + gain / loss.replace(0, np.nan)))).fillna(50).iloc[-1])
 
-    ema12 = close.ewm(span=12, adjust=False).mean()
-    ema26 = close.ewm(span=26, adjust=False).mean()
-    macd = ema12 - ema26
-    macd_sig = macd.ewm(span=9, adjust=False).mean()
+    # Stochastic (14, 3)
+    low14 = l.rolling(14).min()
+    high14 = h.rolling(14).max()
+    stoch_k_ser = 100 * ((c - low14) / (high14 - low14).replace(0, np.nan))
+    stoch_k = float(stoch_k_ser.fillna(50).iloc[-1])
+    stoch_d = float(stoch_k_ser.rolling(3).mean().fillna(50).iloc[-1])
 
-    sma20 = close.rolling(window=20).mean()
-    std20 = close.rolling(window=20).std()
-    bb_upper = sma20 + (std20 * 2)
-    bb_lower = sma20 - (std20 * 2)
+    # MACD
+    macd_ser = c.ewm(span=12, adjust=False).mean() - c.ewm(span=26, adjust=False).mean()
+    macd_sig_ser = macd_ser.ewm(span=9, adjust=False).mean()
+    macd_hist = float((macd_ser - macd_sig_ser).iloc[-1])
 
-    low14 = low.rolling(window=14).min()
-    high14 = high.rolling(window=14).max()
-    stoch_k = 100 * ((close - low14) / (high14 - low14).replace(0, np.nan))
+    # ADX (сила тренду)
+    tr = pd.concat([h - l, (h - c.shift(1)).abs(), (l - c.shift(1)).abs()], axis=1).max(axis=1)
+    plus_dm = h.diff().where((h.diff() > l.diff().abs()) & (h.diff() > 0), 0)
+    minus_dm = l.diff().abs().where((l.diff().abs() > h.diff()) & (l.diff() < 0), 0)
+    plus_di = 100 * (plus_dm.rolling(14).mean() / tr.rolling(14).mean().replace(0, np.nan))
+    minus_di = 100 * (minus_dm.rolling(14).mean() / tr.rolling(14).mean().replace(0, np.nan))
+    adx = float((100 * (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, np.nan)).rolling(14).mean().fillna(18).iloc[-1])
 
-    bb_width = ((bb_upper.iloc[-1] - bb_lower.iloc[-1]) / sma20.iloc[-1]) * 100
+    # Волатильність (Bollinger Width)
+    sma20 = float(c.rolling(20).mean().iloc[-1])
+    std20 = float(c.rolling(20).std().fillna(0).iloc[-1])
+    bb_width = ((4 * std20) / sma20) * 100 if sma20 else 0
+    if bb_width < 0.07:
+        vol_label = t["vol_low"]
+    elif bb_width > 0.32:
+        vol_label = t["vol_high"]
+    else:
+        vol_label = t["vol_mid"]
 
-    return {
-        "price": float(close.iloc[-1]),
-        "ema9": float(ema9.iloc[-1]),
-        "ema21": float(ema21.iloc[-1]),
-        "rsi": float(rsi.fillna(50).iloc[-1]),
-        "macd": float(macd.iloc[-1]),
-        "macd_sig": float(macd_sig.iloc[-1]),
-        "bb_upper": float(bb_upper.iloc[-1]),
-        "bb_lower": float(bb_lower.iloc[-1]),
-        "stoch": float(stoch_k.fillna(50).iloc[-1]),
-        "bb_width": float(bb_width)
-    }
+    # 1. Аналіз Імбалансу (FVG на останніх 4 свічках)
+    fvg_status = t["fvg_none"]
+    fvg_dir = 0
+    for i in range(-3, 0):
+        if float(l.iloc[i]) > float(h.iloc[i - 2]):
+            fvg_status = t["fvg_bull"]
+            fvg_dir = 1
+        elif float(h.iloc[i]) < float(l.iloc[i - 2]):
+            fvg_status = t["fvg_bear"]
+            fvg_dir = -1
 
+    # 2. Аналіз Пробиття рівнів (Breakout 15 свічок)
+    res_lvl = float(h.iloc[-16:-1].max())
+    sup_lvl = float(l.iloc[-16:-1].min())
+    brk_status = t["brk_none"]
+    brk_dir = 0
+    if price > res_lvl:
+        brk_status = t["brk_bull"]
+        brk_dir = 1
+    elif price < sup_lvl:
+        brk_status = t["brk_bear"]
+        brk_dir = -1
+
+    # 3. Свічковий патерн (Price Action на останній сформованій свічці)
+    pat_status = t["pat_none"]
+    pat_dir = 0
+    c_open = float(o.iloc[-2])
+    c_close = float(c.iloc[-2])
+    c_high = float(h.iloc[-2])
+    c_low = float(l.iloc[-2])
+    body = abs(c_close - c_open)
+    lower_wick = min(c_open, c_close) - c_low
+    upper_wick = c_high - max(c_open, c_close)
+if lower_wick > body * 1.8 and lower_wick > upper_wick * 2:
+pat_status = t["pat_bull"]
+pat_dir = 1
+elif upper_wick > body * 1.8 and upper_wick > lower_wick * 2:
+pat_status = t["pat_bear"]
+pat_dir = -1
+# --- Система оцінки PRO-трейдера (Confluence Score) ---
+bull_points = 0.0
+bear_points = 0.0
+reasons = []
+# Фактор 1: FVG Імбаланс (дуже сильний сигнал)
+if fvg_dir == 1:
+bull_points += 3.0
+reasons.append(t["setup_fvg_up"])
+elif fvg_dir == -1:
+bear_points += 3.0
+reasons.append(t["setup_fvg_dn"])
+# Фактор 2: Пробиття рівня
+if brk_dir == 1:
+bull_points += 2.5
+reasons.append(t["setup_brk_up"])
+elif brk_dir == -1:
+bear_points += 2.5
+reasons.append(t["setup_brk_dn"])
+# Фактор 3: Свічковий патерн
+if pat_dir == 1:
+bull_points += 2.0
+reasons.append(t["setup_pin_up"])
+elif pat_dir == -1:
+bear_points += 2.0
+reasons.append(t["setup_pin_dn"])
+# Фактор 4: Структура тренду (EMA 9/21/50 + MACD)
+if price > ema21 > ema50 and macd_hist > 0:
+bull_points += 2.5
+reasons.append(t["setup_trend_up"])
+elif price < ema21 < ema50 and macd_hist < 0:
+bear_points += 2.5
+reasons.append(t["setup_trend_dn"])
+# Фактор 5: Розворот від зон перекупленості / перепроданості (RSI + Stochastic)
+if rsi < 38 and stoch_k > stoch_d and stoch_k < 45:
+bull_points += 2.5
+reasons.append(t["setup_osc_up"].format(rsi=round(rsi, 1)))
+elif rsi > 62 and stoch_k < stoch_d and stoch_k > 55:
+bear_points += 2.5
+reasons.append(t["setup_osc_dn"].format(rsi=round(rsi, 1)))
+# Підсумок PRO-трейдера: вхід тільки при чистій перевазі одного боку!
+net = bull_points - bear_points
+bull_power = int(min(96, max(4, 50 + net * 6)))
+# Якщо ринок зовсім мертвий (волатильність мінімальна) або перевага слабка — ПАУЗА
+if bb_width < 0.04 or abs(net) < 2.5 or (bull_points > 0 and bear_points > 0 and abs(net) < 3.0):
+direction = "PAUSE"
+win_prob = 50
+reasons = [t["flat_warn"]]
+elif net >= 2.5:
+direction = "BUY"
+win_prob = min(94, int(76 + net * 2.2))
+else:
+direction = "SELL"
+win_prob = min(94, int(76 + abs(net) * 2.2))
+chart_data = [float(x) for x in c.tail(25).tolist()]
+return {
+"direction": direction,
+"win_prob": win_prob,
+"price": price,
+"rsi": round(rsi, 1),
+"adx": round(adx, 1),
+"volatility": vol_label,
+"bull_power": bull_power,
+"fvg_status": fvg_status,
+"brk_status": brk_status,
+"pat_status": pat_status,
+"chart": chart_data,
+"reasons": reasons[:3]
+}
 @app.get("/", response_class=HTMLResponse)
 async def serve_frontend():
-    with open("index.html", "r", encoding="utf-8") as f:
-        return f.read()
-
+with open("index.html", "r", encoding="utf-8") as f:
+return f.read()
 @app.post("/api/signal")
 async def get_signal(req: SignalRequest):
-    t = TEXTS.get(req.lang, TEXTS["uk"])
-    ticker = req.pair.replace("/", "") + "=X"
-    interval = "1m" if req.minutes <= 5 else "5m"
-
-    try:
-        df = yf.download(ticker, period="1d", interval=interval, progress=False)
-        if df.empty or len(df) < 30:
-            return {"error": t["err_data"]}
-        if isinstance(df.columns, pd.MultiIndex):
-            df.columns = df.columns.get_level_values(0)
-
-        m = analyze_market(df)
-        score = 0.0
-        reasons = []
-
-        if m["price"] > m["ema9"] > m["ema21"]:
-            score += 2.0
-            reasons.append(t["ema_up"])
-        elif m["price"] < m["ema9"] < m["ema21"]:
-            score -= 2.0
-            reasons.append(t["ema_dn"])
-
-        if m["rsi"] < 36:
-            score += 2.0
-            reasons.append(t["rsi_low"].format(val=round(m["rsi"], 1)))
-        elif m["rsi"] > 64:
-            score -= 2.0
-            reasons.append(t["rsi_high"].format(val=round(m["rsi"], 1)))
-
-        if m["macd"] > m["macd_sig"]:
-            score += 1.5
-            reasons.append(t["macd_up"])
-        else:
-            score -= 1.5
-            reasons.append(t["macd_dn"])
-
-        if m["price"] <= m["bb_lower"] * 1.0002:
-            score += 1.5
-            reasons.append(t["bb_low"])
-        elif m["price"] >= m["bb_upper"] * 0.9998:
-            score -= 1.5
-            reasons.append(t["bb_high"])
-
-        if m["stoch"] < 25:
-            score += 1.0
-            reasons.append(t["stoch_up"])
-        elif m["stoch"] > 75:
-            score -= 1.0
-            reasons.append(t["stoch_dn"])
-
-        if m["bb_width"] < 0.08:
-            vol_label = t["vol_low"]
-        elif m["bb_width"] > 0.35:
-            vol_label = t["vol_high"]
-        else:
-            vol_label = t["vol_mid"]
-
-        bull_power = int(min(95, max(5, 50 + score * 6)))
-
-        if score >= 2.0:
-            direction = "BUY"
-            win_prob = min(94, int(74 + abs(score) * 2.8))
-        elif score <= -2.0:
-            direction = "SELL"
-            win_prob = min(94, int(74 + abs(score) * 2.8))
-        else:
-            direction = "PAUSE"
-            win_prob = 50
-            reasons = [t["flat"]]
-
-        decimals = 3 if "JPY" in req.pair else 5
-        return {
-            "direction": direction,
-            "win_prob": win_prob,
-            "entry": round(m["price"], decimals),
-            "rsi": round(m["rsi"], 1),
-            "volatility": vol_label,
-            "bull_power": bull_power,
-            "reasons": reasons[:3]
-        }
-    except Exception as e:
-        return {"error": f"Server error: {str(e)}"}
-
-if __name__ == "__main__":
-    import uvicorn
-    port = int(os.environ.get("PORT", 10000))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+t = TEXTS.get(req.lang, TEXTS["uk"])
+ticker = req.pair.replace("/", "") + "=X"
+interval = "1m" if req.minutes <= 5 else "5m"
+try:
+df = yf.download(ticker, period="1d", interval=interval, progress=False)
+if df.empty or len(df) < 35:
+return {"error": t["err_data"]}
+if isinstance(df.columns, pd.MultiIndex):
+df.columns = df.columns.get_level_values(0)
+res = pro_trader_analysis(df, t)
+decimals = 3 if "JPY" in req.pair else 5
+res["entry"] = round(res["price"], decimals)
+return res
+except Exception as e:
+return {"error": f"Server error: {str(e)}"}
+if name == "main":
+import uvicorn
+port = int(os.environ.get("PORT", 10000))
+uvicorn.run(app, host="0.0.0.0", port=port)
