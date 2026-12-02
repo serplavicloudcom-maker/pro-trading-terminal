@@ -1,1 +1,132 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PRO Signals</title>
+<script src="https://telegram.org"></script>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+:root{--bg:linear-gradient(145deg,#0b1120,#1e1b4b);--card:rgba(255,255,255,.08);--border:rgba(255,255,255,.14);--text:#f8fafc;--muted:#94a3b8;--accent:#6366f1;--nav:rgba(11,17,32,.95)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Plus Jakarta Sans',sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:85px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:rgba(0,0,0,.3);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+.dots{display:flex;gap:10px}.dot{width:22px;height:22px;border-radius:50%;border:2px solid #fff;cursor:pointer}
+.lang{padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:#1e293b;color:#fff;font-weight:600}
+.page{display:none;padding:14px}.page.active{display:block}
+.search{width:100%;padding:12px 16px;border-radius:14px;border:1px solid var(--border);background:var(--card);color:#fff;font-size:14px;margin-bottom:14px;outline:0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.card{background:var(--card);border:1px solid var(--border);padding:15px 4px;border-radius:14px;text-align:center;font-weight:600;font-size:13px;cursor:pointer}
+.card span{display:block;font-size:10px;color:var(--muted);margin-top:3px}
+.back{background:var(--card);border:1px solid var(--border);color:#fff;padding:8px 14px;border-radius:10px;font-size:13px}
+.t-head{text-align:center;margin:14px 0}.badge{display:inline-block;background:var(--accent);padding:5px 16px;border-radius:18px;font-weight:600;margin-top:6px}
+.t-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.t-btn{background:var(--card);border:1px solid var(--border);color:#fff;padding:14px;border-radius:14px;font-size:15px;font-weight:600}
+.res{margin-top:14px;background:var(--card);border:1px solid var(--border);padding:16px;border-radius:18px;display:none}
+.sig-dir{font-size:20px;font-weight:700;text-align:center;margin-bottom:8px}
+.sig-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:10px}
+.pill{background:rgba(255,255,255,.1);padding:4px 9px;border-radius:8px;font-size:12px}
+.sent-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px}
+.sent-bar{height:7px;background:#ef4444;border-radius:8px;overflow:hidden;display:flex;margin-bottom:10px}
+.sent-fill{background:#10b981;height:100%}
+.reasons{border-top:1px solid var(--border);padding-top:8px;font-size:12.5px;color:#cbd5e1}
+.reasons li{margin-bottom:4px;list-style:none}
+.timer-btn{width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--accent);background:rgba(99,102,241,.25);color:#fff;font-weight:600}
+.box{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px;margin-bottom:10px}
+.st-tbl{display:grid;grid-template-columns:1fr 1.2fr 1fr;background:rgba(0,0,0,.25);border-radius:12px;padding:10px 4px;text-align:center}
+.rst{display:block;margin:10px auto 0;background:rgba(255,255,255,.1);color:var(--muted);border:0;padding:5px 12px;border-radius:8px;font-size:12px}
+.row{display:flex;gap:8px;margin:10px 0}.fld{flex:1}.fld label{font-size:11px;color:var(--muted);display:block}.fld input{width:100%;padding:8px;border-radius:10px;border:1px solid var(--border);background:rgba(0,0,0,.3);color:#fff;font-weight:600}
+.acts{display:flex;gap:8px}.acts button{flex:1;border:0;padding:11px;border-radius:12px;color:#fff;font-weight:600}
+.tr{display:flex;justify-content:space-between;background:rgba(0,0,0,.25);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:12.5px;border-left:3px solid #10b981}
+.tr.l{border-left-color:#ef4444}
+.copy-btn{margin-top:8px;padding:7px 12px;border-radius:9px;border:1px solid var(--border);background:rgba(255,255,255,.1);color:#fff;font-size:12px}
+.nav{position:fixed;bottom:0;left:0;width:100%;height:68px;background:var(--nav);border-top:1px solid var(--border);display:flex;padding:6px 10px;gap:6px;z-index:50}
+.n-btn{flex:1;border:0;background:0;border-radius:12px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:11.5px;color:var(--muted)}
+.n-btn.active{color:#fff;background:rgba(99,102,241,.28);font-weight:600}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="dots">
+    <div class="dot" style="background:#1e1b4b" onclick="setTheme('linear-gradient(145deg,#0b1120,#1e1b4b)','#6366f1')"></div>
+    <div class="dot" style="background:#064e3b" onclick="setTheme('linear-gradient(145deg,#042f2e,#064e3b)','#10b981')"></div>
+    <div class="dot" style="background:#3b0764" onclick="setTheme('linear-gradient(145deg,#2e1065,#1e1b4b)','#a855f7')"></div>
+    <div class="dot" style="background:#27272a" onclick="setTheme('linear-gradient(145deg,#18181b,#27272a)','#3b82f6')"></div>
+  </div>
+  <select class="lang" id="lang" onchange="setLang()">
+    <option value="uk">🇺🇦 UA</option><option value="ru">🇷🇺 RU</option><option value="en">🇬🇧 EN</option>
+  </select>
+</div>
 
+<div id="p-info" class="page">
+  <div class="box"><h3 id="i-t1">Аналіз індикаторів</h3><p id="i-d1" style="font-size:13px;color:#cbd5e1;margin-top:5px">Алгоритм перевіряє EMA (9/21), MACD, RSI (14), Stochastic та Bollinger Bands.</p></div>
+  <div class="box"><h3 id="i-t2">Захист від флету</h3><p id="i-d2" style="font-size:13px;color:#cbd5e1;margin-top:5px">При низькій волатильності термінал видає «ПАУЗА», зберігаючи депозит.</p></div>
+  <div class="box"><h3 id="i-t3">Управління капіталом</h3><p id="i-d3" style="font-size:13px;color:#cbd5e1;margin-top:5px">Оптимальний розмір ставки — 1–3% від депозиту. Фіксуйте угоди у вкладці «Заробіток».</p><button class="copy-btn" id="copy-cap-btn" onclick="copyCapText()">📋 Скопіювати</button></div>
+</div>
+
+<div id="p-signals" class="page active">
+  <input class="search" id="q" placeholder="Пошук пари (напр. EUR)..." oninput="drawPairs()">
+  <div class="grid" id="grid"></div>
+</div>
+
+<div id="p-time" class="page">
+  <button class="back" onclick="tab('signals')" id="b-btn">← Назад</button>
+  <div class="t-head"><h2 id="t-lbl">Час експірації</h2><div class="badge" id="p-badge">EUR/USD</div></div>
+  <div class="t-btns">
+    <button class="t-btn" onclick="sig(3)" id="m3">3 хв</button><button class="t-btn" onclick="sig(5)" id="m5">5 хв</button>
+    <button class="t-btn" onclick="sig(10)" id="m10">10 хв</button><button class="t-btn" onclick="sig(15)" id="m15">15 хв</button>
+  </div>
+  <div class="res" id="res"></div>
+</div>
+
+<div id="p-earn" class="page">
+  <div class="box">
+    <div class="st-tbl">
+      <div><small id="w-lbl">Плюс</small><br><b style="color:#10b981" id="w-c">0</b></div>
+      <div><small id="wr-lbl">Вінрейт</small><br><b id="wr-v">0%</b></div>
+      <div><small id="l-lbl">Мінус</small><br><b style="color:#ef4444" id="l-c">0</b></div>
+    </div>
+    <button class="rst" onclick="rst()" id="rst-btn">Скинути</button>
+  </div>
+  <div class="box">
+    <div style="display:flex;justify-content:space-between"><span id="tot-lbl">Прибуток:</span><b id="tot-v" style="color:#10b981">$0.00</b></div>
+    <div class="row">
+      <div class="fld"><label id="st-lbl">Ставка ($)</label><input type="number" id="stk" value="10"></div>
+      <div class="fld"><label id="po-lbl">Виплата (%)</label><input type="number" id="pay" value="85"></div>
+    </div>
+    <div class="acts"><button style="background:#10b981" onclick="addTr(1)" id="btn-win">+ Плюс</button><button style="background:#ef4444" onclick="addTr(0)" id="btn-loss">- Мінус</button></div>
+  </div>
+  <div class="box"><small id="h-lbl" style="color:var(--muted)">Історія</small><div id="h-list" style="margin-top:8px"></div></div>
+</div>
+
+<nav class="nav">
+  <button class="n-btn" id="n-info" onclick="tab('info')"><span>📘</span><span id="ni-1">Інфо</span></button>
+  <button class="n-btn active" id="n-signals" onclick="tab('signals')"><span>📊</span><span id="ni-2">Сигнали</span></button>
+  <button class="n-btn" id="n-earn" onclick="tab('earn')"><span>💼</span><span id="ni-3">Заробіток</span></button>
+</nav>
+
+<script>
+if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();}
+const PAIRS=['EUR/USD','GBP/USD','USD/JPY','USD/CHF','AUD/USD','USD/CAD','NZD/USD','EUR/GBP','EUR/JPY','EUR/CHF','EUR/AUD','EUR/CAD','EUR/NZD','GBP/JPY','GBP/CHF','GBP/AUD','GBP/CAD','GBP/NZD','AUD/JPY','AUD/CHF','AUD/CAD','AUD/NZD','CAD/JPY','CAD/CHF','CHF/JPY','NZD/JPY','NZD/CHF','NZD/CAD'];
+let curP='EUR/USD',curM=5,lang='uk',timerInt=null;
+let st=JSON.parse(localStorage.getItem('pro_st_v2')||'{"w":0,"l":0,"p":0,"h":[]}');
+const T={
+  uk:{ni1:'Інфо',ni2:'Сигнали',ni3:'Заробіток',q:'Пошук пари...',t:'Час експірації',b:'← Назад',m:'хв',an:'Аналіз...',buy:'ВГОРУ (CALL)',sell:'ВНИЗ (PUT)',pause:'ПАУЗА (Флет)',prob:'Точність',entry:'Вхід',vol:'Волатильність',buyers:'Покупці',sellers:'Продавці',startTimer:'⏱ Таймер',timerDone:'✅ Готово!',w:'Плюс',l:'Мінус',wr:'Вінрейт',rst:'Скинути',tot:'Прибуток:',st:'Ставка ($)',po:'Виплата (%)',bwin:'+ Плюс',bloss:'- Мінус',h:'Історія',copy:'📋 Скопіювати',copied:'✅ Скопійовано!'},
+ru:{ni1:'Инфо',ni2:'Сигналы',ni3:'Заработок',q:'Поиск пары...',t:'Время экспирации',b:'← Назад',m:'мин',an:'Анализ...',buy:'ВВЕРХ (CALL)',sell:'ВНИЗ (PUT)',pause:'ПАУЗА (Флэт)',prob:'Точность',entry:'Вход',vol:'Волатильность',buyers:'Покупатели',sellers:'Продавцы',startTimer:'⏱ Таймер',timerDone:'✅ Готово!',w:'Плюс',l:'Минус',wr:'Винрейт',rst:'Сбросить',tot:'Прибыль:',st:'Ставка ($)',po:'Выплата (%)',bwin:'+ Плюс',bloss:'- Минус',h:'История',copy:'📋 Скопировать',copied:'✅ Скопировано!'},
+en:{ni1:'Info',ni2:'Signals',ni3:'Earnings',q:'Search pair...',t:'Expiration time',b:'← Back',m:'min',an:'Analyzing...',buy:'UP (CALL)',sell:'DOWN (PUT)',pause:'PAUSE (Flat)',prob:'Accuracy',entry:'Entry',vol:'Volatility',buyers:'Buyers',sellers:'Sellers',startTimer:'⏱ Timer',timerDone:'✅ Done!',w:'Wins',l:'Losses',wr:'Winrate',rst:'Reset',tot:'Profit:',st:'Stake ($)',po:'Payout (%)',bwin:'+ Win',bloss:'- Loss',h:'History',copy:'📋 Copy',copied:'✅ Copied!'}
+};
+function copyCapText(){const txt=document.getElementById('i-d3').textContent,btn=document.getElementById('copy-cap-btn');navigator.clipboard.writeText(txt).then(()=>{btn.textContent=T[lang].copied;setTimeout(()=>btn.textContent=T[lang].copy,2000);});}
+function setTheme(bg,ac){document.documentElement.style.setProperty('--bg',bg);document.documentElement.style.setProperty('--accent',ac);}
+function tab(n){if(timerInt)clearInterval(timerInt);document.querySelectorAll('.page').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.n-btn').forEach(e=>e.classList.remove('active'));document.getElementById('p-'+n).classList.add('active');document.getElementById('n-'+n).classList.add('active');document.getElementById('res').style.display='none';}
+function drawPairs(){const g=document.getElementById('grid');g.innerHTML='';const f=document.getElementById('q').value.toUpperCase().trim();PAIRS.filter(p=>p.includes(f)).forEach(p=>{const d=document.createElement('div');d.className='card';d.innerHTML=${p}<span>FX LIVE</span>;d.onclick=()=>{curP=p;document.getElementById('p-badge').textContent=p;tab('time');};g.appendChild(d);});}
+function startCountdown(m){if(timerInt)clearInterval(timerInt);let s=m*60;const b=document.getElementById('t-countdown');timerInt=setInterval(()=>{s--;if(s<=0){clearInterval(timerInt);b.textContent=T[lang].timerDone;return;}b.textContent=⏳ ${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')};},1000);}
+async function sig(m){if(timerInt)clearInterval(timerInt);curM=m;const d=T[lang],r=document.getElementById('res');r.style.display='block';r.innerHTML=<div style="text-align:center">${d.an}</div>;try{const res=await fetch('/api/signal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pair:curP,minutes:m,lang:lang})});const j=await res.json();if(j.error){r.innerHTML=<div style="color:#ef4444">${j.error}</div>;return;}let dir=d.pause,col='#f59e0b';if(j.direction==='BUY'){dir=d.buy;col='#10b981';}if(j.direction==='SELL'){dir=d.sell;col='#ef4444';}const bull=j.bull_power||50;const rh=(j.reasons||[]).map(x=><li>• ${x}</li>).join('');const tb=j.direction!=='PAUSE'?<button class="timer-btn" id="t-countdown" onclick="startCountdown(${m})">${d.startTimer} (${m} ${d.m})</button>:'';r.innerHTML=<div class="sig-dir" style="color:${col}">${dir}</div><div class="sig-pills"><span class="pill">${d.prob}: <b>${j.win_prob}%</b></span><span class="pill">${d.entry}: <b>${j.entry}</b></span><span class="pill">RSI: <b>${j.rsi}</b></span><span class="pill">${d.vol}: <b>${j.volatility}</b></span></div><div class="sent-labels"><span>${d.buyers} ${bull}%</span><span>${100-bull}% ${d.sellers}</span></div><div class="sent-bar"><div class="sent-fill" style="width:${bull}%"></div></div><ul class="reasons">${rh}</ul>${tb};}catch(e){r.innerHTML='Error';}}
+function upd(){document.getElementById('w-c').textContent=st.w;document.getElementById('l-c').textContent=st.l;const tot=st.w+st.l;document.getElementById('wr-v').textContent=(tot?Math.round((st.w/tot)100):0)+'%';const tv=document.getElementById('tot-v');tv.textContent=(st.p>=0?'+$':'-$')+Math.abs(st.p).toFixed(2);tv.style.color=st.p>=0?'#10b981':'#ef4444';const hl=document.getElementById('h-list');hl.innerHTML='';st.h.forEach(x=>{const div=document.createElement('div');div.className='tr'+(x.w?'':' l');div.innerHTML=<span><b>${x.p}</b> (${x.m}m)</span><b style="color:${x.w?'#10b981':'#ef4444'}">${x.a}</b>;hl.appendChild(div);});}
+function addTr(w){const s=+document.getElementById('stk').value||0,pay=+document.getElementById('pay').value||0;if(s<=0)return;const dl=w?s(pay/100):-s;if(w)st.w++;else st.l++;st.p+=dl;st.h.unshift({p:curP,m:curM,w:w,a:(w?'+$':'-$')+Math.abs(dl).toFixed(2)});if(st.h.length>20)st.h.pop();localStorage.setItem('pro_st_v2',JSON.stringify(st));upd();}
+function rst(){st={w:0,l:0,p:0,h:[]};localStorage.setItem('pro_st_v2',JSON.stringify(st));upd();}
+function setLang(){lang=document.getElementById('lang').value;const d=T[lang];document.getElementById('ni-1').textContent=d.ni1;document.getElementById('ni-2').textContent=d.ni2;document.getElementById('ni-3').textContent=d.ni3;document.getElementById('q').placeholder=d.q;document.getElementById('t-lbl').textContent=d.t;document.getElementById('b-btn').textContent=d.b;document.getElementById('m3').textContent='3 '+d.m;document.getElementById('m5').textContent='5 '+d.m;document.getElementById('m10').textContent='10 '+d.m;document.getElementById('m15').textContent='15 '+d.m;document.getElementById('w-lbl').textContent=d.w;document.getElementById('l-lbl').textContent=d.l;document.getElementById('wr-lbl').textContent=d.wr;document.getElementById('rst-btn').textContent=d.rst;document.getElementById('tot-lbl').textContent=d.tot;document.getElementById('st-lbl').textContent=d.st;document.getElementById('po-lbl').textContent=d.po;document.getElementById('btn-win').textContent=d.bwin;document.getElementById('btn-loss').textContent=d.bloss;document.getElementById('h-lbl').textContent=d.h;document.getElementById('copy-cap-btn').textContent=d.copy;}
+drawPairs();upd();
+</script>
+</body>
+</html>
+ 
