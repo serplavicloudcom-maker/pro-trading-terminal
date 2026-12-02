@@ -106,6 +106,7 @@ body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:85px
 </nav>
 
 <script>
+  window.onerror = function(msg, url, line) { alert("Помилка на рядку " + line + ": " + msg); };
 if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();}
 const PAIRS=['EUR/USD','GBP/USD','USD/JPY','USD/CHF','AUD/USD','USD/CAD','NZD/USD','EUR/GBP','EUR/JPY','EUR/CHF','EUR/AUD','EUR/CAD','EUR/NZD','GBP/JPY','GBP/CHF','GBP/AUD','GBP/CAD','GBP/NZD','AUD/JPY','AUD/CHF','AUD/CAD','AUD/NZD','CAD/JPY','CAD/CHF','CHF/JPY','NZD/JPY','NZD/CHF','NZD/CAD'];
 let curP='EUR/USD',curM=5,lang='uk',timerInt=null;
