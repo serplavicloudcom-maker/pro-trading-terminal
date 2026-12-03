@@ -219,8 +219,139 @@ def pro_trader_analysis(df: pd.DataFrame, t: dict):
             fvg_status = t["fvg_bear"]
             fvg_dir = -1
 
+    
     # 2. Аналіз Пробиття рівнів (Breakout 15 свічок)
     res_lvl = float(h.iloc[-16:-1].max())
     sup_lvl = float(l.iloc[-16:-1].min())
     brk_status = t["brk_none"]
     brk_dir = 0
+    if price > res_lvl:
+        brk_status = t["brk_bull"]
+        brk_dir = 1
+    elif price < sup_lvl:
+        brk_status = t["brk_bear"]
+        brk_dir = -1
+
+    # 3. Свічковий патерн (Price Action на останній сформованій свічці)
+    pat_status = t["pat_none"]
+    pat_dir = 0
+    c_open = float(o.iloc[-2])
+    c_close = float(c.iloc[-2])
+    c_high = float(h.iloc[-2])
+    c_low = float(l.iloc[-2])
+    body = abs(c_close - c_open)
+    lower_wick = min(c_open, c_close) - c_low
+    upper_wick = c_high - max(c_open, c_close)
+    if lower_wick > body * 1.8 and lower_wick > upper_wick * 2:
+        pat_status = t["pat_bull"]
+        pat_dir = 1
+    elif upper_wick > body * 1.8 and upper_wick > lower_wick * 2:
+        pat_status = t["pat_bear"]
+        pat_dir = -1
+
+    bull_points = 0.0
+    bear_points = 0.0
+    reasons = []
+
+    if fvg_dir == 1:
+        bull_points += 3.0
+        reasons.append(t["setup_fvg_up"])
+    elif fvg_dir == -1:
+        bear_points += 3.0
+        reasons.append(t["setup_fvg_dn"])
+
+    if brk_dir == 1:
+        bull_points += 2.5
+        reasons.append(t["setup_brk_up"])
+    elif brk_dir == -1:
+        bear_points += 2.5
+        reasons.append(t["setup_brk_dn"])
+
+    if pat_dir == 1:
+        bull_points += 2.0
+        reasons.append(t["setup_pin_up"])
+    elif pat_dir == -1:
+        bear_points += 2.0
+        reasons.append(t["setup_pin_dn"])
+
+    if price > ema21 > ema50 and macd_hist > 0:
+        bull_points += 2.5
+        reasons.append(t["setup_trend_up"])
+    elif price < ema21 < ema50 and macd_hist < 0:
+        bear_points += 2.5
+        reasons.append(t["setup_trend_dn"])
+
+    if rsi < 38 and stoch_k > stoch_d and stoch_k < 45:
+        bull_points += 2.5
+        reasons.append(t["setup_osc_up"].format(rsi=round(rsi, 1)))
+    elif rsi > 62 and stoch_k < stoch_d and stoch_k > 55:
+        bear_points += 2.5
+        reasons.append(t["setup_osc_dn"].format(rsi=round(rsi, 1)))
+
+    net = bull_points - bear_points
+    bull_power = int(min(96, max(4, 50 + net * 6)))
+
+    if bb_width < 0.04 or abs(net) < 2.5 or (bull_points > 0 and bear_points > 0 and abs(net) < 3.0):
+        direction = "PAUSE"
+        win_prob = 50
+        reasons = [t["flat_warn"]]
+    elif net >= 2.5:
+        direction = "BUY"
+        win_prob = min(94, int(76 + net * 2.2))
+    else:
+        direction = "SELL"
+        win_prob = min(94, int(76 + abs(net) * 2.2))
+
+    chart_data = [float(x) for x in c.tail(25).tolist()]
+
+    return {
+        "direction": direction,
+        "win_prob": win_prob,
+        "price": price,
+        "rsi": round(rsi, 1),
+        "adx": round(adx, 1),
+        "volatility": vol_label,
+        "bull_power": bull_power,
+        "fvg_status": fvg_status,
+        "brk_status": brk_status,
+        "pat_status": pat_status,
+        "chart": chart_data,
+        "reasons": reasons[:3]
+    }
+
+@app.get("/", response_class=HTMLResponse)
+async def serve_frontend():
+    html_path = BASE_DIR / "index.html"
+    if not html_path.exists():
+        return HTMLResponse("<h1>index.html не знайдено на сервері</h1>", status_code=404)
+    return html_path.read_text(encoding="utf-8")
+
+def fetch_market_data(ticker: str, period: str, interval: str) -> pd.DataFrame:
+    return yf.download(ticker, period=period, interval=interval, progress=False)
+
+@app.post("/api/signal")
+async def get_signal(req: SignalRequest):
+    t = TEXTS.get(req.lang, TEXTS["uk"])
+    ticker = req.pair.replace("/", "") + "=X"
+    interval = "1m" if req.minutes <= 5 else "5m"
+    period = "2d" if interval == "1m" else "5d"
+
+    try:
+        df = await asyncio.to_thread(fetch_market_data, ticker, period, interval)
+        if df is None or df.empty or len(df) < 55:
+            return {"error": t["err_data"]}
+        if isinstance(df.columns, pd.MultiIndex):
+            df.columns = df.columns.get_level_values(0)
+
+        res = pro_trader_analysis(df, t)
+        decimals = 3 if "JPY" in req.pair else 5
+        res["entry"] = round(res["price"], decimals)
+        return res
+    except Exception as e:
+        logging.error(f"Error analyzing {ticker}: {e}")
+        return {"error": f"Server error: {str(e)}"}
+
+if __name__ == "__main__":
+    import uvicorn
+    port = int(os.environ.get("PORT", 10000))
+    uvicorn.run(app, host="0.0.0.0", port=port)
