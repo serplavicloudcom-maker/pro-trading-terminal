@@ -323,8 +323,12 @@ def pro_trader_analysis(df: pd.DataFrame, t: dict):
 async def serve_frontend():
     html_path = BASE_DIR / "index.html"
     if not html_path.exists():
-        return HTMLResponse("<h1>index.html не знайдено на сервері</h1>", status_code=404)
-    return html_path.read_text(encoding="utf-8")
+        return HTMLResponse("<h1>index.html не знайдено</h1>", status_code=404)
+    return HTMLResponse(
+        content=html_path.read_text(encoding="utf-8"),
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"}
+    )
+
 
 def fetch_market_data(ticker: str, period: str, interval: str) -> pd.DataFrame:
     return yf.download(ticker, period=period, interval=interval, progress=False)
