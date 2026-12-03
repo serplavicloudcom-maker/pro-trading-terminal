@@ -223,7 +223,7 @@ def pro_trader_analysis(df: pd.DataFrame, t: dict):
         brk_status = t["brk_bear"]
         brk_dir = -1
 
-       pat_status = t["pat_none"]
+    pat_status = t["pat_none"]
     pat_dir = 0
     c_open = float(o.iloc[-2])
     c_close = float(c.iloc[-2])
