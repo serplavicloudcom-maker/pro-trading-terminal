@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>PRO Trader Terminal</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style> 
+<style>
 :root{--bg:linear-gradient(145deg,#0b1120,#1e1b4b);--card:rgba(255,255,255,.07);--border:rgba(255,255,255,.13);--text:#f8fafc;--muted:#94a3b8;--accent:#6366f1;--nav:rgba(11,17,32,.95)}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:88px;transition:background .3s}
-.top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:rgba(0,0,0,.32);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;backdrop-filter:blur(8px)}
+body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:88px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:rgba(0,0,0,.32);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
 .dots{display:flex;gap:10px}.dot{width:22px;height:22px;border-radius:50%;border:2px solid #fff;cursor:pointer}
 .lang{padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:#1e293b;color:#fff;font-weight:600;font-size:13px}
 .page{display:none;padding:14px}.page.active{display:block}
 .search{width:100%;padding:12px 16px;border-radius:14px;border:1px solid var(--border);background:var(--card);color:#fff;font-size:14px;margin-bottom:14px;outline:0}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-.card{background:var(--card);border:1px solid var(--border);padding:15px 4px;border-radius:14px;text-align:center;font-weight:600;font-size:13px;cursor:pointer;transition:transform .12s}
+.card{background:var(--card);border:1px solid var(--border);padding:15px 4px;border-radius:14px;text-align:center;font-weight:600;font-size:13px;cursor:pointer}
 .card span{display:block;font-size:10px;color:var(--muted);margin-top:3px}
 .card:active{transform:scale(.96);border-color:var(--accent)}
 .back{background:var(--card);border:1px solid var(--border);color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;cursor:pointer}
@@ -25,34 +25,27 @@ body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:88px
 .t-btn:active{background:var(--accent)}
 .res{margin-top:14px;background:var(--card);border:1px solid var(--border);padding:16px;border-radius:20px;display:none}
 .loader{text-align:center;padding:18px 0;color:#cbd5e1;font-size:13.5px}
-
 .arrow-wrap{text-align:center;margin-bottom:12px}
 .big-arrow{display:inline-flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:50%;font-size:36px;font-weight:700;margin-bottom:6px;animation:pulse 1.5s infinite}
 @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.07)}100%{transform:scale(1)}}
 .sig-dir{font-size:21px;font-weight:700}
-
 .tel-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}
 .tel-item{background:rgba(0,0,0,.25);border:1px solid var(--border);padding:8px 10px;border-radius:11px;font-size:12px}
 .tel-item small{display:block;color:var(--muted);font-size:10.5px;margin-bottom:2px}
 .tel-item b{font-size:12.5px}
-
 .sent-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px}
 .sent-bar{height:7px;background:#ef4444;border-radius:8px;overflow:hidden;display:flex;margin-bottom:12px}
 .sent-fill{background:#10b981;height:100%}
-
 .chart-box{background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:12px;padding:8px;margin-bottom:12px}
 .chart-title{font-size:11px;color:var(--muted);margin-bottom:4px;display:flex;justify-content:space-between}
-
 .reasons{border-top:1px solid var(--border);padding-top:10px;font-size:12.5px;color:#cbd5e1;line-height:1.45}
 .reasons li{margin-bottom:5px;list-style:none}
 .timer-btn{width:100%;margin-top:10px;padding:11px;border-radius:11px;border:1px solid var(--accent);background:rgba(99,102,241,.25);color:#fff;font-weight:600;cursor:pointer}
-
 .box{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px;margin-bottom:10px}
 .box h3{font-size:15px;margin-bottom:6px;color:#fff}
 .box p{font-size:13px;color:#cbd5e1;line-height:1.5}
 .tag-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .tag{background:rgba(255,255,255,.08);padding:3px 8px;border-radius:7px;font-size:11px;color:#e2e8f0}
-
 .st-tbl{display:grid;grid-template-columns:1fr 1.2fr 1fr;background:rgba(0,0,0,.25);border-radius:12px;padding:10px 4px;text-align:center}
 .rst{display:block;margin:10px auto 0;background:rgba(255,255,255,.1);color:var(--muted);border:0;padding:5px 12px;border-radius:8px;font-size:12px;cursor:pointer}
 .row{display:flex;gap:8px;margin:10px 0}.fld{flex:1}.fld label{font-size:11px;color:var(--muted);display:block;margin-bottom:3px}.fld input{width:100%;padding:8px;border-radius:10px;border:1px solid var(--border);background:rgba(0,0,0,.3);color:#fff;font-weight:600}
@@ -88,7 +81,7 @@ body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:88px
   </div>
   <div class="box">
     <h3 id="i-t2">🧲 Як читати Імбаланс (FVG) та Пробиття</h3>
-    <p id="i-d2"><b>Імбаланс (FVG)</b> — різкий ціновий розрив між свічками, який притягує ціну як магніт.<br><b>Пробиття (Breakout)</b> — вихід ціни за максимум чи мінімум останніх 15 свічок на сильному імпульсі.<br><b>Патерни свічок</b> — довгі тіні відкупу або поглинання на розвороті.</p>
+    <p id="i-d2"><b>Імбаланс (FVG)</b> — різкий ціновий розрив між свічками, який притягує ціну як магніт.<br><b>Пробиття (Breakout)</b> — вихід ціни за максимум чи мінімум останніх 15 свічок.<br><b>Патерни свічок</b> — довгі тіні відкупу або поглинання на розвороті.</p>
   </div>
   <div class="box">
     <h3 id="i-t3">🛡 Золоте правило PRO: коли НЕ торгувати</h3>
@@ -135,10 +128,11 @@ body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:88px
     </div>
   </div>
   <div class="box">
-    Історія
-
-
-📘Інфо
+    <h3 id="h-lbl">Історія</h3>
+    <div id="h-list"></div>
+  </div>
+</div>
+  📘Інфо
 📊Сигнали
 💼Заробіток
 if (window.Telegram && window.Telegram.WebApp) {
@@ -149,221 +143,46 @@ const PAIRS = ['EUR/USD','GBP/USD','USD/JPY','USD/CHF','AUD/USD','USD/CAD','NZD/
 let curP = 'EUR/USD', curM = 5, lang = 'uk', timerInt = null;
 let st = JSON.parse(localStorage.getItem('pro_st_v2') || '{"w":0,"l":0,"p":0,"h":[]}');
 const T = {
-uk: {
-ni1:'Інфо',ni2:'Сигнали',ni3:'Заробіток',q:'Пошук пари...',t:'Час експірації',b:'← Назад',m:'хв',
-an:'⏳ Пошук PRO-сетапу (FVG, пробиття, патерни)...',buy:'РИНОК ВГОРУ (CALL)',sell:'РИНОК ВНИЗ (PUT)',pause:'ПАУЗА (Немає сетапу)',
-prob:'Точність',entry:'Вхід',vol:'Волатильність',fvg:'Імбаланс (FVG)',brk:'Пробиття рівня',pat:'Свічки (Price Action)',
-buyers:'Покупці',sellers:'Продавці',chart:'Рух ціни (25 свічок)',
-startTimer:'⏱ Запустити таймер угоди',timerDone:'✅ Час угоди вийшов!',
-w:'Плюс',l:'Мінус',wr:'Вінрейт',rst:'Скинути',tot:'Прибуток:',st:'Ставка ($)',po:'Виплата (%)',bwin:'+ Плюс',bloss:'- Мінус',h:'Історія',
-it1:'🏆 Мислення PRO-трейдера замість «натовпу» індикаторів',id1:'Звичайні боти беруть 5–20 індикаторів, які запізнюються й дають мінуси. Наш алгоритм працює за принципом Confluence (збіг факторів): шукає сліди великого гравця, структуру тренду та точку відкату.',
-it2:'🧲 Як читати Імбаланс (FVG) та Пробиття',id2:'Імбаланс (FVG) — різкий ціновий розрив між свічками, який притягує ціну як магніт.
+uk: {ni1:'Інфо',ni2:'Сигнали',ni3:'Заробіток',q:'Пошук пари...',t:'Час експірації',b:'← Назад',m:'хв',an:'⏳ Пошук PRO-сетапу...',buy:'РИНОК ВГОРУ (CALL)',sell:'РИНОК ВНИЗ (PUT)',pause:'ПАУЗА (Немає сетапу)',prob:'Точність',entry:'Вхід',vol:'Волатильність',fvg:'Імбаланс (FVG)',brk:'Пробиття рівня',pat:'Свічки (Price Action)',buyers:'Покупці',sellers:'Продавці',chart:'Рух ціни (25 свічок)',startTimer:'⏱ Запустити таймер угоди',timerDone:'✅ Час угоди вийшов!',w:'Плюс',l:'Мінус',wr:'Вінрейт',rst:'Скинути',tot:'Прибуток:',st:'Ставка ($)',po:'Виплата (%)',bwin:'+ Плюс',bloss:'- Мінус',h:'Історія',it1:'🏆 Мислення PRO-трейдера замість «натовпу» індикаторів',id1:'Звичайні боти беруть 5–20 індикаторів, які запізнюються й дають мінуси. Наш алгоритм працює за принципом Confluence (збіг факторів): шукає сліди великого гравця, структуру тренду та точку відкату.',it2:'🧲 Як читати Імбаланс (FVG) та Пробиття',id2:'Імбаланс (FVG) — різкий ціновий розрив між свічками, який притягує ціну як магніт.
 Пробиття (Breakout) — вихід ціни за максимум чи мінімум останніх 15 свічок.
-Патерни свічок — довгі тіні відкупу або поглинання.',
-it3:'🛡 Золоте правило PRO: коли НЕ торгувати',id3:'Оптимальний розмір ставки — 1–3% від депозиту. Якщо на ринку флет або фактори суперечать один одному, алгоритм вмикає режим «ПАУЗА» — це рятує від серій мінусів.',
-copy:'📋 Скопіювати',copied:'✅ Скопійовано!',netErr:'⚠️ Помилка з’єднання із сервером. Спробуйте ще раз.'
-},
-ru: {
-ni1:'Инфо',ni2:'Сигналы',ni3:'Заработок',q:'Поиск пары...',t:'Время экспирации',b:'← Назад',m:'мин',
-an:'⏳ Поиск PRO-сетапа (FVG, пробитие, паттерны)...',buy:'РЫНОК ВВЕРХ (CALL)',sell:'РЫНОК ВНИЗ (PUT)',pause:'ПАУЗА (Нет сетапа)',
-prob:'Точность',entry:'Вход',vol:'Волатильность',fvg:'Имбаланс (FVG)',brk:'Пробитие уровня',pat:'Свечи (Price Action)',
-buyers:'Покупатели',sellers:'Продавцы',chart:'Движение цены (25 свечей)',
-startTimer:'⏱ Запустить таймер сделки',timerDone:'✅ Время сделки истекло!',
-w:'Плюс',l:'Мінус',wr:'Винрейт',rst:'Сбросить',tot:'Прибыль:',st:'Ставка ($)',po:'Выплата (%)',bwin:'+ Плюс',bloss:'- Минус',h:'История',
-it1:'🏆 Мышление PRO-трейдера вместо «толпы» индикаторов',id1:'Обычные боты берут 5–20 индикаторов, которые запаздывают и дают минусы. Наш алгоритм работает по принципу Confluence (совпадение факторов): ищет следы крупного игрока, структуру тренда и точку отката.',
-it2:'🧲 Как читать Имбаланс (FVG) и Пробитие',id2:'Имбаланс (FVG) — резкий ценовой разрыв между свечами, притягивающий цену как магнит.
+Патерни свічок — довгі тіні відкупу або поглинання на розвороті.',it3:'🛡 Золоте правило PRO: коли НЕ торгувати',id3:'Оптимальний розмір ставки — 1–3% від депозиту. Якщо на ринку флет або фактори суперечать один одному, алгоритм вмикає режим «ПАУЗА» — це рятує від серій мінусів.',copy:'📋 Скопіювати',copied:'✅ Скопійовано!',netErr:'⚠️ Помилка з’єднання із сервером.'},
+ru: {ni1:'Инфо',ni2:'Сигналы',ni3:'Заработок',q:'Поиск пары...',t:'Время экспирации',b:'← Назад',m:'мин',an:'⏳ Поиск PRO-сетапа...',buy:'РЫНОК ВВЕРХ (CALL)',sell:'РЫНОК ВНИЗ (PUT)',pause:'ПАУЗА (Нет сетапа)',prob:'Точность',entry:'Вход',vol:'Волатильность',fvg:'Имбаланс (FVG)',brk:'Пробитие уровня',pat:'Свечи (Price Action)',buyers:'Покупатели',sellers:'Продавцы',chart:'Движение цены (25 свечей)',startTimer:'⏱ Запустить таймер сделки',timerDone:'✅ Время сделки истекло!',w:'Плюс',l:'Минус',wr:'Винрейт',rst:'Сбросить',tot:'Прибыль:',st:'Ставка ($)',po:'Выплата (%)',bwin:'+ Плюс',bloss:'- Минус',h:'История',it1:'🏆 Мышление PRO-трейдера вместо «толпы» индикаторов',id1:'Обычные боты берут 5–20 индикаторов, которые запаздывают и дают минусы. Наш алгоритм работает по принципу Confluence (совпадение факторов): ищет следы крупного игрока, структуру тренда и точку отката.',it2:'🧲 Как читать Имбаланс (FVG) и Пробитие',id2:'Имбаланс (FVG) — резкий ценовой разрыв между свечами, притягивающий цену как магнит.
 Пробитие (Breakout) — выход цены за максимум или минимум 15 свечей.
-Паттерны свечей — длинные тени откупа или поглощение.',
-it3:'🛡 Золотое правило PRO: когда НЕ торговать',id3:'Оптимальный размер ставки — 1–3% от депозита. Если на рынке флэт или факторы противоречат друг другу, алгоритм включает режим «ПАУЗА» — это спасает от серий минусов.',
-copy:'📋 Скопіровать',copied:'✅ Скопіровано!',netErr:'⚠️ Ошибка соединения с сервером. Попробуйте еще раз.'
-},
-en: {
-ni1:'Info',ni2:'Signals',ni3:'Earnings',q:'Search pair...',t:'Expiration time',b:'← Back',m:'min',
-an:'⏳ Scanning PRO setup (FVG, breakout, candles)...',buy:'MARKET UP (CALL)',sell:'MARKET DOWN (PUT)',pause:'PAUSE (No Setup)',
-prob:'Accuracy',entry:'Entry',vol:'Volatility',fvg:'Imbalance (FVG)',brk:'Level Breakout',pat:'Price Action',
-buyers:'Buyers',sellers:'Sellers',chart:'Price Action (25 candles)',
-startTimer:'⏱ Start trade timer',timerDone:'✅ Trade time expired!',
-w:'Wins',l:'Losses',wr:'Winrate',rst:'Reset',tot:'Profit:',st:'Stake ($)',po:'Payout (%)',bwin:'+ Win',bloss:'- Loss',h:'History',
-it1:'🏆 PRO Trader Mindset vs Indicator Crowd',id1:'Basic bots rely on 5–20 lagging indicators that cause losing streaks. Our engine uses Confluence: tracking institutional footprints (FVG), market structure, and pullback timing.',
-it2:'🧲 How to Read Imbalance (FVG) & Breakouts',id2:'Fair Value Gap (FVG) is a sharp price inefficiency acting like a magnet.
+Паттерны свечей — длинные тени откупа или поглощение.',it3:'🛡 Золотое правило PRO: когда НЕ торговать',id3:'Оптимальный размер ставки — 1–3% от депозита. Если на рынке флэт или факторы противоречат друг другу, алгоритм включает режим «ПАУЗА» — это спасает от серий минусов.',copy:'📋 Скопіровать',copied:'✅ Скопіровано!',netErr:'⚠️ Ошибка соединения с сервером.'},
+en: {ni1:'Info',ni2:'Signals',ni3:'Earnings',q:'Search pair...',t:'Expiration time',b:'← Back',m:'min',an:'⏳ Scanning PRO setup...',buy:'MARKET UP (CALL)',sell:'MARKET DOWN (PUT)',pause:'PAUSE (No Setup)',prob:'Accuracy',entry:'Entry',vol:'Volatility',fvg:'Imbalance (FVG)',brk:'Level Breakout',pat:'Price Action',buyers:'Buyers',sellers:'Sellers',chart:'Price Action (25 candles)',startTimer:'⏱ Start trade timer',timerDone:'✅ Trade time expired!',w:'Wins',l:'Losses',wr:'Winrate',rst:'Reset',tot:'Profit:',st:'Stake ($)',po:'Payout (%)',bwin:'+ Win',bloss:'- Loss',h:'History',it1:'🏆 PRO Trader Mindset vs Indicator Crowd',id1:'Basic bots rely on 5–20 lagging indicators that cause losing streaks. Our engine uses Confluence: tracking institutional footprints (FVG), market structure, and pullback timing.',it2:'🧲 How to Read Imbalance (FVG) & Breakouts',id2:'Fair Value Gap (FVG) is a sharp price inefficiency acting like a magnet.
 Breakout detects price escaping 15-candle highs/lows.
-Candle patterns spot strong rejection wicks.',
-it3:'🛡 Golden Rule: When NOT to Trade',id3:'Optimal trade size is 1–3% of your deposit. When the market is ranging or signals conflict, PAUSE mode activates to protect your balance.',
-copy:'📋 Copy',copied:'✅ Copied!',netErr:'⚠️ Server connection error. Please try again.'
-}
+Candle patterns spot strong rejection wicks.',it3:'🛡 Golden Rule: When NOT to Trade',id3:'Optimal trade size is 1–3% of your deposit. When the market is ranging or signals conflict, PAUSE mode activates to protect your balance.',copy:'📋 Copy',copied:'✅ Copied!',netErr:'⚠️ Server connection error.'}
 };
-function copyCapText() {
-const txt = document.getElementById('i-d3').textContent;
-const btn = document.getElementById('copy-cap-btn');
-navigator.clipboard.writeText(txt).then(function() {
-btn.textContent = T[lang].copied;
-setTimeout(function() { btn.textContent = T[lang].copy; }, 2000);
-});
+function copyCapText(){const txt=document.getElementById('i-d3').textContent;const btn=document.getElementById('copy-cap-btn');navigator.clipboard.writeText(txt).then(()=>{btn.textContent=T[lang].copied;setTimeout(()=>btn.textContent=T[lang].copy,2000);});}
+function setTheme(bg,ac){document.documentElement.style.setProperty('--bg',bg);document.documentElement.style.setProperty('--accent',ac);}
+function tab(n){if(timerInt)clearInterval(timerInt);document.querySelectorAll('.page').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.n-btn').forEach(e=>e.classList.remove('active'));document.getElementById('p-'+n).classList.add('active');const nb=document.getElementById('n-'+n);if(nb)nb.classList.add('active');document.getElementById('res').style.display='none';}
+function drawPairs(){const g=document.getElementById('grid');g.innerHTML='';const f=document.getElementById('q').value.toUpperCase().trim();PAIRS.filter(p=>p.includes(f)).forEach(p=>{const d=document.createElement('div');d.className='card';d.innerHTML=p+'PRO SETUP';d.onclick=()=>{curP=p;document.getElementById('p-badge').textContent=p;tab('time');};g.appendChild(d);});}
+function buildSvgChart(arr,color){if(!arr||arr.length<2)return '';const min=Math.min(...arr),max=Math.max(...arr),rng=(max-min)||1;const pts=arr.map((v,i)=>((i/(arr.length-1))*260).toFixed(1)+','+(48-((v-min)/rng)40).toFixed(1)).join(' ');return '';}
+function startCountdown(m){if(timerInt)clearInterval(timerInt);let s=m60;const b=document.getElementById('t-countdown');if(!b)return;timerInt=setInterval(()=>{s--;if(s<=0){clearInterval(timerInt);b.textContent=T[lang].timerDone;return;}b.textContent='⏳ '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},1000);}
+async function sig(m){
+if(timerInt)clearInterval(timerInt);
+curM=m;const d=T[lang];const r=document.getElementById('res');
+r.style.display='block';r.innerHTML=''+d.an+'';
+try{
+const res=await fetch('/api/signal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pair:curP,minutes:m,lang:lang})});
+const j=await res.json();
+if(j.error){r.innerHTML=''+j.error+'';return;}
+let dir=d.pause,col='#f59e0b',arrow='⏸',bgArrow='rgba(245,158,11,0.18)';
+if(j.direction==='BUY'){dir=d.buy;col='#10b981';arrow='▲';bgArrow='rgba(16,185,129,0.2)';}
+if(j.direction==='SELL'){dir=d.sell;col='#ef4444';arrow='▼';bgArrow='rgba(239,68,68,0.2)';}
+const bull=j.bull_power||50;
+const svgHtml=buildSvgChart(j.chart,col);
+const rh=(j.reasons||[]).map(x=>'• '+x+'').join('');
+const tb=j.direction!=='PAUSE'?''+d.startTimer+' ('+m+' '+d.m+')':'';
+r.innerHTML=''+arrow+''+dir+''+d.prob+' / '+d.entry+''+j.win_prob+'% • '+j.entry+''+d.fvg+''+j.fvg_status+''+d.brk+''+j.brk_status+''+d.pat+''+j.pat_status+''+d.chart+'RSI: '+j.rsi+' | '+j.volatility+''+svgHtml+''+d.buyers+' '+bull+'%'+(100-bull)+'% '+d.sellers+''+rh+''+tb;
+}catch(e){r.innerHTML=''+d.netErr+'';}
 }
-function setTheme(bg, ac) {
-document.documentElement.style.setProperty('--bg', bg);
-document.documentElement.style.setProperty('--accent', ac);
-}
-function tab(n) {
-if (timerInt) clearInterval(timerInt);
-document.querySelectorAll('.page').forEach(function(e) { e.classList.remove('active'); });
-document.querySelectorAll('.n-btn').forEach(function(e) { e.classList.remove('active'); });
-document.getElementById('p-' + n).classList.add('active');
-const navBtn = document.getElementById('n-' + n);
-if (navBtn) navBtn.classList.add('active');
-document.getElementById('res').style.display = 'none';
-}
-function drawPairs() {
-const g = document.getElementById('grid');
-g.innerHTML = '';
-const f = document.getElementById('q').value.toUpperCase().trim();
-PAIRS.filter(function(p) { return p.includes(f); }).forEach(function(p) {
-const d = document.createElement('div');
-d.className = 'card';
-d.innerHTML = p + 'PRO SETUP';
-d.onclick = function() {
-curP = p;
-document.getElementById('p-badge').textContent = p;
-tab('time');
-};
-g.appendChild(d);
-});
-}
-function buildSvgChart(arr, color) {
-if (!arr || arr.length < 2) return '';
-const min = Math.min(...arr), max = Math.max(...arr), rng = (max - min) || 1;
-const pts = arr.map((v, i) => ((i / (arr.length - 1)) * 260).toFixed(1) + ',' + (48 - ((v - min) / rng) * 40).toFixed(1)).join(' ');
-return '';
-}
-function startCountdown(m) {
-if (timerInt) clearInterval(timerInt);
-let s = m * 60;
-const b = document.getElementById('t-countdown');
-if (!b) return;
-timerInt = setInterval(function() {
-s--;
-if (s <= 0) {
-clearInterval(timerInt);
-b.textContent = T[lang].timerDone;
-return;
-}
-const mm = String(Math.floor(s / 60)).padStart(2, '0');
-const ss = String(s % 60).padStart(2, '0');
-b.textContent = '⏳ ' + mm + ':' + ss;
-}, 1000);
-}
-async function sig(m) {
-if (timerInt) clearInterval(timerInt);
-curM = m;
-const d = T[lang];
-const r = document.getElementById('res');
-r.style.display = 'block';
-r.innerHTML = '' + d.an + '';
-try {
-const res = await fetch('/api/signal', {
-method: 'POST',
-headers: {'Content-Type': 'application/json'},
-body: JSON.stringify({pair: curP, minutes: m, lang: lang})
-});
-const j = await res.json();
-if (j.error) {
-r.innerHTML = '' + j.error + '';
-return;
-}
-let dir = d.pause, col = '#f59e0b', arrow = '⏸', bgArrow = 'rgba(245,158,11,0.18)';
-if (j.direction === 'BUY') { dir = d.buy; col = '#10b981'; arrow = '▲'; bgArrow = 'rgba(16,185,129,0.2)'; }
-if (j.direction === 'SELL') { dir = d.sell; col = '#ef4444'; arrow = '▼'; bgArrow = 'rgba(239,68,68,0.2)'; }
-const bull = j.bull_power || 50;
-const svgHtml = buildSvgChart(j.chart, col);
-const rh = (j.reasons || []).map(x => '• ' + x + '').join('');
-const tb = j.direction !== 'PAUSE'
-? '' + d.startTimer + ' (' + m + ' ' + d.m + ')'
-: '';
-r.innerHTML =
-'' + arrow + '' +
-'' + dir + '' +
-'' +
-'' + d.prob + ' / ' + d.entry + '' + j.win_prob + '% • ' + j.entry + '' +
-'' + d.fvg + '' + j.fvg_status + '' +
-'' + d.brk + '' + j.brk_status + '' +
-'' + d.pat + '' + j.pat_status + '' +
-'' +
-'' + d.chart + 'RSI: ' + j.rsi + ' | ' + j.volatility + '' + svgHtml + '' +
-'' + d.buyers + ' ' + bull + '%' + (100 - bull) + '% ' + d.sellers + '' +
-'' +
-'' + rh + '' + tb;
-} catch (e) {
-r.innerHTML = '' + d.netErr + '';
-}
-}
-function upd() {
-document.getElementById('w-c').textContent = st.w;
-document.getElementById('l-c').textContent = st.l;
-const tot = st.w + st.l;
-document.getElementById('wr-v').textContent = (tot ? Math.round((st.w / tot) * 100) : 0) + '%';
-const tv = document.getElementById('tot-v');
-tv.textContent = (st.p >= 0 ? '+$' : '-$') + Math.abs(st.p).toFixed(2);
-tv.style.color = st.p >= 0 ? '#10b981' : '#ef4444';
-const hl = document.getElementById('h-list');
-hl.innerHTML = '';
-st.h.forEach(function(x) {
-const div = document.createElement('div');
-div.className = 'tr' + (x.w ? '' : ' l');
-div.innerHTML = '' + x.p + ' (' + x.m + 'm)' + x.a + '';
-hl.appendChild(div);
-});
-}
-function addTr(w) {
-const s = +document.getElementById('stk').value || 0;
-const pay = +document.getElementById('pay').value || 0;
-if (s <= 0) return;
-const dl = w ? s * (pay / 100) : -s;
-if (w) st.w++; else st.l++;
-st.p += dl;
-st.h.unshift({p: curP, m: curM, w: w, a: (w ? '+$' : '-$') + Math.abs(dl).toFixed(2)});
-if (st.h.length > 20) st.h.pop();
-localStorage.setItem('pro_st_v2', JSON.stringify(st));
-upd();
-}
-function rst() {
-st = {w: 0, l: 0, p: 0, h: []};
-localStorage.setItem('pro_st_v2', JSON.stringify(st));
-upd();
-}
-function setLang() {
-lang = document.getElementById('lang').value;
-const d = T[lang];
-document.getElementById('ni-1').textContent = d.ni1;
-innerHTML = d.id2;
-document.getElementById('ni-3').textContent = d.ni3;
-document.getElementById('q').placeholder = d.q;
-document.getElementById('t-lbl').textContent = d.t;
-document.getElementById('b-btn').textContent = d.b;
-document.getElementById('m3').textContent = '3 ' + d.m;
-document.getElementById('m5').textContent = '5 ' + d.m;
-document.getElementById('m10').textContent = '10 ' + d.m;
-document.getElementById('m15').textContent = '15 ' + d.m;
-document.getElementById('w-lbl').textContent = d.w;
-document.getElementById('l-lbl').textContent = d.l;
-document.getElementById('wr-lbl').textContent = d.wr;
-document.getElementById('rst-btn').textContent = d.rst;
-document.getElementById('tot-lbl').textContent = d.tot;
-document.getElementById('st-lbl').textContent = d.st;
-document.getElementById('po-lbl').textContent = d.po;
-document.getElementById('btn-win').textContent = d.bwin;
-document.getElementById('btn-loss').textContent = d.bloss;
-document.getElementById('h-lbl').textContent = d.h;
-document.getElementById('i-t1').textContent = d.it1;
-document.getElementById('i-d1').textContent = d.id1;
-document.getElementById('i-t2').textContent = d.it2;
-document.getElementById('i-d2').innerHTML = d.id2;
-document.getElementById('i-t3').textContent = d.it3;
-document.getElementById('i-d3').textContent = d.id3;
-document.getElementById('copy-cap-btn').textContent = d.copy;
-}
+function upd(){document.getElementById('w-c').textContent=st.w;document.getElementById('l-c').textContent=st.l;const tot=st.w+st.l;document.getElementById('wr-v').textContent=(tot?Math.round((st.w/tot)100):0)+'%';const tv=document.getElementById('tot-v');tv.textContent=(st.p>=0?'+$':'-$')+Math.abs(st.p).toFixed(2);tv.style.color=st.p>=0?'#10b981':'#ef4444';const hl=document.getElementById('h-list');hl.innerHTML='';st.h.forEach(x=>{const div=document.createElement('div');div.className='tr'+(x.w?'':' l');div.innerHTML=''+x.p+' ('+x.m+'m)'+x.a+'';hl.appendChild(div);});}
+function addTr(w){const s=+document.getElementById('stk').value||0;const pay=+document.getElementById('pay').value||0;if(s<=0)return;const dl=w?s(pay/100):-s;if(w)st.w++;else st.l++;st.p+=dl;st.h.unshift({p:curP,m:curM,w:w,a:(w?'+$':'-$')+Math.abs(dl).toFixed(2)});if(st.h.length>20)st.h.pop();localStorage.setItem('pro_st_v2',JSON.stringify(st));upd();}
+function rst(){st={w:0,l:0,p:0,h:[]};localStorage.setItem('pro_st_v2',JSON.stringify(st));upd();}
+function setLang(){lang=document.getElementById('lang').value;const d=T[lang];document.getElementById('ni-1').textContent=d.ni1;document.getElementById('ni-2').textContent=d.ni2;document.getElementById('ni-3').textContent=d.ni3;document.getElementById('q').placeholder=d.q;document.getElementById('t-lbl').textContent=d.t;document.getElementById('b-btn').textContent=d.b;document.getElementById('m3').textContent='3 '+d.m;document.getElementById('m5').textContent='5 '+d.m;document.getElementById('m10').textContent='10 '+d.m;document.getElementById('m15').textContent='15 '+d.m;document.getElementById('w-lbl').textContent=d.w;document.getElementById('l-lbl').textContent=d.l;document.getElementById('wr-lbl').textContent=d.wr;document.getElementById('rst-btn').textContent=d.rst;document.getElementById('tot-lbl').textContent=d.tot;document.getElementById('st-lbl').textContent=d.st;document.getElementById('po-lbl').textContent=d.po;document.getElementById('btn-win').textContent=d.bwin;document.getElementById('btn-loss').textContent=d.bloss;document.getElementById('h-lbl').textContent=d.h;document.getElementById('i-t1').textContent=d.it1;document.getElementById('i-d1').textContent=d.id1;document.getElementById('i-t2').textContent=d.it2;document.getElementById('i-d2').innerHTML=d.id2;document.getElementById('i-t3').textContent=d.it3;document.getElementById('i-d3').textContent=d.id3;document.getElementById('copy-cap-btn').textContent=d.copy;}
 drawPairs();
 upd()
-  </script>
-</body>
-</html>
   
+
+<nav class="nav">
