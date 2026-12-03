@@ -1,6 +1,7 @@
 import os
 import asyncio
 import logging
+from pathlib import Path
 from contextlib import asynccontextmanager
 
 import yfinance as yf
@@ -16,6 +17,7 @@ from aiogram.types import WebAppInfo, InlineKeyboardMarkup, InlineKeyboardButton
 
 logging.basicConfig(level=logging.INFO)
 
+BASE_DIR = Path(__file__).resolve().parent
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
 WEBAPP_URL = os.environ.get("RENDER_EXTERNAL_URL", "")
 
@@ -40,15 +42,29 @@ if bot:
             reply_markup=kb
         )
 
+async def run_polling_safe(bot_instance: Bot):
+    while True:
+        try:
+            await bot_instance.delete_webhook(drop_pending_updates=True)
+            await dp.start_polling(bot_instance, handle_signals=False)
+        except asyncio.CancelledError:
+            break
+        except Exception as e:
+            logging.warning(f"Polling conflict or error, retrying in 5s: {e}")
+            await asyncio.sleep(5)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     polling_task = None
     if bot:
-        await bot.delete_webhook(drop_pending_updates=True)
-        polling_task = asyncio.create_task(dp.start_polling(bot))
+        polling_task = asyncio.create_task(run_polling_safe(bot))
     yield
     if polling_task:
         polling_task.cancel()
+        try:
+            await polling_task
+        except asyncio.CancelledError:
+            pass
         await bot.session.close()
 
 app = FastAPI(lifespan=lifespan)
@@ -60,7 +76,7 @@ class SignalRequest(BaseModel):
 
 TEXTS = {
     "uk": {
-        "err_data": "Мало свіжих котирувань (ринок спить або низька ліквідність). Спробуйте іншу пару.",
+        "err_data": "Мало свіжих котивань (ринок спить або низька ліквідність). Спробуйте іншу пару.",
         "setup_fvg_up": "Сформовано бичачий імбаланс (FVG) — великий гравець штовхає ціну вгору",
         "setup_fvg_dn": "Сформовано ведмежий імбаланс (FVG) — великий гравець тисне ціну вниз",
         "setup_brk_up": "Імпульсне пробиття рівня опору (Breakout вгору) на підвищеній силі",
@@ -147,7 +163,6 @@ def pro_trader_analysis(df: pd.DataFrame, t: dict):
     price = float(c.iloc[-1])
 
     # Базові показники структури ринку
-    ema9 = float(c.ewm(span=9, adjust=False).mean().iloc[-1])
     ema21 = float(c.ewm(span=21, adjust=False).mean().iloc[-1])
     ema50 = float(c.ewm(span=50, adjust=False).mean().iloc[-1])
 
@@ -171,11 +186,16 @@ def pro_trader_analysis(df: pd.DataFrame, t: dict):
 
     # ADX (сила тренду)
     tr = pd.concat([h - l, (h - c.shift(1)).abs(), (l - c.shift(1)).abs()], axis=1).max(axis=1)
-    plus_dm = h.diff().where((h.diff() > l.diff().abs()) & (h.diff() > 0), 0)
-    minus_dm = l.diff().abs().where((l.diff().abs() > h.diff()) & (l.diff() < 0), 0)
-    plus_di = 100 * (plus_dm.rolling(14).mean() / tr.rolling(14).mean().replace(0, np.nan))
-    minus_di = 100 * (minus_dm.rolling(14).mean() / tr.rolling(14).mean().replace(0, np.nan))
-    adx = float((100 * (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, np.nan)).rolling(14).mean().fillna(18).iloc[-1])
+    up_move = h.diff()
+    down_move = -l.diff()
+    plus_dm = up_move.where((up_move > down_move) & (up_move > 0), 0.0)
+    minus_dm = down_move.where((down_move > up_move) & (down_move > 0), 0.0)
+
+    tr_smooth = tr.rolling(14).mean().replace(0, np.nan)
+    plus_di = 100 * (plus_dm.rolling(14).mean() / tr_smooth)
+    minus_di = 100 * (minus_dm.rolling(14).mean() / tr_smooth)
+    dx = 100 * (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, np.nan)
+    adx = float(dx.rolling(14).mean().fillna(18).iloc[-1])
 
     # Волатильність (Bollinger Width)
     sma20 = float(c.rolling(20).mean().iloc[-1])
@@ -204,127 +224,3 @@ def pro_trader_analysis(df: pd.DataFrame, t: dict):
     sup_lvl = float(l.iloc[-16:-1].min())
     brk_status = t["brk_none"]
     brk_dir = 0
-    if price > res_lvl:
-        brk_status = t["brk_bull"]
-        brk_dir = 1
-    elif price < sup_lvl:
-        brk_status = t["brk_bear"]
-        brk_dir = -1
-
-    # 3. Свічковий патерн (Price Action на останній сформованій свічці)
-    pat_status = t["pat_none"]
-    pat_dir = 0
-    c_open = float(o.iloc[-2])
-    c_close = float(c.iloc[-2])
-    c_high = float(h.iloc[-2])
-    c_low = float(l.iloc[-2])
-    body = abs(c_close - c_open)
-    lower_wick = min(c_open, c_close) - c_low
-    upper_wick = c_high - max(c_open, c_close)
-    if lower_wick > body * 1.8 and lower_wick > upper_wick * 2:
-        pat_status = t["pat_bull"]
-        pat_dir = 1
-    elif upper_wick > body * 1.8 and upper_wick > lower_wick * 2:
-        pat_status = t["pat_bear"]
-        pat_dir = -1
-
-    bull_points = 0.0
-    bear_points = 0.0
-    reasons = []
-
-    if fvg_dir == 1:
-        bull_points += 3.0
-        reasons.append(t["setup_fvg_up"])
-    elif fvg_dir == -1:
-        bear_points += 3.0
-        reasons.append(t["setup_fvg_dn"])
-
-    if brk_dir == 1:
-        bull_points += 2.5
-        reasons.append(t["setup_brk_up"])
-    elif brk_dir == -1:
-        bear_points += 2.5
-        reasons.append(t["setup_brk_dn"])
-
-    if pat_dir == 1:
-        bull_points += 2.0
-        reasons.append(t["setup_pin_up"])
-    elif pat_dir == -1:
-        bear_points += 2.0
-        reasons.append(t["setup_pin_dn"])
-
-    if price > ema21 > ema50 and macd_hist > 0:
-        bull_points += 2.5
-        reasons.append(t["setup_trend_up"])
-    elif price < ema21 < ema50 and macd_hist < 0:
-        bear_points += 2.5
-        reasons.append(t["setup_trend_dn"])
-
-    if rsi < 38 and stoch_k > stoch_d and stoch_k < 45:
-        bull_points += 2.5
-        reasons.append(t["setup_osc_up"].format(rsi=round(rsi, 1)))
-    elif rsi > 62 and stoch_k < stoch_d and stoch_k > 55:
-        bear_points += 2.5
-        reasons.append(t["setup_osc_dn"].format(rsi=round(rsi, 1)))
-
-    net = bull_points - bear_points
-    bull_power = int(min(96, max(4, 50 + net * 6)))
-
-    if bb_width < 0.04 or abs(net) < 2.5 or (bull_points > 0 and bear_points > 0 and abs(net) < 3.0):
-        direction = "PAUSE"
-        win_prob = 50
-        reasons = [t["flat_warn"]]
-    elif net >= 2.5:
-        direction = "BUY"
-        win_prob = min(94, int(76 + net * 2.2))
-    else:
-        direction = "SELL"
-        win_prob = min(94, int(76 + abs(net) * 2.2))
-
-    chart_data = [float(x) for x in c.tail(25).tolist()]
-
-    return {
-        "direction": direction,
-        "win_prob": win_prob,
-        "price": price,
-        "rsi": round(rsi, 1),
-        "adx": round(adx, 1),
-        "volatility": vol_label,
-        "bull_power": bull_power,
-        "fvg_status": fvg_status,
-        "brk_status": brk_status,
-        "pat_status": pat_status,
-        "chart": chart_data,
-        "reasons": reasons[:3]
-    }
-
-@app.get("/", response_class=HTMLResponse)
-async def serve_frontend():
-    with open("index.html", "r", encoding="utf-8") as f:
-        return f.read()
-
-@app.post("/api/signal")
-async def get_signal(req: SignalRequest):
-    t = TEXTS.get(req.lang, TEXTS["uk"])
-    ticker = req.pair.replace("/", "") + "=X"
-    interval = "1m" if req.minutes <= 5 else "5m"
-
-    try:
-        df = yf.download(ticker, period="1d", interval=interval, progress=False)
-        if df.empty or len(df) < 35:
-            return {"error": t["err_data"]}
-        if isinstance(df.columns, pd.MultiIndex):
-            df.columns = df.columns.get_level_values(0)
-
-        res = pro_trader_analysis(df, t)
-        decimals = 3 if "JPY" in req.pair else 5
-        res["entry"] = round(res["price"], decimals)
-        return res
-    except Exception as e:
-        return {"error": f"Server error: {str(e)}"}
-
-if __name__ == "__main__":
-    import uvicorn
-    port = int(os.environ.get("PORT", 10000))
-    uvicorn.run(app, host="0.0.0.0", port=port)
-
