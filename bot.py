@@ -76,7 +76,7 @@ class SignalRequest(BaseModel):
 
 TEXTS = {
     "uk": {
-        "err_data": "Мало свіжих котивань (ринок спить або низька ліквідність). Спробуйте іншу пару.",
+        "err_data": "Мало свіжих котирувань (ринок спить або низька ліквідність). Спробуйте іншу пару.",
         "setup_fvg_up": "Сформовано бичачий імбаланс (FVG) — великий гравець штовхає ціну вгору",
         "setup_fvg_dn": "Сформовано ведмежий імбаланс (FVG) — великий гравець тисне ціну вниз",
         "setup_brk_up": "Імпульсне пробиття рівня опору (Breakout вгору) на підвищеній силі",
@@ -162,29 +162,24 @@ def pro_trader_analysis(df: pd.DataFrame, t: dict):
     l = df['Low']
     price = float(c.iloc[-1])
 
-    # Базові показники структури ринку
     ema21 = float(c.ewm(span=21, adjust=False).mean().iloc[-1])
     ema50 = float(c.ewm(span=50, adjust=False).mean().iloc[-1])
 
-    # RSI (14)
     delta = c.diff()
     gain = delta.where(delta > 0, 0).rolling(14).mean()
     loss = (-delta.where(delta < 0, 0)).rolling(14).mean()
     rsi = float((100 - (100 / (1 + gain / loss.replace(0, np.nan)))).fillna(50).iloc[-1])
 
-    # Stochastic (14, 3)
     low14 = l.rolling(14).min()
     high14 = h.rolling(14).max()
     stoch_k_ser = 100 * ((c - low14) / (high14 - low14).replace(0, np.nan))
     stoch_k = float(stoch_k_ser.fillna(50).iloc[-1])
     stoch_d = float(stoch_k_ser.rolling(3).mean().fillna(50).iloc[-1])
 
-    # MACD
     macd_ser = c.ewm(span=12, adjust=False).mean() - c.ewm(span=26, adjust=False).mean()
     macd_sig_ser = macd_ser.ewm(span=9, adjust=False).mean()
     macd_hist = float((macd_ser - macd_sig_ser).iloc[-1])
 
-    # ADX (сила тренду)
     tr = pd.concat([h - l, (h - c.shift(1)).abs(), (l - c.shift(1)).abs()], axis=1).max(axis=1)
     up_move = h.diff()
     down_move = -l.diff()
@@ -197,7 +192,6 @@ def pro_trader_analysis(df: pd.DataFrame, t: dict):
     dx = 100 * (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, np.nan)
     adx = float(dx.rolling(14).mean().fillna(18).iloc[-1])
 
-    # Волатильність (Bollinger Width)
     sma20 = float(c.rolling(20).mean().iloc[-1])
     std20 = float(c.rolling(20).std().fillna(0).iloc[-1])
     bb_width = ((4 * std20) / sma20) * 100 if sma20 else 0
@@ -208,7 +202,6 @@ def pro_trader_analysis(df: pd.DataFrame, t: dict):
     else:
         vol_label = t["vol_mid"]
 
-    # 1. Аналіз Імбалансу (FVG на останніх 4 свічках)
     fvg_status = t["fvg_none"]
     fvg_dir = 0
     for i in range(-3, 0):
@@ -219,8 +212,6 @@ def pro_trader_analysis(df: pd.DataFrame, t: dict):
             fvg_status = t["fvg_bear"]
             fvg_dir = -1
 
-    
-    # 2. Аналіз Пробиття рівнів (Breakout 15 свічок)
     res_lvl = float(h.iloc[-16:-1].max())
     sup_lvl = float(l.iloc[-16:-1].min())
     brk_status = t["brk_none"]
@@ -232,8 +223,7 @@ def pro_trader_analysis(df: pd.DataFrame, t: dict):
         brk_status = t["brk_bear"]
         brk_dir = -1
 
-    # 3. Свічковий патерн (Price Action на останній сформованій свічці)
-    pat_status = t["pat_none"]
+       pat_status = t["pat_none"]
     pat_dir = 0
     c_open = float(o.iloc[-2])
     c_close = float(c.iloc[-2])
@@ -323,12 +313,11 @@ def pro_trader_analysis(df: pd.DataFrame, t: dict):
 async def serve_frontend():
     html_path = BASE_DIR / "index.html"
     if not html_path.exists():
-        return HTMLResponse("<h1>index.html не знайдено</h1>", status_code=404)
+        return HTMLResponse("<h1>index.html не знайдено на сервері</h1>", status_code=404)
     return HTMLResponse(
         content=html_path.read_text(encoding="utf-8"),
         headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"}
     )
-
 
 def fetch_market_data(ticker: str, period: str, interval: str) -> pd.DataFrame:
     return yf.download(ticker, period=period, interval=interval, progress=False)
@@ -359,3 +348,5 @@ if __name__ == "__main__":
     import uvicorn
     port = int(os.environ.get("PORT", 10000))
     uvicorn.run(app, host="0.0.0.0", port=port)
+ 
+    
