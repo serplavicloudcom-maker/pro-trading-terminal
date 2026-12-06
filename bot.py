@@ -113,7 +113,8 @@ if bot:
             else:
                 header = "🟡 <b>ПАУЗА (Немає чіткого сетапу)</b>"
 
-            reasons_text = "\n".join([f"• {r}" for r in res.get("reasons", [])])
+           reasons_text = "\n".join([f"• {r}" for r in res.get("reasons", [])])
+ 
             reply_text = (
                 f"{header}\n\n"
                 f"🎯 <b>Точність:</b> {res.get('win_prob', 50)}% | <b>Вхід:</b> {res.get('entry', 'За ринком')}\n"
