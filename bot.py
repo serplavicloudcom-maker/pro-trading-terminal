@@ -65,13 +65,12 @@ def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
     }}
     """
     b64_img = base64.b64encode(image_bytes).decode("utf-8")
-    host_vx = "https://aiplatform." + "googleapis.com"
+       host_gl = "https://generativelanguage." + "googleapis.com"
     endpoints = (
-        f"{host_vx}/v1/publishers/google/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}",
-        f"{host_vx}/v1/publishers/google/models/gemini-2.5-flash-lite:generateContent?key={GEMINI_API_KEY}",
-        f"{host_vx}/v1beta1/publishers/google/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}",
-        f"{host_vx}/v1beta1/publishers/google/models/gemini-3-flash-preview:generateContent?key={GEMINI_API_KEY}"
+        f"{host_gl}/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}",
+        f"{host_gl}/v1beta/models/gemini-2.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
     )
+
     last_err = ""
 
     for url in endpoints:
