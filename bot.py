@@ -98,7 +98,7 @@ def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
             last_err = str(e)
 
     return {"error": f"Помилка API: {last_err}"}
-
+if bot:
     @dp.message(CommandStart())
     async def cmd_start(message: types.Message):
         url = WEBAPP_URL or os.environ.get("WEBAPP_URL", "https://google.com")
