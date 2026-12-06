@@ -123,184 +123,123 @@ body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:88px
     </div>
     <div class="row">
       <div class="fld"><label id="st-lbl">Ставка ($)</label><input type="number" id="stk" value="10"></div>
-Виплата (%)
+      <div class="fld"><label id="po-lbl">Виплата (%)</label><input type="number" id="pay" value="85"></div>
+    </div>
+    <div class="acts">
+      <button style="background:#10b981" onclick="addTr(1)" id="btn-win">+ Плюс</button>
+      <button style="background:#ef4444" onclick="addTr(0)" id="btn-loss">- Мінус</button>
+    </div>
+  </div>
+  <div class="box">
+    <h3 id="h-lbl">Історія</h3>
+    <div id="h-list" style="margin-top:8px"></div>
+  </div>
+</div>
 
+<div class="nav">
+  <button class="n-btn" id="n-info" onclick="tab('info')">ℹ️<span id="ni-1">Інфо</span></button>
+  <button class="n-btn active" id="n-signals" onclick="tab('signals')">📊<span id="ni-2">Сигнали</span></button>
+  <button class="n-btn" id="n-earn" onclick="tab('earn')">💰<span id="ni-3">Заробіток</span></button>
+</div>
 
-+ Плюс
-- Мінус
-
-
-
-Історія
-
-
-ℹ️Інфо
-📊Сигнали
-💰Заробіток
+<script>
 const PAIRS = 'EUR/USD,GBP/USD,USD/JPY,USD/CHF,AUD/USD,USD/CAD,NZD/USD,EUR/GBP,EUR/JPY,EUR/CHF,EUR/AUD,EUR/CAD,EUR/NZD,GBP/JPY,GBP/CHF,GBP/AUD,GBP/CAD,GBP/NZD,AUD/JPY,AUD/CHF,AUD/CAD,AUD/NZD,CAD/JPY,CAD/CHF,CHF/JPY,NZD/JPY,NZD/CHF,NZD/CAD'.split(',');
-let curP = 'EUR/USD';
-let curM = 5;
-let lang = 'uk';
-let timerInt = null;
+let curP = 'EUR/USD', curM = 5, lang = 'uk', timerInt = null;
 let st = JSON.parse(localStorage.getItem('pro_st_v3') || '{"w":0,"l":0,"p":0,"h":null}');
 if (!Array.isArray(st.h)) st.h = new Array();
+
 const T = {
-uk: {
-ni1:'Інфо',ni2:'Сигнали',ni3:'Заробіток',q:'Пошук пари...',t:'Час експірації',b:'← Назад',m:'хв',
-phBtn:'📸 Аналіз по фото (OTC 24/7)',phTitle:'AI Аналіз скріншота',phDrop:'📁 Натисніть, щоб вибрати скріншот графіка',
-phSub:'Підтримуються скріншоти з Pocket Option (свічки, рівні, індикатори)',phAn:'⏳ Нейромережа аналізує графік...',
-an:'⏳ Пошук PRO-сетапу...',buy:'РИНОК ВГОРУ (CALL)',sell:'РИНОК ВНИЗ (PUT)',pause:'ПАУЗА (Немає сетапу)',
-prob:'Точність',entry:'Вхід',vol:'Волатильність',fvg:'Імбаланс (FVG)',brk:'Пробиття рівня',pat:'Свічки',
-buyers:'Покупці',sellers:'Продавці',chart:'Рух ціни (25 свічок)',
-startTimer:'⏱ Запустити таймер',timerDone:'✅ Час вийшов!',
-w:'Плюс',l:'Мінус',wr:'Вінрейт',rst:'Скинути',tot:'Прибуток:',st:'Ставка ($)',po:'Виплата (%)',
-bwin:'+ Плюс',bloss:'- Мінус',h:'Історія',
-it1:'🏆 Алгоритм PRO-трейдера',id1:'Пошук імбалансу FVG, пробиття рівнів та свічкових патернів замість запізнілих індикаторів.',
-it2:'🧲 Як читати FVG та Пробиття',id2:'FVG — ціновий розрив.
-Breakout — вихід за межі 15 свічок.
-Патерни — тіні відкупу та поглинання.',
-it3:'🛡 Ризик-менеджмент',id3:'Ставка 1–3% від депозиту. У флеті вмикається ПАУЗА.',
-copy:'📋 Скопіювати',copied:'✅ Скопійовано!',netErr:'⚠️ Помилка з’єднання.'
-},
-ru: {
-ni1:'Инфо',ni2:'Сигналы',ni3:'Заработок',q:'Поиск пары...',t:'Время экспирации',b:'← Назад',m:'мин',
-phBtn:'📸 Анализ по фото (OTC 24/7)',phTitle:'AI Анализ скриншота',phDrop:'📁 Нажмите, чтобы выбрать скриншот графика',
-phSub:'Поддерживаются скриншоты с Pocket Option (свечи, уровни, индикаторы)',phAn:'⏳ Нейросеть анализирует график...',
-an:'⏳ Поиск PRO-сетапа...',buy:'РЫНОК ВВЕРХ (CALL)',sell:'РЫНОК ВНИЗ (PUT)',pause:'ПАУЗА (Нет сетапа)',
-prob:'Точность',entry:'Вход',vol:'Волатильность',fvg:'Имбаланс (FVG)',brk:'Пробитие уровня',pat:'Свечи',
-buyers:'Покупатели',sellers:'Продавцы',chart:'Движение цены (25 свечей)',
-startTimer:'⏱ Запустить таймер',timerDone:'✅ Время истекло!',
-w:'Плюс',l:'Минус',wr:'Винрейт',rst:'Сбросить',tot:'Прибыль:',st:'Ставка ($)',po:'Выплата (%)',
-bwin:'+ Плюс',bloss:'- Минус',h:'История',
-it1:'🏆 Алгоритм PRO-трейдера',id1:'Поиск имбаланса FVG, пробития уровней и свечных паттернов вместо запаздывающих индикаторов.',
-it2:'🧲 Как читать FVG и Пробитие',id2:'FVG — ценовой разрыв.
-Breakout — выход за пределы 15 свечей.
-Паттерны — тени откупа и поглощение.',
-it3:'🛡 Риск-менеджмент',id3:'Ставка 1–3% от депозита. Во флэте включается ПАУЗА.',
-copy:'📋 Скопіровать',copied:'✅ Скопіровано!',netErr:'⚠️ Ошибка соединения.'
-},
-en: {
-ni1:'Info',ni2:'Signals',ni3:'Earnings',q:'Search pair...',t:'Expiration time',b:'← Back',m:'min',
-phBtn:'📸 Photo Analysis (OTC 24/7)',phTitle:'AI Screenshot Analysis',phDrop:'📁 Tap to upload chart screenshot',
-phSub:'Supports Pocket Option screenshots (candles, levels, indicators)',phAn:'⏳ AI is scanning the chart...',
-an:'⏳ Scanning PRO setup...',buy:'MARKET UP (CALL)',sell:'MARKET DOWN (PUT)',pause:'PAUSE (No Setup)',
-prob:'Accuracy',entry:'Entry',vol:'Volatility',fvg:'Imbalance (FVG)',brk:'Breakout',pat:'Candles',
-buyers:'Buyers',sellers:'Sellers',chart:'Price Action (25 candles)',
-startTimer:'⏱ Start timer',timerDone:'✅ Time expired!',
-w:'Wins',l:'Losses',wr:'Winrate',rst:'Reset',tot:'Profit:',st:'Stake ($)',po:'Payout (%)',
-bwin:'+ Win',bloss:'- Loss',h:'History',
-it1:'🏆 PRO Trader Engine',id1:'Detects FVG imbalance, breakouts, and candle patterns without lagging indicators.',
-it2:'🧲 Reading FVG & Breakouts',id2:'FVG — price gap.
-Breakout — 15-candle range escape.
-Patterns — rejection wicks.',
-it3:'🛡 Risk Management',id3:'Use 1–3% per trade. PAUSE activates in flat markets.',
-copy:'📋 Copy',copied:'✅ Copied!',netErr:'⚠️ Connection error.'
-}
+  uk: {ni1:'Інфо',ni2:'Сигнали',ni3:'Заробіток',q:'Пошук пари...',t:'Час експірації',b:'← Назад',m:'хв',phBtn:'📸 Аналіз по фото (OTC 24/7)',phTitle:'AI Аналіз скріншота',phDrop:'📁 Натисніть, щоб вибрати скріншот графіка',phSub:'Підтримуються скріншоти з Pocket Option',phAn:'⏳ Нейромережа аналізує графік...',an:'⏳ Пошук PRO-сетапу...',buy:'РИНОК ВГОРУ (CALL)',sell:'РИНОК ВНИЗ (PUT)',pause:'ПАУЗА (Немає сетапу)',prob:'Точність',entry:'Вхід',vol:'Волатильність',fvg:'Імбаланс (FVG)',brk:'Пробиття рівня',pat:'Свічки',buyers:'Покупці',sellers:'Продавці',chart:'Рух ціни (25 свічок)',startTimer:'⏱ Запустити таймер',timerDone:'✅ Час вийшов!',w:'Плюс',l:'Мінус',wr:'Вінрейт',rst:'Скинути',tot:'Прибуток:',st:'Ставка ($)',po:'Виплата (%)',bwin:'+ Плюс',bloss:'- Мінус',h:'Історія',it1:'🏆 Алгоритм PRO-трейдера',id1:'Пошук імбалансу FVG, пробиття рівнів та свічкових патернів замість запізнілих індикаторів.',it2:'🧲 Як читати FVG та Пробиття',id2:'<b>FVG</b> — ціновий розрив.<br><b>Breakout</b> — вихід за межі 15 свічок.<br><b>Патерни</b> — тіні відкупу та поглинання.',it3:'🛡 Ризик-менеджмент',id3:'Ставка 1–3% від депозиту. У флеті вмикається ПАУЗА.',copy:'📋 Скопіювати',copied:'✅ Скопійовано!',netErr:'⚠️ Помилка з’єднання.'},
+  ru: {ni1:'Инфо',ni2:'Сигналы',ni3:'Заработок',q:'Поиск пары...',t:'Время экспирации',b:'← Назад',m:'мин',phBtn:'📸 Анализ по фото (OTC 24/7)',phTitle:'AI Анализ скриншота',phDrop:'📁 Нажмите, чтобы выбрать скриншот графика',phSub:'Поддерживаются скриншоты с Pocket Option',phAn:'⏳ Нейросеть анализирует график...',an:'⏳ Поиск PRO-сетапа...',buy:'РЫНОК ВВЕРХ (CALL)',sell:'РЫНОК ВНИЗ (PUT)',pause:'ПАУЗА (Нет сетапа)',prob:'Точность',entry:'Вход',vol:'Волатильность',fvg:'Имбаланс (FVG)',brk:'Пробитие уровня',pat:'Свечи',buyers:'Покупатели',sellers:'Продавцы',chart:'Движение цены (25 свечей)',startTimer:'⏱ Запустить таймер',timerDone:'✅ Время истекло!',w:'Плюс',l:'Минус',wr:'Винрейт',rst:'Сбросить',tot:'Прибыль:',st:'Ставка ($)',po:'Выплата (%)',bwin:'+ Плюс',bloss:'- Минус',h:'История',it1:'🏆 Алгоритм PRO-трейдера',id1:'Поиск имбаланса FVG, пробития уровней и свечных паттернов вместо запаздывающих индикаторов.',it2:'🧲 Как читать FVG и Пробитие',id2:'<b>FVG</b> — ценовой разрыв.<br><b>Breakout</b> — выход за пределы 15 свечей.<br><b>Паттерны</b> — тени откупа и поглощение.',it3:'🛡 Риск-менеджмент',id3:'Ставка 1–3% от депозита. Во флэте включается ПАУЗА.',copy:'📋 Скопіровать',copied:'✅ Скопіровано!',netErr:'⚠️ Ошибка соединения.'},
+  en: {ni1:'Info',ni2:'Signals',ni3:'Earnings',q:'Search pair...',t:'Expiration time',b:'← Back',m:'min',phBtn:'📸 Photo Analysis (OTC 24/7)',phTitle:'AI Screenshot Analysis',phDrop:'📁 Tap to upload chart screenshot',phSub:'Supports Pocket Option screenshots',phAn:'⏳ AI is scanning the chart...',an:'⏳ Scanning PRO setup...',buy:'MARKET UP (CALL)',sell:'MARKET DOWN (PUT)',pause:'PAUSE (No Setup)',prob:'Accuracy',entry:'Entry',vol:'Volatility',fvg:'Imbalance (FVG)',brk:'Breakout',pat:'Candles',buyers:'Buyers',sellers:'Sellers',chart:'Price Action (25 candles)',startTimer:'⏱ Start timer',timerDone:'✅ Time expired!',w:'Wins',l:'Losses',wr:'Winrate',rst:'Reset',tot:'Profit:',st:'Stake ($)',po:'Payout (%)',bwin:'+ Win',bloss:'- Loss',h:'History',it1:'🏆 PRO Trader Engine',id1:'Detects FVG imbalance, breakouts, and candle patterns without lagging indicators.',it2:'🧲 Reading FVG & Breakouts',id2:'<b>FVG</b> — price gap.<br><b>Breakout</b> — 15-candle range escape.<br><b>Patterns</b> — rejection wicks.',it3:'🛡 Risk Management',id3:'Use 1–3% per trade. PAUSE activates in flat markets.',copy:'📋 Copy',copied:'✅ Copied!',netErr:'⚠️ Connection error.'}
 };
+
+function getD() { return lang === 'ru' ? T.ru : (lang === 'en' ? T.en : T.uk); }
 function copyCapText() {
-const t = document.getElementById('i-d3').textContent;
-const b = document.getElementById('copy-cap-btn');
-navigator.clipboard.writeText(t).then(function() {
-b.textContent = T.uk.copied;
-setTimeout(function() { b.textContent = T.uk.copy; }, 2000);
-});
+  const b = document.getElementById('copy-cap-btn');
+  navigator.clipboard.writeText(document.getElementById('i-d3').textContent).then(function() {
+    b.textContent = getD().copied;
+    setTimeout(function() { b.textContent = getD().copy; }, 2000);
+  });
 }
-function setTheme(bg, ac) {
-document.documentElement.style.setProperty('--bg', bg);
-document.documentElement.style.setProperty('--accent', ac);
-}
-function getLangDict() {
-if (lang === 'ru') return T.ru;
-if (lang === 'en') return T.en;
-return T.uk;
-}
+function setTheme(bg, ac) { document.documentElement.style.setProperty('--bg', bg); document.documentElement.style.setProperty('--accent', ac); }
 function tab(n) {
-if (timerInt) clearInterval(timerInt);
-document.querySelectorAll('.page').forEach(function(e) { e.classList.remove('active'); });
-document.querySelectorAll('.n-btn').forEach(function(e) { e.classList.remove('active'); });
-document.getElementById('p-' + n).classList.add('active');
-const nb = document.getElementById('n-' + n);
-if (nb) nb.classList.add('active');
-document.getElementById('res').style.display = 'none';
+  if (timerInt) clearInterval(timerInt);
+  document.querySelectorAll('.page').forEach(function(e) { e.classList.remove('active'); });
+  document.querySelectorAll('.n-btn').forEach(function(e) { e.classList.remove('active'); });
+  document.getElementById('p-' + n).classList.add('active');
+  const nb = document.getElementById('n-' + n);
+  if (nb) nb.classList.add('active');
+  document.getElementById('res').style.display = 'none';
 }
 function openPhotoTab() {
-curP = 'OTC PHOTO';
-tab('photo');
-document.getElementById('res-photo').style.display = 'none';
-document.getElementById('ph-preview').style.display = 'none';
-document.getElementById('chart-file').value = '';
+  curP = 'OTC PHOTO';
+  tab('photo');
+  document.getElementById('res-photo').style.display = 'none';
+  document.getElementById('ph-preview').style.display = 'none';
+  document.getElementById('chart-file').value = '';
 }
 function drawPairs() {
-const g = document.getElementById('grid');
-g.innerHTML = '';
-const f = document.getElementById('q').value.toUpperCase().trim();
-PAIRS.filter(function(p) { return p.includes(f); }).forEach(function(p) {
-const d = document.createElement('div');
-d.className = 'card';
-d.innerHTML = p + 'PRO SETUP';
-d.onclick = function() {
-curP = p;
-document.getElementById('p-badge').textContent = p;
-tab('time');
-};
-g.appendChild(d);
-});
-}
-function buildSvgChart(a, c) {
-if (!a || a.length < 2) return '';
-const min = Math.min.apply(null, a);
-const max = Math.max.apply(null, a);
-const rng = (max - min) || 1;
-const pts = a.map(function(v, i) {
-return ((i / (a.length - 1)) * 260).toFixed(1) + ',' + (48 - ((v - min) / rng) * 40).toFixed(1);
-}).join(' ');
-return '';
+  const g = document.getElementById('grid');
+  g.innerHTML = '';
+  const f = document.getElementById('q').value.toUpperCase().trim();
+  PAIRS.filter(function(p) { return p.includes(f); }).forEach(function(p) {
+    const d = document.createElement('div');
+    d.className = 'card';
+    d.textContent = p;
+    const sp = document.createElement('span');
+    sp.textContent = 'PRO SETUP';
+    d.appendChild(sp);
+    d.onclick = function() { curP = p; document.getElementById('p-badge').textContent = p; tab('time'); };
+    g.appendChild(d);
+  });
 }
 function startCountdown(m) {
-if (timerInt) clearInterval(timerInt);
-let s = m * 60;
-const b = document.getElementById('t-countdown');
-if (!b) return;
-timerInt = setInterval(function() {
-s--;
-if (s <= 0) {
-clearInterval(timerInt);
-b.textContent = getLangDict().timerDone;
-return;
+  if (timerInt) clearInterval(timerInt);
+  let s = m * 60;
+  const b = document.getElementById('t-countdown');
+  if (!b) return;
+  timerInt = setInterval(function() {
+    s--;
+    if (s <= 0) { clearInterval(timerInt); b.textContent = getD().timerDone; return; }
+    b.textContent = '⏳ ' + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }, 1000);
 }
-const mm = String(Math.floor(s / 60)).padStart(2, '0');
-const ss = String(s % 60).padStart(2, '0');
-b.textContent = '⏳ ' + mm + ':' + ss;
-}, 1000);
+function renderResultCard(container, j, m) {
+  const d = getD();
+  let dir = d.pause, col = '#f59e0b', arrow = '⏸', bgA = 'rgba(245,158,11,0.18)';
+  if (j.direction === 'BUY') { dir = d.buy; col = '#10b981'; arrow = '▲'; bgA = 'rgba(16,185,129,0.2)'; }
+  if (j.direction === 'SELL') { dir = d.sell; col = '#ef4444'; arrow = '▼'; bgA = 'rgba(239,68,68,0.2)'; }
+  const bull = j.bull_power || 50;
+  const rList = Array.isArray(j.reasons) ? j.reasons : new Array();
+  container.innerHTML = '';
+  const aw = document.createElement('div'); aw.className = 'arrow-wrap';
+  aw.innerHTML = '<div class="big-arrow" style="color:' + col + ';background:' + bgA + ';border:2px solid ' + col + '">' + arrow + '</div><div class="sig-dir" style="color:' + col + '">' + dir + '</div>';
+  container.appendChild(aw);
+
+  const tg = document.createElement('div'); tg.className = 'tel-grid';
+  tg.innerHTML = '<div class="tel-item"><small>' + d.prob + ' / ' + d.entry + '</small><b>' + j.win_prob + '% • ' + j.entry + '</b></div><div class="tel-item"><small>' + d.fvg + '</small><b>' + j.fvg_status + '</b></div><div class="tel-item"><small>' + d.brk + '</small><b>' + j.brk_status + '</b></div><div class="tel-item"><small>' + d.pat + '</small><b>' + j.pat_status + '</b></div>';
+  container.appendChild(tg);
+
+  const sl = document.createElement('div'); sl.className = 'sent-labels';
+  sl.innerHTML = '<span>' + d.buyers + ' ' + bull + '%</span><span>' + (100 - bull) + '% ' + d.sellers + '</span>';
+  container.appendChild(sl);
+
+  const sb = document.createElement('div'); sb.className = 'sent-bar';
+  sb.innerHTML = '<div class="sent-fill" style="width:' + bull + '%"></div>';
+  container.appendChild(sb);
+
+  const ul = document.createElement('ul'); ul.className = 'reasons';
+  rList.forEach(function(x) { const li = document.createElement('li'); li.textContent = '• ' + x; ul.appendChild(li); });
+  container.appendChild(ul);
+
+  if (j.direction !== 'PAUSE') {
+    const btn = document.createElement('button');
+    btn.className = 'timer-btn'; btn.id = 't-countdown';
+btn.textContent = d.startTimer + ' (' + m + ' ' + d.m + ')';
+btn.onclick = function() { startCountdown(m); };
+container.appendChild(btn);
 }
-function renderResultCard(container, j, m, isPhoto) {
-const d = getLangDict();
-let dir = d.pause, col = '#f59e0b', arrow = '⏸', bgA = 'rgba(245,158,11,0.18)';
-if (j.direction === 'BUY') { dir = d.buy; col = '#10b981'; arrow = '▲'; bgA = 'rgba(16,185,129,0.2)'; }
-if (j.direction === 'SELL') { dir = d.sell; col = '#ef4444'; arrow = '▼'; bgA = 'rgba(239,68,68,0.2)'; }
-const bull = j.bull_power || 50;
-const svg = !isPhoto ? buildSvgChart(j.chart, col) : '';
-const chartBlock = !isPhoto
-? '' + d.chart + 'RSI: ' + j.rsi + ' | ' + j.volatility + '' + svg + ''
-: '';
-const rList = Array.isArray(j.reasons) ? j.reasons : new Array();
-const rh = rList.map(function(x) { return '• ' + x + ''; }).join('');
-const tb = j.direction !== 'PAUSE'
-? '' + d.startTimer + ' (' + m + ' ' + d.m + ')'
-: '';
-container.innerHTML =
-'' + arrow + '' +
-'' + dir + '' +
-'' +
-'' + d.prob + ' / ' + d.entry + '' + j.win_prob + '% • ' + j.entry + '' +
-'' + d.fvg + '' + j.fvg_status + '' +
-'' + d.brk + '' + j.brk_status + '' +
-'' + d.pat + '' + j.pat_status + '' +
-'' +
-chartBlock +
-'' + d.buyers + ' ' + bull + '%' + (100 - bull) + '% ' + d.sellers + '' +
-'' +
-'' + rh + '' + tb;
 }
 async function handlePhotoUpload(ev) {
 const files = ev.target.files;
@@ -309,47 +248,31 @@ const file = files.item(0);
 const prev = document.getElementById('ph-preview');
 prev.src = URL.createObjectURL(file);
 prev.style.display = 'inline-block';
-const d = getLangDict();
-const r = document.getElementById('res-photo');
+const d = getD(), r = document.getElementById('res-photo');
 r.style.display = 'block';
 r.innerHTML = '' + d.phAn + '';
-const formData = new FormData();
-formData.append('file', file);
-formData.append('lang', lang);
+const fd = new FormData();
+fd.append('file', file);
+fd.append('lang', lang);
 try {
-const res = await fetch('/api/analyze-photo', { method: 'POST', body: formData });
+const res = await fetch('/api/analyze-photo', { method: 'POST', body: fd });
 const j = await res.json();
-if (j.error) {
-r.innerHTML = '' + j.error + '';
-return;
-}
-renderResultCard(r, j, 3, true);
-} catch (e) {
-r.innerHTML = '' + d.netErr + '';
-}
+if (j.error) { r.innerHTML = '' + j.error + ''; return; }
+renderResultCard(r, j, 3);
+} catch (e) { r.innerHTML = '' + d.netErr + ''; }
 }
 async function sig(m) {
 if (timerInt) clearInterval(timerInt);
 curM = m;
-const d = getLangDict();
-const r = document.getElementById('res');
+const d = getD(), r = document.getElementById('res');
 r.style.display = 'block';
 r.innerHTML = '' + d.an + '';
 try {
-const res = await fetch('/api/signal', {
-method: 'POST',
-headers: {'Content-Type': 'application/json'},
-body: JSON.stringify({pair: curP, minutes: m, lang: lang})
-});
+const res = await fetch('/api/signal', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({pair: curP, minutes: m, lang: lang}) });
 const j = await res.json();
-if (j.error) {
-r.innerHTML = '' + j.error + '';
-return;
-}
-renderResultCard(r, j, m, false);
-} catch (e) {
-r.innerHTML = '' + d.netErr + '';
-}
+if (j.error) { r.innerHTML = '' + j.error + ''; return; }
+renderResultCard(r, j, m);
+} catch (e) { r.innerHTML = '' + d.netErr + ''; }
 }
 function upd() {
 document.getElementById('w-c').textContent = st.w;
@@ -369,8 +292,7 @@ hl.appendChild(div);
 });
 }
 function addTr(w) {
-const s = +document.getElementById('stk').value || 0;
-const pay = +document.getElementById('pay').value || 0;
+const s = +document.getElementById('stk').value || 0, pay = +document.getElementById('pay').value || 0;
 if (s <= 0) return;
 const dl = w ? s * (pay / 100) : -s;
 if (w) st.w++; else st.l++;
@@ -380,45 +302,25 @@ if (st.h.length > 20) st.h.pop();
 localStorage.setItem('pro_st_v3', JSON.stringify(st));
 upd();
 }
-function rst() {
-st = {w: 0, l: 0, p: 0, h: new Array()};
-localStorage.setItem('pro_st_v3', JSON.stringify(st));
-upd();
-}
+function rst() { st = {w: 0, l: 0, p: 0, h: new Array()}; localStorage.setItem('pro_st_v3', JSON.stringify(st)); upd(); }
 function setLang() {
 lang = document.getElementById('lang').value;
-const d = getLangDict();
-document.getElementById('ni-1').textContent = d.ni1;
-document.getElementById('ni-2').textContent = d.ni2;
-document.getElementById('ni-3').textContent = d.ni3;
-document.getElementById('photo-open-btn').textContent = d.phBtn;
-document.getElementById('ph-title').textContent = d.phTitle;
-document.getElementById('ph-drop').textContent = d.phDrop;
-document.getElementById('ph-sub').textContent = d.phSub;
-document.getElementById('b-btn-photo').textContent = d.b;
-document.getElementById('q').placeholder = d.q;
-document.getElementById('t-lbl').textContent = d.t;
-document.getElementById('b-btn').textContent = d.b;
-document.getElementById('m3').textContent = '3 ' + d.m;
-document.getElementById('m5').textContent = '5 ' + d.m;
-document.getElementById('m10').textContent = '10 ' + d.m;
-document.getElementById('m15').textContent = '15 ' + d.m;
-document.getElementById('w-lbl').textContent = d.w;
-document.getElementById('l-lbl').textContent = d.l;
-document.getElementById('wr-lbl').textContent = d.wr;
-document.getElementById('rst-btn').textContent = d.rst;
-document.getElementById('tot-lbl').textContent = d.tot;
-document.getElementById('st-lbl').textContent = d.st;
-document.getElementById('po-lbl').textContent = d.po;
-document.getElementById('btn-win').textContent = d.bwin;
-document.getElementById('btn-loss').textContent = d.bloss;
-document.getElementById('h-lbl').textContent = d.h;
-document.getElementById('i-t1').textContent = d.it1;
-document.getElementById('i-d1').textContent = d.id1;
-document.getElementById('i-t2').textContent = d.it2;
-document.getElementById('i-d2').innerHTML = d.id2;
-document.getElementById('i-t3').textContent = d.it3;
-document.getElementById('i-d3').textContent = d.id3;
+const d = getD();
+document.getElementById('ni-1').textContent = d.ni1; document.getElementById('ni-2').textContent = d.ni2; document.getElementById('ni-3').textContent = d.ni3;
+document.getElementById('photo-open-btn').textContent = d.phBtn; document.getElementById('ph-title').textContent = d.phTitle;
+document.getElementById('ph-drop').textContent = d.phDrop; document.getElementById('ph-sub').textContent = d.phSub;
+document.getElementById('b-btn-photo').textContent = d.b; document.getElementById('q').placeholder = d.q;
+document.getElementById('t-lbl').textContent = d.t; document.getElementById('b-btn').textContent = d.b;
+document.getElementById('m3').textContent = '3 ' + d.m; document.getElementById('m5').textContent = '5 ' + d.m;
+document.getElementById('m10').textContent = '10 ' + d.m; document.getElementById('m15').textContent = '15 ' + d.m;
+document.getElementById('w-lbl').textContent = d.w; document.getElementById('l-lbl').textContent = d.l;
+document.getElementById('wr-lbl').textContent = d.wr; document.getElementById('rst-btn').textContent = d.rst;
+document.getElementById('tot-lbl').textContent = d.tot; document.getElementById('st-lbl').textContent = d.st;
+document.getElementById('po-lbl').textContent = d.po; document.getElementById('btn-win').textContent = d.bwin;
+document.getElementById('btn-loss').textContent = d.bloss; document.getElementById('h-lbl').textContent = d.h;
+document.getElementById('i-t1').textContent = d.it1; document.getElementById('i-d1').textContent = d.id1;
+document.getElementById('i-t2').textContent = d.it2; document.getElementById('i-d2').innerHTML = d.id2;
+document.getElementById('i-t3').textContent = d.it3; document.getElementById('i-d3').textContent = d.id3;
 document.getElementById('copy-cap-btn').textContent = d.copy;
 }
 drawPairs();
@@ -426,4 +328,5 @@ upd();
 </script>
 </body>
 </html>
+
   
