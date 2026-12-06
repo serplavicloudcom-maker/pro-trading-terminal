@@ -66,7 +66,7 @@ def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
     image = Image.open(io.BytesIO(image_bytes))
     response = gemini_client.models.generate_content(
         model="gemini-2.5-flash",
-        contents=,
+        contents=(image, prompt),
         config=genai_types.GenerateContentConfig(
             response_mime_type="application/json",
             temperature=0.2
@@ -113,7 +113,8 @@ if bot:
             else:
                 header = "🟡 <b>ПАУЗА (Немає чіткого сетапу)</b>"
 
-           reasons_text = "\n".join([f"• {r}" for r in res.get("reasons", [])])
+                       reasons_text = "\n".join(f"• {r}" for r in res.get("reasons", ()))
+
  
             reply_text = (
                 f"{header}\n\n"
@@ -333,7 +334,8 @@ def pro_trader_analysis(df: pd.DataFrame, t: dict):
 
     bull_points = 0.0
     bear_points = 0.0
-    reasons = []
+    reasons = list()
+ 
 
     if fvg_dir == 1:
         bull_points += 3.0
