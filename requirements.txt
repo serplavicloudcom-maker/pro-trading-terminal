@@ -1,8 +1,10 @@
-aiogram
 fastapi
 uvicorn
+aiogram
 yfinance
 pandas
 numpy
 google-genai
 Pillow
+python-multipart
+
