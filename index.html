@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>PRO Terminal</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://telegram.org"></script>
 <style>
 :root{--bg:linear-gradient(145deg,#0b1120,#1e1b4b);--card:rgba(255,255,255,.07);--border:rgba(255,255,255,.13);--text:#f8fafc;--muted:#94a3b8;--accent:#6366f1;--nav:rgba(11,17,32,.95)}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
@@ -121,7 +121,8 @@ body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:88px
       <span id="tot-lbl" style="font-size:13px;color:var(--muted)">Прибуток:</span>
       <b id="tot-v" style="font-size:18px;color:#10b981">+$0.00</b>
     </div>
-Ставка ($)
+    <div class="row">
+      <div class="fld"><label id="st-lbl">Ставка ($)</label><input type="number" id="stk" value="10"></div>
 Виплата (%)
 
 
@@ -136,18 +137,13 @@ body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:88px
 ℹ️Інфо
 📊Сигнали
 💰Заробіток
-const PAIRS = [
-'EUR/USD','GBP/USD','USD/JPY','USD/CHF','AUD/USD','USD/CAD','NZD/USD',
-'EUR/GBP','EUR/JPY','EUR/CHF','EUR/AUD','EUR/CAD','EUR/NZD',
-'GBP/JPY','GBP/CHF','GBP/AUD','GBP/CAD','GBP/NZD',
-'AUD/JPY','AUD/CHF','AUD/CAD','AUD/NZD',
-'CAD/JPY','CAD/CHF','CHF/JPY','NZD/JPY','NZD/CHF','NZD/CAD'
-];
+const PAIRS = 'EUR/USD,GBP/USD,USD/JPY,USD/CHF,AUD/USD,USD/CAD,NZD/USD,EUR/GBP,EUR/JPY,EUR/CHF,EUR/AUD,EUR/CAD,EUR/NZD,GBP/JPY,GBP/CHF,GBP/AUD,GBP/CAD,GBP/NZD,AUD/JPY,AUD/CHF,AUD/CAD,AUD/NZD,CAD/JPY,CAD/CHF,CHF/JPY,NZD/JPY,NZD/CHF,NZD/CAD'.split(',');
 let curP = 'EUR/USD';
 let curM = 5;
 let lang = 'uk';
 let timerInt = null;
-let st = JSON.parse(localStorage.getItem('pro_st_v2') || '{"w":0,"l":0,"p":0,"h":[]}');
+let st = JSON.parse(localStorage.getItem('pro_st_v3') || '{"w":0,"l":0,"p":0,"h":null}');
+if (!Array.isArray(st.h)) st.h = new Array();
 const T = {
 uk: {
 ni1:'Інфо',ni2:'Сигнали',ni3:'Заробіток',q:'Пошук пари...',t:'Час експірації',b:'← Назад',m:'хв',
@@ -205,13 +201,18 @@ function copyCapText() {
 const t = document.getElementById('i-d3').textContent;
 const b = document.getElementById('copy-cap-btn');
 navigator.clipboard.writeText(t).then(function() {
-b.textContent = T[lang].copied;
-setTimeout(function() { b.textContent = T[lang].copy; }, 2000);
+b.textContent = T.uk.copied;
+setTimeout(function() { b.textContent = T.uk.copy; }, 2000);
 });
 }
 function setTheme(bg, ac) {
 document.documentElement.style.setProperty('--bg', bg);
 document.documentElement.style.setProperty('--accent', ac);
+}
+function getLangDict() {
+if (lang === 'ru') return T.ru;
+if (lang === 'en') return T.en;
+return T.uk;
 }
 function tab(n) {
 if (timerInt) clearInterval(timerInt);
@@ -264,7 +265,7 @@ timerInt = setInterval(function() {
 s--;
 if (s <= 0) {
 clearInterval(timerInt);
-b.textContent = T[lang].timerDone;
+b.textContent = getLangDict().timerDone;
 return;
 }
 const mm = String(Math.floor(s / 60)).padStart(2, '0');
@@ -273,7 +274,7 @@ b.textContent = '⏳ ' + mm + ':' + ss;
 }, 1000);
 }
 function renderResultCard(container, j, m, isPhoto) {
-const d = T[lang];
+const d = getLangDict();
 let dir = d.pause, col = '#f59e0b', arrow = '⏸', bgA = 'rgba(245,158,11,0.18)';
 if (j.direction === 'BUY') { dir = d.buy; col = '#10b981'; arrow = '▲'; bgA = 'rgba(16,185,129,0.2)'; }
 if (j.direction === 'SELL') { dir = d.sell; col = '#ef4444'; arrow = '▼'; bgA = 'rgba(239,68,68,0.2)'; }
@@ -282,7 +283,8 @@ const svg = !isPhoto ? buildSvgChart(j.chart, col) : '';
 const chartBlock = !isPhoto
 ? '' + d.chart + 'RSI: ' + j.rsi + ' | ' + j.volatility + '' + svg + ''
 : '';
-const rh = (j.reasons || []).map(function(x) { return '• ' + x + ''; }).join('');
+const rList = Array.isArray(j.reasons) ? j.reasons : new Array();
+const rh = rList.map(function(x) { return '• ' + x + ''; }).join('');
 const tb = j.direction !== 'PAUSE'
 ? '' + d.startTimer + ' (' + m + ' ' + d.m + ')'
 : '';
@@ -301,12 +303,13 @@ chartBlock +
 '' + rh + '' + tb;
 }
 async function handlePhotoUpload(ev) {
-const file = ev.target.files[0];
-if (!file) return;
+const files = ev.target.files;
+if (!files || !files.length) return;
+const file = files.item(0);
 const prev = document.getElementById('ph-preview');
 prev.src = URL.createObjectURL(file);
 prev.style.display = 'inline-block';
-const d = T[lang];
+const d = getLangDict();
 const r = document.getElementById('res-photo');
 r.style.display = 'block';
 r.innerHTML = '' + d.phAn + '';
@@ -328,7 +331,7 @@ r.innerHTML = '' + d.netErr + '';
 async function sig(m) {
 if (timerInt) clearInterval(timerInt);
 curM = m;
-const d = T[lang];
+const d = getLangDict();
 const r = document.getElementById('res');
 r.style.display = 'block';
 r.innerHTML = '' + d.an + '';
@@ -374,17 +377,17 @@ if (w) st.w++; else st.l++;
 st.p += dl;
 st.h.unshift({p: curP, m: curM, w: w, a: (w ? '+$' : '-$') + Math.abs(dl).toFixed(2)});
 if (st.h.length > 20) st.h.pop();
-localStorage.setItem('pro_st_v2', JSON.stringify(st));
+localStorage.setItem('pro_st_v3', JSON.stringify(st));
 upd();
 }
 function rst() {
-st = {w: 0, l: 0, p: 0, h: []};
-localStorage.setItem('pro_st_v2', JSON.stringify(st));
+st = {w: 0, l: 0, p: 0, h: new Array()};
+localStorage.setItem('pro_st_v3', JSON.stringify(st));
 upd();
 }
 function setLang() {
 lang = document.getElementById('lang').value;
-const d = T[lang];
+const d = getLangDict();
 document.getElementById('ni-1').textContent = d.ni1;
 document.getElementById('ni-2').textContent = d.ni2;
 document.getElementById('ni-3').textContent = d.ni3;
@@ -420,7 +423,7 @@ document.getElementById('copy-cap-btn').textContent = d.copy;
 }
 drawPairs();
 upd();
- </script>
+</script>
 </body>
 </html>
- 
+  
