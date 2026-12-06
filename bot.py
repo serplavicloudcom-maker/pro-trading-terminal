@@ -36,9 +36,8 @@ gemini_client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 bot = Bot(token=BOT_TOKEN) if BOT_TOKEN else None
 dp = Dispatcher()
 
-
 def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
-    if not gemini_client:
+    if not GEMINI_API_KEY:
         return {"error": "GEMINI_API_KEY не налаштовано на сервері Render!"}
 
     lang_map = {"uk": "українською мовою", "ru": "на русском языке", "en": "in English"}
@@ -46,39 +45,60 @@ def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
 
     prompt = f"""
     Ти інституційний трейдер бінарних опціонів (Pocket Option / OTC) та експерт із технічного аналізу (Smart Money, Price Action).
-    Проаналізуй скріншот графіка та поверни відповідь ВИКЛЮЧНО у форматі валідного JSON без markdown-обгорток (без ```json).
+    Проаналізуй скріншот графіка та поверни відповідь ВИКЛЮЧНО у форматі валідного JSON без markdown-обгорток.
     Всі текстові поля пиши {lang_str}.
 
     Структура JSON:
     {{
-        "direction": "BUY" або "SELL" або "PAUSE" (став PAUSE, якщо на графіку вузький боковик/флет або немає чіткого сигналу),
-        "win_prob": ціле число від 50 до 92 (ймовірність успіху),
+        "direction": "BUY" або "SELL" або "PAUSE",
+        "win_prob": ціле число від 55 до 92,
         "entry": "Поточна ціна (якщо видно на осі праворуч, інакше 'За ринком')",
-        "fvg_status": "Бичачий FVG ▲" або "Ведмежий FVG ▼" або "Немає FVG" (переклади на потрібну мову),
-        "brk_status": "Пробій опору ▲" або "Пробій підтримки ▼" або "У каналі" (переклади на потрібну мову),
-        "pat_status": "Відкуп / Поглинання ▲" або "Відбій / Поглинання ▼" або "Без патерну" (переклади на потрібну мову),
-        "bull_power": ціле число від 15 до 85 (сила покупців у відсотках),
+        "fvg_status": "Бичачий FVG ▲" або "Ведмежий FVG ▼" або "Немає FVG",
+        "brk_status": "Пробій опору ▲" або "Пробій підтримки ▼" або "У каналі",
+        "pat_status": "Відкуп / Поглинання ▲" або "Відбій / Поглинання ▼" або "Без патерну",
+        "bull_power": ціле число від 15 до 85,
         "reasons": [
             "Коротке пояснення 1 (тренд / структура ринку)",
             "Коротке пояснення 2 (рівні підтримки/опору або FVG)",
-            "Коротке пояснення 3 (останні свічки / патерни / індикатори)"
+            "Коротке пояснення 3 (останні свічки / патерни)"
         ]
     }}
     """
 
-    image = Image.open(io.BytesIO(image_bytes))
-    response = gemini_client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=(image, prompt),
-        config=genai_types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.2
-        )
-    )
-    return json.loads(response.text)
+    b64_img = base64.b64encode(image_bytes).decode("utf-8")
+    models = ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash")
+    last_err = ""
 
+    for m in models:
+        url = f"https://googleapis.com{m}:generateContent?key={GEMINI_API_KEY}"
+        payload = {
+            "contents": ({
+                "parts": (
+                    {"text": prompt},
+                    {"inline_data": {"mime_type": "image/jpeg", "data": b64_img}}
+                )
+            },),
+            "generationConfig": {
+                "temperature": 0.2,
+                "responseMimeType": "application/json"
+            }
+        }
+        try:
+            r = requests.post(url, json=payload, timeout=25)
+            if r.status_code == 404:
+                last_err = f"404 on {m}"
+                continue
+            data = r.json()
+            if "error" in data:
+                last_err = data["error"].get("message", str(data["error"]))
+                continue
+            text_out = data["candidates"][0]["content"]["parts"][0]["text"]
+            return json.loads(text_out)
+        except Exception as e:
+            last_err = str(e)
 
-if bot:
+    return {"error": f"Помилка API: {last_err}"}
+
     @dp.message(CommandStart())
     async def cmd_start(message: types.Message):
         url = WEBAPP_URL or os.environ.get("WEBAPP_URL", "https://google.com")
