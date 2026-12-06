@@ -65,18 +65,12 @@ def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
     }}
     """
 
-    b64_img = base64.b64encode(image_bytes).decode("utf-8")
-    models = ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash")
-    last_err = ""
-
-    host = "https://generativelanguage." + "googleapis.com"
-        host_ai = "https://generativelanguage." + "googleapis.com"
-    host_vx = "https://aiplatform." + "googleapis.com"
+      host_vx = "https://aiplatform." + "googleapis.com"
     endpoints = (
         f"{host_vx}/v1/publishers/google/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}",
-        f"{host_vx}/v1/publishers/google/models/gemini-2.0-flash:generateContent?key={GEMINI_API_KEY}",
-        f"{host_ai}/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}",
-        f"{host_ai}/v1beta/models/gemini-2.0-flash:generateContent?key={GEMINI_API_KEY}"
+        f"{host_vx}/v1/publishers/google/models/gemini-2.5-flash-lite:generateContent?key={GEMINI_API_KEY}",
+        f"{host_vx}/v1beta1/publishers/google/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}",
+        f"{host_vx}/v1beta1/publishers/google/models/gemini-3-flash-preview:generateContent?key={GEMINI_API_KEY}"
     )
     last_err = ""
 
@@ -90,8 +84,7 @@ def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
                 )
             },),
             "generationConfig": {
-                "temperature": 0.2,
-                "responseMimeType": "application/json"
+                "temperature": 0.2
             }
         }
         try:
@@ -110,6 +103,7 @@ def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
             last_err = str(e)
 
     return {"error": f"Помилка API: {last_err}"}
+ 
 
  
 if bot:
