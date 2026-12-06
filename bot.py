@@ -9,6 +9,9 @@ from contextlib import asynccontextmanager
 import yfinance as yf
 import pandas as pd
 import numpy as np
+import base64
+import requests
+
 from PIL import Image
 from google import genai
 from google.genai import types as genai_types
