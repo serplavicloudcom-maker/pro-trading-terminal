@@ -70,7 +70,7 @@ def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
     last_err = ""
 
     host = "https://generativelanguage." + "googleapis.com"
-       host_ai = "https://generativelanguage." + "googleapis.com"
+    host_ai = "https://generativelanguage." + "googleapis.com"
     host_vx = "https://aiplatform." + "googleapis.com"
     endpoints = (
         f"{host_vx}/v1/publishers/google/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}",
