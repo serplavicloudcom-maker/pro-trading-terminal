@@ -69,8 +69,9 @@ def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
     models = ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash")
     last_err = ""
 
+       host = "https://generativelanguage." + "googleapis.com"
     for m in models:
-        url = f"https://googleapis.com{m}:generateContent?key={GEMINI_API_KEY}"
+        url = f"{host}/v1beta/models/{m}:generateContent?key={GEMINI_API_KEY}"
         payload = {
             "contents": ({
                 "parts": (
@@ -92,7 +93,11 @@ def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
             if "error" in data:
                 last_err = data["error"].get("message", str(data["error"]))
                 continue
-            text_out = data["candidates"][0]["content"]["parts"][0]["text"]
+            text_out = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+            s_idx = text_out.find("{")
+            e_idx = text_out.rfind("}")
+            if s_idx != -1 and e_idx != -1:
+                text_out = text_out[s_idx:e_idx + 1]
             return json.loads(text_out)
         except Exception as e:
             last_err = str(e)
