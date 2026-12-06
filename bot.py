@@ -36,54 +36,46 @@ gemini_client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 bot = Bot(token=BOT_TOKEN) if BOT_TOKEN else None
 dp = Dispatcher()
 
+WORKING_MODEL = None
+
 def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
+    global WORKING_MODEL
     if not GEMINI_API_KEY:
         return {"error": "GEMINI_API_KEY не налаштовано на сервері Render!"}
 
-    lang_map = {"uk": "українською мовою", "ru": "на русском языке", "en": "in English"}
-    lang_str = lang_map.get(lang, "українською мовою")
+    lang_map = {"uk": "українською", "ru": "на русском", "en": "in English"}
+    lang_str = lang_map.get(lang, "українською")
 
-    prompt = f"""
-    Ти інституційний трейдер бінарних опціонів (Pocket Option / OTC) та експерт із технічного аналізу (Smart Money, Price Action).
-    Проаналізуй скріншот графіка та поверни відповідь ВИКЛЮЧНО у форматі валідного JSON без markdown-обгорток.
-    Всі текстові поля пиши {lang_str}.
-
-    Структура JSON:
-    {{
-        "direction": "BUY" або "SELL" або "PAUSE",
-        "win_prob": ціле число від 55 до 92,
-        "entry": "Поточна ціна (якщо видно на осі праворуч, інакше 'За ринком')",
-        "fvg_status": "Бичачий FVG ▲" або "Ведмежий FVG ▼" або "Немає FVG",
-        "brk_status": "Пробій опору ▲" або "Пробій підтримки ▼" або "У каналі",
-        "pat_status": "Відкуп / Поглинання ▲" або "Відбій / Поглинання ▼" або "Без патерну",
-        "bull_power": ціле число від 15 до 85,
-        "reasons": [
-            "Коротке пояснення 1 (тренд / структура ринку)",
-            "Коротке пояснення 2 (рівні підтримки/опору або FVG)",
-            "Коротке пояснення 3 (останні свічки / патерни)"
-        ]
-    }}
-    """
+    prompt = (
+        f"Проаналізуй графік бінарних опціонів (Smart Money, Price Action). Відповідь ТІЛЬКИ JSON ({lang_str}): "
+        '{"direction":"BUY"|"SELL"|"PAUSE","win_prob":55..92,"exp_time":"1 хв"|"2 хв"|"3 хв"|"5 хв",'
+        '"entry":"ціна або За ринком","fvg_status":"Бичачий FVG ▲"|"Ведмежий FVG ▼"|"Немає FVG",'
+        '"brk_status":"Пробій опору ▲"|"Пробій підтримки ▼"|"У каналі",'
+        '"pat_status":"Відкуп / Поглинання ▲"|"Відбій / Поглинання ▼"|"Без патерну",'
+        '"bull_power":15..85,"reasons":["причина 1","причина 2","причина 3"]}'
+    )
 
     b64_img = base64.b64encode(image_bytes).decode("utf-8")
     host_gl = "https://generativelanguage." + "googleapis.com"
     headers = {"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY.strip()}
-    
-    models = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3-flash-preview"]
-    
-    # Автоматично підтягуємо список реально доступних моделей для твого ключа
-    try:
-        m_resp = requests.get(f"{host_gl}/v1beta/models", headers=headers, timeout=10)
-        if m_resp.status_code == 200:
-            avail = [
-                m["name"].replace("models/", "")
-                for m in m_resp.json().get("models", [])
-                if "generateContent" in m.get("supportedGenerationMethods", []) and "flash" in m["name"]
-            ]
-            if avail:
-                models = avail + [m for m in models if m not in avail]
-    except Exception:
-        pass
+
+    if WORKING_MODEL:
+        models = [WORKING_MODEL]
+    else:
+        models = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3-flash-preview"]
+        try:
+            m_resp = requests.get(f"{host_gl}/v1beta/models", headers=headers, timeout=4)
+            if m_resp.status_code == 200:
+                avail = [
+                    m["name"].replace("models/", "")
+                    for m in m_resp.json().get("models", [])
+                    if "generateContent" in m.get("supportedGenerationMethods", []) and "flash" in m["name"]
+                ]
+                avail.sort(key=lambda x: (0 if "lite" in x else 1, x))
+                if avail:
+                    models = avail
+        except Exception:
+            pass
 
     last_err = ""
     for model_name in models:
@@ -97,23 +89,38 @@ def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
                 )
             },),
             "generationConfig": {
-                "temperature": 0.2
+                "temperature": 0.1,
+                "maxOutputTokens": 280,
+                "thinkingConfig": {"thinkingBudget": 0}
             }
         }
         try:
-            r = requests.post(url, headers=headers, json=payload, timeout=25)
+            r = requests.post(url, headers=headers, json=payload, timeout=12)
             data = r.json()
             if "error" in data:
-                last_err = f"{model_name} ({r.status_code}): {data['error'].get('message', str(data['error']))}"
-                continue
+                if "thinking" in str(data["error"]).lower():
+                    payload["generationConfig"].pop("thinkingConfig", None)
+                    r = requests.post(url, headers=headers, json=payload, timeout=12)
+                    data = r.json()
+                if "error" in data:
+                    last_err = f"{model_name} ({r.status_code}): {data['error'].get('message', str(data['error']))}"
+                    WORKING_MODEL = None
+                    continue
+
+            WORKING_MODEL = model_name
             text_out = data["candidates"][0]["content"]["parts"][0]["text"].strip()
             s_idx = text_out.find("{")
             e_idx = text_out.rfind("}")
             if s_idx != -1 and e_idx != -1:
                 text_out = text_out[s_idx:e_idx + 1]
-            return json.loads(text_out)
+            res = json.loads(text_out)
+            exp = res.get("exp_time", "2 хв")
+            if exp and exp not in str(res.get("entry", "")):
+                res["entry"] = f"{res.get('entry', 'За ринком')} • ⏱ {exp}"
+            return res
         except Exception as e:
             last_err = str(e)
+            WORKING_MODEL = None
 
     return {"error": f"Помилка API: {last_err}"}
 
