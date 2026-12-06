@@ -70,10 +70,20 @@ def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
     last_err = ""
 
     host = "https://generativelanguage." + "googleapis.com"
-    for m in models:
-        url = f"{host}/v1beta/models/{m}:generateContent?key={GEMINI_API_KEY}"
+       host_ai = "https://generativelanguage." + "googleapis.com"
+    host_vx = "https://aiplatform." + "googleapis.com"
+    endpoints = (
+        f"{host_vx}/v1/publishers/google/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}",
+        f"{host_vx}/v1/publishers/google/models/gemini-2.0-flash:generateContent?key={GEMINI_API_KEY}",
+        f"{host_ai}/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}",
+        f"{host_ai}/v1beta/models/gemini-2.0-flash:generateContent?key={GEMINI_API_KEY}"
+    )
+    last_err = ""
+
+    for url in endpoints:
         payload = {
             "contents": ({
+                "role": "user",
                 "parts": (
                     {"text": prompt},
                     {"inline_data": {"mime_type": "image/jpeg", "data": b64_img}}
@@ -86,12 +96,9 @@ def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
         }
         try:
             r = requests.post(url, json=payload, timeout=25)
-            if r.status_code == 404:
-                last_err = f"404 on {m}"
-                continue
             data = r.json()
             if "error" in data:
-                last_err = data["error"].get("message", str(data["error"]))
+                last_err = f"{r.status_code}: {data['error'].get('message', str(data['error']))}"
                 continue
             text_out = data["candidates"][0]["content"]["parts"][0]["text"].strip()
             s_idx = text_out.find("{")
@@ -103,6 +110,8 @@ def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
             last_err = str(e)
 
     return {"error": f"Помилка API: {last_err}"}
+
+ 
 if bot:
     @dp.message(CommandStart())
     async def cmd_start(message: types.Message):
