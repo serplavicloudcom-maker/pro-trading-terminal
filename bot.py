@@ -222,3 +222,236 @@ TEXTS = {
         "setup_fvg_up": "Bullish Fair Value Gap (FVG) formed — institutional buying pressure",
         "setup_fvg_dn": "Bearish Fair Value Gap (FVG) formed — institutional selling pressure",
         "setup_brk_up": "Strong resistance breakout with momentum confirmation",
+              "setup_brk_dn": "Strong support breakdown with selling pressure",
+        "setup_pin_up": "Bullish rejection candle (long lower wick / bullish engulfing)",
+        "setup_pin_dn": "Bearish rejection candle (long upper wick / bearish engulfing)",
+        "setup_trend_up": "Clean uptrend structure: price holding above EMA 21 & EMA 50",
+        "setup_trend_dn": "Clean downtrend structure: price holding below EMA 21 & EMA 50",
+        "setup_osc_up": "Oversold RSI ({rsi}) + Stochastic bullish cross — high-probability bounce",
+        "setup_osc_dn": "Overbought RSI ({rsi}) + Stochastic bearish cross — high-probability pullback",
+        "flat_warn": "No valid setup: market is ranging (flat) or signals conflict. PRO trader skips this entry.",
+        "vol_low": "Low (Flat)",
+        "vol_mid": "Optimal",
+        "vol_high": "High Impulse",
+        "fvg_none": "No FVG",
+        "fvg_bull": "Bullish FVG ▲",
+        "fvg_bear": "Bearish FVG ▼",
+        "brk_none": "In Range",
+        "brk_bull": "Resistance Breakout ▲",
+        "brk_bear": "Support Breakdown ▼",
+        "pat_none": "No Pattern",
+        "pat_bull": "Bullish Rejection ▲",
+        "pat_bear": "Bearish Rejection ▼"
+    }
+}
+
+
+def pro_trader_analysis(df: pd.DataFrame, t: dict):
+    c = df['Close']
+    o = df['Open']
+    h = df['High']
+    l = df['Low']
+    price = float(c.iloc[-1])
+
+    ema21 = float(c.ewm(span=21, adjust=False).mean().iloc[-1])
+    ema50 = float(c.ewm(span=50, adjust=False).mean().iloc[-1])
+
+    delta = c.diff()
+    gain = delta.where(delta > 0, 0).rolling(14).mean()
+    loss = (-delta.where(delta < 0, 0)).rolling(14).mean()
+    rsi = float((100 - (100 / (1 + gain / loss.replace(0, np.nan)))).fillna(50).iloc[-1])
+
+    low14 = l.rolling(14).min()
+    high14 = h.rolling(14).max()
+    stoch_k_ser = 100 * ((c - low14) / (high14 - low14).replace(0, np.nan))
+    stoch_k = float(stoch_k_ser.fillna(50).iloc[-1])
+    stoch_d = float(stoch_k_ser.rolling(3).mean().fillna(50).iloc[-1])
+
+    macd_ser = c.ewm(span=12, adjust=False).mean() - c.ewm(span=26, adjust=False).mean()
+    macd_sig_ser = macd_ser.ewm(span=9, adjust=False).mean()
+    macd_hist = float((macd_ser - macd_sig_ser).iloc[-1])
+
+    tr = pd.concat([h - l, (h - c.shift(1)).abs(), (l - c.shift(1)).abs()], axis=1).max(axis=1)
+    up_move = h.diff()
+    down_move = -l.diff()
+    plus_dm = up_move.where((up_move > down_move) & (up_move > 0), 0.0)
+    minus_dm = down_move.where((down_move > up_move) & (down_move > 0), 0.0)
+
+    tr_smooth = tr.rolling(14).mean().replace(0, np.nan)
+    plus_di = 100 * (plus_dm.rolling(14).mean() / tr_smooth)
+    minus_di = 100 * (minus_dm.rolling(14).mean() / tr_smooth)
+    dx = 100 * (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, np.nan)
+    adx = float(dx.rolling(14).mean().fillna(18).iloc[-1])
+
+    sma20 = float(c.rolling(20).mean().iloc[-1])
+    std20 = float(c.rolling(20).std().fillna(0).iloc[-1])
+    bb_width = ((4 * std20) / sma20) * 100 if sma20 else 0
+    if bb_width < 0.07:
+        vol_label = t["vol_low"]
+    elif bb_width > 0.32:
+        vol_label = t["vol_high"]
+    else:
+        vol_label = t["vol_mid"]
+
+    fvg_status = t["fvg_none"]
+    fvg_dir = 0
+    for i in range(-3, 0):
+        if float(l.iloc[i]) > float(h.iloc[i - 2]):
+            fvg_status = t["fvg_bull"]
+            fvg_dir = 1
+        elif float(h.iloc[i]) < float(l.iloc[i - 2]):
+            fvg_status = t["fvg_bear"]
+            fvg_dir = -1
+
+    res_lvl = float(h.iloc[-16:-1].max())
+    sup_lvl = float(l.iloc[-16:-1].min())
+    brk_status = t["brk_none"]
+    brk_dir = 0
+    if price > res_lvl:
+        brk_status = t["brk_bull"]
+        brk_dir = 1
+    elif price < sup_lvl:
+        brk_status = t["brk_bear"]
+        brk_dir = -1
+
+    pat_status = t["pat_none"]
+    pat_dir = 0
+    c_open = float(o.iloc[-2])
+    c_close = float(c.iloc[-2])
+    c_high = float(h.iloc[-2])
+    c_low = float(l.iloc[-2])
+    body = abs(c_close - c_open)
+    lower_wick = min(c_open, c_close) - c_low
+    upper_wick = c_high - max(c_open, c_close)
+    if lower_wick > body * 1.8 and lower_wick > upper_wick * 2:
+        pat_status = t["pat_bull"]
+        pat_dir = 1
+    elif upper_wick > body * 1.8 and upper_wick > lower_wick * 2:
+        pat_status = t["pat_bear"]
+        pat_dir = -1
+
+    bull_points = 0.0
+    bear_points = 0.0
+    reasons = []
+
+    if fvg_dir == 1:
+        bull_points += 3.0
+        reasons.append(t["setup_fvg_up"])
+    elif fvg_dir == -1:
+        bear_points += 3.0
+        reasons.append(t["setup_fvg_dn"])
+
+    if brk_dir == 1:
+        bull_points += 2.5
+        reasons.append(t["setup_brk_up"])
+    elif brk_dir == -1:
+        bear_points += 2.5
+        reasons.append(t["setup_brk_dn"])
+
+    if pat_dir == 1:
+        bull_points += 2.0
+        reasons.append(t["setup_pin_up"])
+    elif pat_dir == -1:
+        bear_points += 2.0
+        reasons.append(t["setup_pin_dn"])
+
+    if price > ema21 > ema50 and macd_hist > 0:
+        bull_points += 2.5
+        reasons.append(t["setup_trend_up"])
+    elif price < ema21 < ema50 and macd_hist < 0:
+        bear_points += 2.5
+        reasons.append(t["setup_trend_dn"])
+
+    if rsi < 38 and stoch_k > stoch_d and stoch_k < 45:
+        bull_points += 2.5
+        reasons.append(t["setup_osc_up"].format(rsi=round(rsi, 1)))
+    elif rsi > 62 and stoch_k < stoch_d and stoch_k > 55:
+        bear_points += 2.5
+        reasons.append(t["setup_osc_dn"].format(rsi=round(rsi, 1)))
+
+    net = bull_points - bear_points
+    bull_power = int(min(96, max(4, 50 + net * 6)))
+
+    if bb_width < 0.04 or abs(net) < 2.5 or (bull_points > 0 and bear_points > 0 and abs(net) < 3.0):
+        direction = "PAUSE"
+        win_prob = 50
+        reasons = [t["flat_warn"]]
+    elif net >= 2.5:
+        direction = "BUY"
+        win_prob = min(94, int(76 + net * 2.2))
+    else:
+        direction = "SELL"
+        win_prob = min(94, int(76 + abs(net) * 2.2))
+
+    chart_data = [float(x) for x in c.tail(25).tolist()]
+
+    return {
+        "direction": direction,
+        "win_prob": win_prob,
+        "price": price,
+        "rsi": round(rsi, 1),
+        "adx": round(adx, 1),
+        "volatility": vol_label,
+        "bull_power": bull_power,
+        "fvg_status": fvg_status,
+        "brk_status": brk_status,
+        "pat_status": pat_status,
+        "chart": chart_data,
+        "reasons": reasons[:3]
+    }
+
+
+@app.get("/", response_class=HTMLResponse)
+async def serve_frontend():
+    html_path = BASE_DIR / "index.html"
+    if not html_path.exists():
+        return HTMLResponse("<h1>index.html не знайдено на сервері</h1>", status_code=404)
+    return HTMLResponse(
+        content=html_path.read_text(encoding="utf-8"),
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"}
+    )
+
+
+def fetch_market_data(ticker: str, period: str, interval: str) -> pd.DataFrame:
+    return yf.download(ticker, period=period, interval=interval, progress=False)
+
+
+@app.post("/api/signal")
+async def get_signal(req: SignalRequest):
+    t = TEXTS.get(req.lang, TEXTS["uk"])
+    ticker = req.pair.replace("/", "") + "=X"
+    interval = "1m" if req.minutes <= 5 else "5m"
+    period = "2d" if interval == "1m" else "5d"
+
+    try:
+        df = await asyncio.to_thread(fetch_market_data, ticker, period, interval)
+        if df is None or df.empty or len(df) < 55:
+            return {"error": t["err_data"]}
+        if isinstance(df.columns, pd.MultiIndex):
+            df.columns = df.columns.get_level_values(0)
+
+        res = pro_trader_analysis(df, t)
+        decimals = 3 if "JPY" in req.pair else 5
+        res["entry"] = round(res["price"], decimals)
+        return res
+    except Exception as e:
+        logging.error(f"Error analyzing {ticker}: {e}")
+        return {"error": f"Server error: {str(e)}"}
+
+
+@app.post("/api/analyze-photo")
+async def analyze_photo_api(file: UploadFile = File(...), lang: str = Form("uk")):
+    try:
+        image_bytes = await file.read()
+        res = await asyncio.to_thread(analyze_chart_with_gemini, image_bytes, lang)
+        return res
+    except Exception as e:
+        logging.error(f"API photo error: {e}")
+        return {"error": f"AI Error: {str(e)}"}
+
+
+if __name__ == "__main__":
+    import uvicorn
+    port = int(os.environ.get("PORT", 10000))
+    uvicorn.run(app, host="0.0.0.0", port=port)
+  
