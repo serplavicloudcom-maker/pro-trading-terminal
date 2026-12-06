@@ -64,16 +64,30 @@ def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
         ]
     }}
     """
+
     b64_img = base64.b64encode(image_bytes).decode("utf-8")
     host_gl = "https://generativelanguage." + "googleapis.com"
-    endpoints = (
-        f"{host_gl}/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}",
-        f"{host_gl}/v1beta/models/gemini-2.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
-    )
+    headers = {"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY.strip()}
+    
+    models = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3-flash-preview"]
+    
+    # Автоматично підтягуємо список реально доступних моделей для твого ключа
+    try:
+        m_resp = requests.get(f"{host_gl}/v1beta/models", headers=headers, timeout=10)
+        if m_resp.status_code == 200:
+            avail = [
+                m["name"].replace("models/", "")
+                for m in m_resp.json().get("models", [])
+                if "generateContent" in m.get("supportedGenerationMethods", []) and "flash" in m["name"]
+            ]
+            if avail:
+                models = avail + [m for m in models if m not in avail]
+    except Exception:
+        pass
 
     last_err = ""
-
-    for url in endpoints:
+    for model_name in models:
+        url = f"{host_gl}/v1beta/models/{model_name}:generateContent"
         payload = {
             "contents": ({
                 "role": "user",
@@ -87,10 +101,10 @@ def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
             }
         }
         try:
-            r = requests.post(url, json=payload, timeout=25)
+            r = requests.post(url, headers=headers, json=payload, timeout=25)
             data = r.json()
             if "error" in data:
-                last_err = f"{r.status_code}: {data['error'].get('message', str(data['error']))}"
+                last_err = f"{model_name} ({r.status_code}): {data['error'].get('message', str(data['error']))}"
                 continue
             text_out = data["candidates"][0]["content"]["parts"][0]["text"].strip()
             s_idx = text_out.find("{")
@@ -102,6 +116,7 @@ def analyze_chart_with_gemini(image_bytes: bytes, lang: str = "uk") -> dict:
             last_err = str(e)
 
     return {"error": f"Помилка API: {last_err}"}
+
  
 
  
