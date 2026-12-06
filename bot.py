@@ -112,8 +112,7 @@ if bot:
                 header = "🔴 <b>СИГНАЛ: РИНОК ВНИЗ (PUT ▼)</b>"
             else:
                 header = "🟡 <b>ПАУЗА (Немає чіткого сетапу)</b>"
-
-                       reasons_text = "\n".join(f"• {r}" for r in res.get("reasons", ()))
+            reasons_text = "\n".join(f"• {r}" for r in res.get("reasons", ()))
 
  
             reply_text = (
