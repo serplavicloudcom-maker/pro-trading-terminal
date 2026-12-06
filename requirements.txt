@@ -4,3 +4,5 @@ uvicorn
 yfinance
 pandas
 numpy
+google-genai
+Pillow
