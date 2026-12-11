@@ -289,3 +289,109 @@ async def analyze_chart_image(image_bytes: bytes, mime_type: str = "image/jpeg")
             "direction": "WAIT",
             "expiration": "3м",
             "reason": "AI Vision не налаштовано (додайте GEMINI_API_KEY у змінні сервера)."
+async def api_add_trade(request: web.Request):
+    data = await request.json()
+    user_id = int(data.get("user_id", 0))
+    pair = data.get("pair", "EUR/USD")
+    tf = data.get("tf", "3m")
+    direction = data.get("direction", "CALL")
+    result = data.get("result", "WIN")   # WIN | LOSS
+    step = data.get("step", "step0")     # step0 | step1 | step2 | stop
+    now_str = datetime.now().strftime("%H:%M:%S")
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            "INSERT INTO trades (user_id, pair, timeframe, direction, result, step, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (user_id, pair, tf, direction, result, step, now_str)
+        )
+        await db.commit()
+
+    return web.json_response({"status": "ok"})
+
+
+async def api_clear_trades(request: web.Request):
+    data = await request.json()
+    user_id = int(data.get("user_id", 0))
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("DELETE FROM trades WHERE user_id = ?", (user_id,))
+        await db.commit()
+
+    return web.json_response({"status": "ok"})
+
+
+async def api_export_gsheet(request: web.Request):
+    data = await request.json()
+    user_id = int(data.get("user_id", 0))
+
+    creds_json = os.getenv("GOOGLE_CREDS_JSON")
+    sheet_name = os.getenv("GOOGLE_SHEET_NAME", "Trading_Stats")
+    if not creds_json:
+        return web.json_response(
+            {"error": "Не задано GOOGLE_CREDS_JSON у змінних середовища"},
+            status=400
+        )
+
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "SELECT created_at, pair, timeframe, direction, result, step "
+            "FROM trades WHERE user_id = ? ORDER BY id ASC",
+            (user_id,)
+        )
+        rows = await cursor.fetchall()
+
+    def _sync_export():
+        import gspread
+        from google.oauth2.service_account import Credentials
+
+        scopes = [
+            "https://googleapis.com",
+            "https://googleapis.com",
+        ]
+        creds_dict = json.loads(creds_json)
+        creds = Credentials.from_service_account_info(creds_dict, scopes=scopes)
+        gc = gspread.authorize(creds)
+        sh = gc.open(sheet_name).sheet1
+        sh.clear()
+        sh.append_row(["Час", "Пара", "ТФ", "Напрямок", "Результат", "Перекриття"])
+        for r in rows:
+            sh.append_row(list(r))
+        return sh.url
+
+    try:
+        url = await asyncio.to_thread(_sync_export)
+        return web.json_response({"status": "ok", "url": url})
+    except Exception as e:
+        logger.exception(f"Google Sheets export error: {e}")
+        return web.json_response({"error": str(e)}, status=500)
+
+
+# ==================== ЗАПУСК БОТА ТА ВЕБ-СЕРВЕРА ====================
+
+async def main():
+    await init_db()
+
+    app = web.Application(client_max_size=10 * 1024 * 1024)
+    app.router.add_get("/", handle_index)
+    app.router.add_get("/api/signal", api_signal)
+    app.router.add_post("/api/vision", api_vision)
+    app.router.add_get("/api/trades", api_get_trades)
+    app.router.add_post("/api/trades", api_add_trade)
+    app.router.add_post("/api/trades/clear", api_clear_trades)
+    app.router.add_post("/api/trades/export", api_export_gsheet)
+
+    runner = web.AppRunner(app)
+    await runner.setup()
+    port = int(os.getenv("PORT", 8080))
+    site = web.TCPSite(runner, "0.0.0.0", port)
+    await site.start()
+    logger.info(f"Mini App server started on port {port}")
+
+    asyncio.create_task(auto_scanner_loop())
+    await bot.delete_webhook(drop_pending_updates=True)
+    await dp.start_polling(bot)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
