@@ -329,7 +329,8 @@ async def analyze_chart_image(image_bytes: bytes, mime_type: str = "image/jpeg")
         )
         response = await asyncio.to_thread(
             client.models.generate_content,
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
+
             contents=[
                 types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
                 prompt,
