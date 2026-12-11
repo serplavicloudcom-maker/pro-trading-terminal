@@ -1,5 +1,6 @@
 import os
 import io
+import re
 import json
 import time
 import base64
@@ -43,7 +44,7 @@ bot = Bot(token=TG_TOKEN)
 dp = Dispatcher()
 
 # Розумний кеш на 60 секунд: {(symbol, interval): (timestamp, data_dict)}
-CANDLE_CACHE: dict[tuple[str, str], tuple[float, dict]] = {}
+CANDLE_CACHE: dict[tuple[str, str], tuple[float, pd.DataFrame]] = {}
 CACHE_TTL = 60
 
 # Підписники на авто-сигнали в чат
@@ -57,7 +58,7 @@ PAIRS_LIST = [
 
 TF_MAP = {
     "1m": ("1min", 60),
-    "2m": ("1min", 120),   # Twelve Data не має 2min, беремо 1min і ресемплимо або експірація 120с
+    "2m": ("1min", 120),
     "3m": ("1min", 180),
     "5m": ("5min", 300),
     "10m": ("5min", 600),
@@ -101,7 +102,7 @@ async def get_pair_winrate_50(pair: str) -> float:
         )
         rows = await cursor.fetchall()
         if not rows:
-            return 64.5  # Базова стартова оцінка до накопичення 50 сигналів
+            return 64.5
         wins = sum(1 for r in rows if r[0] == "WIN")
         valid = sum(1 for r in rows if r[0] in ("WIN", "LOSS"))
         return round((wins / valid) * 100, 1) if valid > 0 else 64.5
@@ -201,7 +202,6 @@ def calculate_indicators_and_signal(df: pd.DataFrame) -> dict:
     last_high = float(high.iloc[-1])
     last_bb_up = float(bb_upper.iloc[-1])
     last_bb_low = float(bb_lower.iloc[-1])
-    last_bb_mid = float(bb_mid.iloc[-1])
     last_rsi = round(float(rsi.iloc[-1]), 1)
     last_adx = round(float(adx.iloc[-1]), 1)
     last_ema50 = float(ema50.iloc[-1])
@@ -215,7 +215,7 @@ def calculate_indicators_and_signal(df: pd.DataFrame) -> dict:
     last_body = float(bodies.iloc[-1])
     is_impulse_anomaly = avg_body > 0 and (last_body > avg_body * 2.3)
 
-    signal = "WAIT"      # CALL | PUT | WAIT
+    signal = "WAIT"
     strategy = "Захист від волатильності"
     reason = "Очікування підтвердження індикаторів"
 
@@ -223,7 +223,6 @@ def calculate_indicators_and_signal(df: pd.DataFrame) -> dict:
         signal = "WAIT"
         reason = "Виявлено аномальну імпульсну свічку — вхід заблоковано"
     elif last_adx < 25:
-        # РЕЖИМ ФЛЕТУ: Bollinger Bands (2.5) + RSI (7)
         strategy = "Флет (BB 2.5 + RSI 7)"
         if (last_low <= last_bb_low or last_close <= last_bb_low) and last_rsi < 30:
             signal = "CALL"
@@ -235,17 +234,16 @@ def calculate_indicators_and_signal(df: pd.DataFrame) -> dict:
             signal = "WAIT"
             reason = "Флет: ціна в межах каналу, чекаємо межі BB + RSI"
     else:
-        # РЕЖИМ СИЛЬНОГО ТРЕНДУ: EMA 50 + Stochastic
         strategy = "Тренд (EMA 50 + Stochastic)"
         bull_cross = (k_prev <= d_prev) and (k_now > d_now) and (k_now < 20)
         bear_cross = (k_prev >= d_prev) and (k_now < d_now) and (k_now > 80)
 
         if last_close > last_ema50 and bull_cross:
             signal = "CALL"
-            reason = f"Тренд вгору (> EMA50) + перетин Stochastic < 20"
+            reason = "Тренд вгору (> EMA50) + перетин Stochastic < 20"
         elif last_close < last_ema50 and bear_cross:
             signal = "PUT"
-            reason = f"Тренд вниз (< EMA50) + перетин Stochastic > 80"
+            reason = "Тренд вниз (< EMA50) + перетин Stochastic > 80"
         else:
             signal = "WAIT"
             reason = "Сильний тренд: чекаємо відкат та перетин Stochastic"
@@ -254,7 +252,6 @@ def calculate_indicators_and_signal(df: pd.DataFrame) -> dict:
     chart_df = df.tail(35).copy()
     chart_df["bb_up"] = bb_upper.tail(35)
     chart_df["bb_low"] = bb_lower.tail(35)
-    chart_df["bb_mid"] = bb_mid.tail(35)
 
     candles_out = []
     for _, row in chart_df.iterrows():
@@ -290,14 +287,176 @@ async def analyze_chart_image(image_bytes: bytes, mime_type: str = "image/jpeg")
             "expiration": "3м",
             "reason": "AI Vision не налаштовано (додайте GEMINI_API_KEY у змінні сервера)."
         }
+
+    try:
+        client = genai.Client(api_key=GEMINI_API_KEY)
+        prompt = (
+            "Проаналізуй скріншот графіка бінарних опціонів / форекс. "
+            "Визнач тренд, рівні підтримки/опору та свічкові патерни. "
+        prompt = (
+            "Проаналізуй скріншот графіка бінарних опціонів / форекс. "
+            "Визнач тренд, рівні підтримки/опору та свічкові патерни. "
+            "Відповідай строго у форматі JSON без зайвого тексту: "
+            '{"direction": "CALL" або "PUT" або "WAIT", "expiration": "1м" або "3м" або "5м", "reason": "коротке пояснення українською"}'
+        )
+        response = await asyncio.to_thread(
+            client.models.generate_content,
+            model="gemini-2.5-flash",
+            contents=[
+                types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
+                prompt,
+            ],
+        )
+        match = re.search(r"\{.*\}", response.text, re.DOTALL)
+        if match:
+            return json.loads(match.group(0))
+    except Exception as e:
+        logger.exception(f"AI Vision error: {e}")
+        return {
+            "direction": "WAIT",
+            "expiration": "3м",
+            "reason": f"Помилка AI аналізу: {e}"
+        }
+
+    return {
+        "direction": "WAIT",
+        "expiration": "3м",
+        "reason": "Не вдалося розпізнати чіткий сетап на скріншоті."
+    }
+
+
+# ==================== TELEGRAM КОМАНДИ ТА АВТО-СКАНЕР ====================
+@dp.message(CommandStart())
+async def cmd_start(message: Message):
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(
+            text="🚀 Відкрити QUANTUM TERMINAL",
+            web_app=WebAppInfo(url=WEBAPP_URL)
+        )]
+    ])
+    await message.answer(
+        "👋 **Вітаю в QUANTUM TERMINAL!**\n\n"
+        "Натисни кнопку нижче, щоб відкрити термінал сигналів, AI Vision та статистику угод.\n"
+        "Команда /auto — увімкнути/вимкнути авто-сигнали в цей чат.",
+        reply_markup=kb,
+        parse_mode="Markdown"
+    )
+
+
+@dp.message(Command("auto"))
+async def cmd_auto(message: Message):
+    uid = message.from_user.id
+    if uid in AUTO_SIGNAL_SUBS:
+        AUTO_SIGNAL_SUBS.remove(uid)
+        await message.answer("🔕 Авто-сигнали в чат **вимкнено**.", parse_mode="Markdown")
+    else:
+        AUTO_SIGNAL_SUBS.add(uid)
+        await message.answer("🔔 Авто-сигнали в чат **увімкнено**!", parse_mode="Markdown")
+
+
+async def auto_scanner_loop():
+    while True:
+        await asyncio.sleep(60)
+        if not AUTO_SIGNAL_SUBS:
+            continue
+        for pair in PAIRS_LIST[:4]:
+            try:
+                df = await fetch_candles(pair, "3m")
+                if df is None or len(df) < 55:
+                    continue
+                res = calculate_indicators_and_signal(df)
+                if res["signal"] in ("CALL", "PUT"):
+                    arrow = "🟢 ВГОРУ (CALL)" if res["signal"] == "CALL" else "🔴 ВНИЗ (PUT)"
+                    text = (
+                        f"⚡ **АВТО-СИГНАЛ: {pair} (3m)**\n"
+                        f"Напрямок: **{arrow}**\n"
+                        f"Ціна: `{res['price']}`\n"
+                        f"Причина: {res['reason']}"
+                    )
+                    for uid in list(AUTO_SIGNAL_SUBS):
+                        try:
+                            await bot.send_message(uid, text, parse_mode="Markdown")
+                        except Exception:
+                            pass
+            except Exception as e:
+                logger.error(f"Auto scanner error on {pair}: {e}")
+
+
+# ==================== API ENDPOINTS ДЛЯ MINI APP ====================
+async def handle_index(request: web.Request):
+    if os.path.exists("index.html"):
+        return web.FileResponse("index.html")
+    return web.Response(text="QUANTUM TERMINAL is alive!", status=200)
+
+
+async def api_signal(request: web.Request):
+    pair = request.query.get("pair", "EUR/USD")
+    tf = request.query.get("tf", "3m")
+
+    df = await fetch_candles(pair, tf)
+    if df is None or len(df) < 55:
+        return web.json_response({"error": "Немає свічок від Twelve Data (перевірте TD_API_KEY або вихідний день)."})
+
+    res = calculate_indicators_and_signal(df)
+    res["winrate50"] = await get_pair_winrate_50(pair)
+    return web.json_response(res)
+
+
+async def api_vision(request: web.Request):
+    data = await request.json()
+    img_b64 = data.get("image", "")
+    if not img_b64:
+        return web.json_response({"direction": "WAIT", "expiration": "3м", "reason": "Фото не передано."})
+
+    mime_type = "image/jpeg"
+    if "," in img_b64:
+        header, img_b64 = img_b64.split(",", 1)
+        if "png" in header:
+            mime_type = "image/png"
+        elif "webp" in header:
+            mime_type = "image/webp"
+
+    try:
+        image_bytes = base64.b64decode(img_b64)
+        res = await analyze_chart_image(image_bytes, mime_type)
+        return web.json_response(res)
+    except Exception as e:
+        return web.json_response({"direction": "WAIT", "expiration": "3м", "reason": f"Помилка декодування фото: {e}"})
+
+
+async def api_get_trades(request: web.Request):
+    user_id = int(request.query.get("user_id", 0))
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "SELECT id, pair, timeframe, direction, result, step, created_at "
+            "FROM trades WHERE user_id = ? ORDER BY id DESC LIMIT 100",
+            (user_id,)
+        )
+        rows = await cursor.fetchall()
+
+    trades = [
+        {
+            "id": r[0],
+            "pair": r[1],
+            "tf": r[2],
+            "direction": r[3],
+            "result": r[4],
+            "step": r[5],
+            "time": r[6],
+        }
+        for r in rows
+    ]
+    return web.json_response({"trades": trades})
+
+
 async def api_add_trade(request: web.Request):
     data = await request.json()
     user_id = int(data.get("user_id", 0))
     pair = data.get("pair", "EUR/USD")
     tf = data.get("tf", "3m")
     direction = data.get("direction", "CALL")
-    result = data.get("result", "WIN")   # WIN | LOSS
-    step = data.get("step", "step0")     # step0 | step1 | step2 | stop
+    result = data.get("result", "WIN")
+    step = data.get("step", "step0")
     now_str = datetime.now().strftime("%H:%M:%S")
 
     async with aiosqlite.connect(DB_PATH) as db:
@@ -366,13 +525,9 @@ async def api_export_gsheet(request: web.Request):
     except Exception as e:
         logger.exception(f"Google Sheets export error: {e}")
         return web.json_response({"error": str(e)}, status=500)
-async def handle_index(request: web.Request):
-    if os.path.exists("index.html"):
-        return web.FileResponse("index.html")
-    return web.Response(text="Bot is alive!", status=200)
+
 
 # ==================== ЗАПУСК БОТА ТА ВЕБ-СЕРВЕРА ====================
-
 async def main():
     await init_db()
 
