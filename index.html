@@ -522,37 +522,45 @@ body: JSON.stringify({ user_id: USER_ID, pair: currentPair, tf: currentTf, direc
 });
 if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred(result === 'WIN' ? 'success' : 'error');
 loadTrades();
-}
-async function loadTrades() {
-const resp = await fetch(/api/trades?user_id=${USER_ID});
-const data = await resp.json();
-tradesCache = data.trades || [];
-const total = tradesCache.length;
-const wins = tradesCache.filter(t => t.result === 'WIN').length;
-const losses = total - wins;
-const firstStepWins = tradesCache.filter(t => t.result === 'WIN' && t.step === 'step0').length;
-const wr = total > 0 ? Math.round((wins / total) * 100) : 0;
-const firstPct = wins > 0 ? Math.round((firstStepWins / wins) * 100) : 0;
-const wrEl = document.getElementById('statWinRate');
-wrEl.innerText = wr + "%";
-wrEl.style.color = wr > 58 ? "#10B981" : "#F3F4F6";
-document.getElementById('statScore').innerText = ${wins} / ${losses};
-document.getElementById('statFirstStep').innerText = firstPct + "%";
-renderTradesTable();
-}
-function renderTradesTable() {
-const tbody = document.getElementById('tradesTableBody');
-if (!tbody) return;
-const stepMap = {
-step0: I18N[currentLang].step0_lbl,
-step1: I18N[currentLang].step1_lbl,
-step2: I18N[currentLang].step2_lbl,
-stop: I18N[currentLang].stop_lbl
-};
-tbody.innerHTML = tradesCache.map(t => `
-${t.time}
-${t.pair}${t.tf}${t.result}${stepMap[t.step] || t.step}`).join('');
-}
+    async function loadTrades() {
+      const resp = await fetch(`/api/trades?user_id=${USER_ID}`);
+      const data = await resp.json();
+      tradesCache = data.trades || [];
+      const total = tradesCache.length;
+      const wins = tradesCache.filter(t => t.result === 'WIN').length;
+      const losses = total - wins;
+      const firstStepWins = tradesCache.filter(t => t.result === 'WIN' && t.step === 'step0').length;
+      const wr = total > 0 ? Math.round((wins / total) * 100) : 0;
+      const firstPct = wins > 0 ? Math.round((firstStepWins / wins) * 100) : 0;
+
+      const wrEl = document.getElementById('statWinRate');
+      wrEl.innerText = wr + "%";
+      wrEl.style.color = wr > 58 ? "#10B981" : "#F3F4F6";
+      document.getElementById('statScore').innerText = `${wins} / ${losses}`;
+      document.getElementById('statFirstStep').innerText = firstPct + "%";
+      renderTradesTable();
+    }
+
+    function renderTradesTable() {
+      const tbody = document.getElementById('tradesTableBody');
+      if (!tbody) return;
+      const stepMap = {
+        step0: I18N[currentLang].step0_lbl,
+        step1: I18N[currentLang].step1_lbl,
+        step2: I18N[currentLang].step2_lbl,
+        stop: I18N[currentLang].stop_lbl
+      };
+      tbody.innerHTML = tradesCache.map(t => `
+        <tr>
+          <td class="mono">${t.time}</td>
+          <td class="mono">${t.pair}</td>
+          <td class="mono">${t.tf}</td>
+          <td style="color:${t.result === 'WIN' ? '#10B981' : '#EF4444'}; font-weight:700;">${t.result}</td>
+          <td>${stepMap[t.step] || t.step}</td>
+        </tr>
+      `).join('');
+    }
+
 async function clearTrades() {
 await fetch('/api/trades/clear', {
 method: 'POST',
