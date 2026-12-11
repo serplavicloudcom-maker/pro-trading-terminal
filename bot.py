@@ -214,41 +214,72 @@ def calculate_indicators_and_signal(df: pd.DataFrame) -> dict:
     avg_body = float(bodies.iloc[-16:-1].mean())
     last_body = float(bodies.iloc[-1])
     is_impulse_anomaly = avg_body > 0 and (last_body > avg_body * 2.8)
+    # Додаткові розрахунки для пробою рівнів та MACD
+    high_15 = float(high.iloc[-16:-1].max())
+    low_15 = float(low.iloc[-16:-1].min())
+    
+    ema12 = close.ewm(span=12, adjust=False).mean()
+    ema26 = close.ewm(span=26, adjust=False).mean()
+    macd_line = ema12 - ema26
+    macd_sig = macd_line.ewm(span=9, adjust=False).mean()
+    macd_hist = macd_line - macd_sig
+    h_now, h_prev = float(macd_hist.iloc[-1]), float(macd_hist.iloc[-2])
 
-    signal = "WAIT"
-    strategy = "Захист від волатильності"
-    reason = "Очікування підтвердження індикаторів"
+    # Свічкове поглинання (Engulfing)
+    prev_open, prev_close_p = float(open_p.iloc[-2]), float(close.iloc[-2])
+    bull_engulf = (prev_close_p < prev_open) and (last_close > float(open_p.iloc[-1])) and (last_close >= prev_open)
+    bear_engulf = (prev_close_p > prev_open) and (last_close < float(open_p.iloc[-1])) and (last_close <= prev_open)
 
     if is_impulse_anomaly:
         signal = "WAIT"
-        reason = "Виявлено аномальну імпульсну свічку — вхід заблоковано"
-    elif last_adx < 25:
-        strategy = "Флет (BB 2.5 + RSI 7)"
-        if (last_low <= last_bb_low or last_close <= last_bb_low) and last_rsi < 35:
-            signal = "CALL"
-            reason = f"Відбій від нижньої BB + RSI перепроданий ({last_rsi})"
-        elif (last_high >= last_bb_up or last_close >= last_bb_up) and last_rsi > 65:
-            signal = "PUT"
-            reason = f"Відбій від верхньої BB + RSI перекуплений ({last_rsi})"
-        else:
-            signal = "WAIT"
-            reason = "Флет: ціна в межах каналу, чекаємо межі BB + RSI"
+        strategy = "Захист від волатильності"
+        reason = "Аномальна свічка — пропусти 1 хвилину"
+
+    # 1. Стратегія ПРОБОЮ РІВНЯ (Breakout)
+    elif last_close > high_15 and last_adx >= 20:
+        signal = "CALL"
+        strategy = "Пробій рівня (Breakout)"
+        reason = f"Пробій локального максимуму (ADX {last_adx})"
+    elif last_close < low_15 and last_adx >= 20:
+        signal = "PUT"
+        strategy = "Пробій рівня (Breakout)"
+        reason = f"Пробій локального мінімуму (ADX {last_adx})"
+
+    # 2. Стратегія ВІДБОЮ ВІД КАНАЛУ (BB + RSI)
+    elif (last_low <= last_bb_low or last_close <= last_bb_low) and last_rsi < 38:
+        signal = "CALL"
+        strategy = "Відбій (BB + RSI)"
+        reason = f"Нижня межа BB + RSI перепроданий ({last_rsi})"
+    elif (last_high >= last_bb_up or last_close >= last_bb_up) and last_rsi > 62:
+        signal = "PUT"
+        strategy = "Відбій (BB + RSI)"
+        reason = f"Верхня межа BB + RSI перекуплений ({last_rsi})"
+
+    # 3. Стратегія СВІЧКОВОГО ПОГЛИНАННЯ (Price Action)
+    elif bull_engulf and last_rsi < 55:
+        signal = "CALL"
+        strategy = "Price Action (Поглинання)"
+        reason = f"Бичаче поглинання на графіку (RSI {last_rsi})"
+    elif bear_engulf and last_rsi > 45:
+        signal = "PUT"
+        strategy = "Price Action (Поглинання)"
+        reason = f"Ведмеже поглинання на графіку (RSI {last_rsi})"
+
+    # 4. Стратегія ІМПУЛЬСУ ПО ТРЕНДУ (EMA 50 + MACD + Stochastic)
+    elif last_close > last_ema50 and h_now > h_prev and k_now > d_now and k_now < 75:
+        signal = "CALL"
+        strategy = "Тренд (EMA50 + MACD)"
+        reason = f"Імпульс вгору по тренду (Stoch {round(k_now, 1)})"
+    elif last_close < last_ema50 and h_now < h_prev and k_now < d_now and k_now > 25:
+        signal = "PUT"
+        strategy = "Тренд (EMA50 + MACD)"
+        reason = f"Імпульс вниз по тренду (Stoch {round(k_now, 1)})"
+
     else:
-        strategy = "Тренд (EMA 50 + Stochastic)"
-        bull_cross = (k_prev <= d_prev) and (k_now > d_now) and (k_now < 30)
-        bear_cross = (k_prev >= d_prev) and (k_now < d_now) and (k_now > 70)
+        signal = "WAIT"
+        strategy = "Фільтр шуму"
+        reason = "Немає ні пробою, ні відбою, ні патерну — глянь сусідню пару"
 
-        if last_close > last_ema50 and bull_cross:
-            signal = "CALL"
-            reason = "Тренд вгору (> EMA50) + перетин Stochastic < 20"
-        elif last_close < last_ema50 and bear_cross:
-            signal = "PUT"
-            reason = "Тренд вниз (< EMA50) + перетин Stochastic > 80"
-        else:
-            signal = "WAIT"
-            reason = "Сильний тренд: чекаємо відкат та перетин Stochastic"
-
-    # Формуємо останні 35 свічок для графіка в Mini App
     chart_df = df.tail(35).copy()
     chart_df["bb_up"] = bb_upper.tail(35)
     chart_df["bb_low"] = bb_lower.tail(35)
