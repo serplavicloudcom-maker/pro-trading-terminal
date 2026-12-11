@@ -285,10 +285,11 @@ def calculate_indicators_and_signal(df: pd.DataFrame) -> dict:
 # ==================== AI VISION (АНАЛІЗ СКРІНШОТІВ) ====================
 async def analyze_chart_image(image_bytes: bytes, mime_type: str = "image/jpeg") -> dict:
     if not HAS_GENAI or not GEMINI_API_KEY:
-        return {}
+        return {
             "direction": "WAIT",
             "expiration": "3м",
             "reason": "AI Vision не налаштовано (додайте GEMINI_API_KEY у змінні сервера)."
+        }
 async def api_add_trade(request: web.Request):
     data = await request.json()
     user_id = int(data.get("user_id", 0))
