@@ -157,8 +157,8 @@ def calculate_indicators_and_signal(df: pd.DataFrame) -> dict:
     # 1. Bollinger Bands (20, 2.5)
     bb_mid = close.rolling(20).mean()
     bb_std = close.rolling(20).std()
-    bb_upper = bb_mid + 2.5 * bb_std
-    bb_lower = bb_mid - 2.5 * bb_std
+    bb_upper = bb_mid + 2.0 * bb_std
+    bb_lower = bb_mid - 2.0 * bb_std
 
     # 2. RSI (7)
     delta = close.diff()
@@ -213,7 +213,7 @@ def calculate_indicators_and_signal(df: pd.DataFrame) -> dict:
     bodies = (close - open_p).abs()
     avg_body = float(bodies.iloc[-16:-1].mean())
     last_body = float(bodies.iloc[-1])
-    is_impulse_anomaly = avg_body > 0 and (last_body > avg_body * 2.3)
+    is_impulse_anomaly = avg_body > 0 and (last_body > avg_body * 2.8)
 
     signal = "WAIT"
     strategy = "Захист від волатильності"
@@ -224,10 +224,10 @@ def calculate_indicators_and_signal(df: pd.DataFrame) -> dict:
         reason = "Виявлено аномальну імпульсну свічку — вхід заблоковано"
     elif last_adx < 25:
         strategy = "Флет (BB 2.5 + RSI 7)"
-        if (last_low <= last_bb_low or last_close <= last_bb_low) and last_rsi < 30:
+        if (last_low <= last_bb_low or last_close <= last_bb_low) and last_rsi < 35:
             signal = "CALL"
             reason = f"Відбій від нижньої BB + RSI перепроданий ({last_rsi})"
-        elif (last_high >= last_bb_up or last_close >= last_bb_up) and last_rsi > 70:
+        elif (last_high >= last_bb_up or last_close >= last_bb_up) and last_rsi > 65:
             signal = "PUT"
             reason = f"Відбій від верхньої BB + RSI перекуплений ({last_rsi})"
         else:
@@ -235,8 +235,8 @@ def calculate_indicators_and_signal(df: pd.DataFrame) -> dict:
             reason = "Флет: ціна в межах каналу, чекаємо межі BB + RSI"
     else:
         strategy = "Тренд (EMA 50 + Stochastic)"
-        bull_cross = (k_prev <= d_prev) and (k_now > d_now) and (k_now < 20)
-        bear_cross = (k_prev >= d_prev) and (k_now < d_now) and (k_now > 80)
+        bull_cross = (k_prev <= d_prev) and (k_now > d_now) and (k_now < 30)
+        bear_cross = (k_prev >= d_prev) and (k_now < d_now) and (k_now > 70)
 
         if last_close > last_ema50 and bull_cross:
             signal = "CALL"
