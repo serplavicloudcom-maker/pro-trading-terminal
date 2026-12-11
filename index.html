@@ -522,6 +522,8 @@ body: JSON.stringify({ user_id: USER_ID, pair: currentPair, tf: currentTf, direc
 });
 if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred(result === 'WIN' ? 'success' : 'error');
 loadTrades();
+  }
+        
     async function loadTrades() {
       const resp = await fetch(`/api/trades?user_id=${USER_ID}`);
       const data = await resp.json();
@@ -584,7 +586,7 @@ renderPairs();
 renderTimeframes();
 loadSignal();
 loadTrades();
-  </script>
+</script>
 </body>
 </html>
    
