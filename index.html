@@ -243,7 +243,19 @@
     if (tg) { tg.ready(); tg.expand(); }
     const USER_ID = tg?.initDataUnsafe?.user?.id || 10001;
 
-    const STANDARD_PAIRS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "EUR/GBP", "EUR/JPY", "GBP/JPY", "BTC/USD"];
+        const STANDARD_PAIRS = [
+      "EUR/USD", "GBP/USD", "USD/JPY",
+      "AUD/USD", "USD/CAD", "USD/CHF",
+      "NZD/USD", "EUR/GBP", "EUR/JPY",
+      "GBP/JPY", "EUR/AUD", "EUR/CAD",
+      "EUR/CHF", "EUR/NZD", "GBP/AUD",
+      "GBP/CAD", "GBP/CHF", "GBP/NZD",
+      "AUD/JPY", "AUD/CAD", "AUD/CHF",
+      "AUD/NZD", "CAD/JPY", "CAD/CHF",
+      "CHF/JPY", "NZD/JPY", "NZD/CAD",
+      "XAU/USD", "BTC/USD", "ETH/USD"
+    ];
+
     const OTC_PAIRS = ["EUR/USD OTC", "GBP/USD OTC", "USD/JPY OTC", "AUD/CAD OTC", "CHF/JPY OTC"];
     const TIMEFRAMES = ["1m", "2m", "3m", "5m", "10m", "15m", "20m"];
 
