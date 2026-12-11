@@ -506,7 +506,7 @@ body: JSON.stringify({ image: reader.result })
 const data = await resp.json();
 const dirBadge = data.direction === "CALL" ? "🟢 ВГОРУ (CALL)" :
 data.direction === "PUT" ? "🔴 ВНИЗ (PUT)" : "🟡 ОЧІКУВАННЯ";
-box.innerHTML = <div style="font-weight:700; margin-bottom:4px;">📸 AI Vision Вердикт: ${dirBadge} (${data.expiration})</div><div style="color:#E5E7EB; line-height:1.4;">${data.reason}</div>;
+box.innerHTML = `<div style="font-weight:700; margin-bottom:4px;">📸 AI Vision Вердикт: ${dirBadge} (${data.expiration})</div><div style="color:#E5E7EB; line-height:1.4;">${data.reason}</div>`;
 } catch (e) {
 box.innerHTML = "⚠️ Помилка при відправці фото на AI-аналіз.";
 }
