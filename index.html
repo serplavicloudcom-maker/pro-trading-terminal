@@ -122,27 +122,27 @@
   </header>
 
   <div class="container">
-    <!-- TAB 1: INFO -->
     <div id="tab-info" class="tab-content">
       <div class="card">
         <div style="font-weight:700; font-size:15px; margin-bottom:4px;">@roboska</div>
         <div data-i18n="author_sub" style="font-size:12px; color:var(--accent-cyan); margin-bottom:8px;">Кількісний аналіз та статистична перевага</div>
-        <p data-i18n="author_desc" style="font-size:13px; color:#D1D5DB; line-height:1.45; margin-bottom:12px;">
 Система комбінує адаптивний фільтр сили тренду ADX із контртрендовими каналами Боллінджера та трендовими імпульсами EMA 50.
-
 ✉️ Написати автору
+
+
 Як працює алгоритм
 
 1Пошук аномалії BB (2.5) — відхилення ціни від середнього каналу
 2Перевірка сили RSI (7) або перетину Stochastic
 3Захист від тренду ADX (25) та блокування імпульсних свічок
 
+
+
 Протокол безпеки
 • • Фіксований вхід: 1–2% від депозиту на першу угоду
 • • Ризик-менеджмент: максимум 1–2 перекриття на сетап
 • • Новинний фільтр: пауза за 15 хв до та після важливих новин
 📸 Аналіз по фото
-
 Біржові активи
 
 OTC AI VISION
@@ -158,17 +158,9 @@ EUR/USD
 Ціна
 —
 
-RSI (7)
-—
-
-
-ADX (14)
-—
-
-
-WinRate (50)
-—
-
+RSI (7)—
+ADX (14)—
+WinRate (50)—
 Швидка фіксація угоди:
 
 ✅ Плюс (чистий)
@@ -177,16 +169,11 @@ WinRate (50)
 ❌ Мінус
 
 
-Win Rate
-0%
+Win Rate0%
+Рахунок (+/-)0 / 0
+З 1-го входу0%
 
 
-Рахунок (+/-)
-0 / 0
-
-
-З 1-го входу
-0%
 
 Історія угод
 
@@ -197,238 +184,245 @@ Win Rate
 
 Час	Пара	ТФ	Рез.	Перекриття
 
-ℹ️
-Про систему
+ℹ️Про систему
+📊Сигнали
+💰Прибуток
+      <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+    const USER_ID = tg?.initDataUnsafe?.user?.id || 10001;
 
+    const STANDARD_PAIRS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "EUR/GBP", "EUR/JPY", "GBP/JPY", "BTC/USD"];
+    const OTC_PAIRS = ["EUR/USD OTC", "GBP/USD OTC", "USD/JPY OTC", "AUD/CAD OTC", "CHF/JPY OTC"];
+    const TIMEFRAMES = ["1m", "2m", "3m", "5m", "10m", "15m", "20m"];
 
-📊
-Сигнали
+    let currentPair = "EUR/USD";
+    let currentTf = "3m";
+    let currentDirection = "WAIT";
+    let currentLang = "ua";
+    let tradesCache = [];
 
+    const I18N = {
+      ua: {
+        author_sub: "Кількісний аналіз та статистична перевага",
+        author_desc: "Система комбінує адаптивний фільтр сили тренду ADX із контртрендовими каналами Боллінджера та трендовими імпульсами EMA 50.",
+        btn_author: "Написати автору",
+        algo_title: "Як працює алгоритм",
+        step_1: "Пошук аномалії BB (2.5) — відхилення ціни від середнього каналу",
+        step_2: "Перевірка сили RSI (7) або перетину Stochastic",
+        step_3: "Захист від тренду ADX (25) та блокування імпульсних свічок",
+        risk_title: "Протокол безпеки",
+        risk_1: "• Фіксований вхід: 1–2% від депозиту на першу угоду",
+        risk_2: "• Ризик-менеджмент: максимум 1–2 перекриття на сетап",
+        risk_3: "• Новинний фільтр: пауза за 15 хв до та після важливих новин",
+        btn_vision: "Аналіз по фото",
+        market_pairs: "Біржові активи",
+        btn_refresh: "Оновити",
+        entry_price: "Ціна",
+        quick_log: "Швидка фіксація угоди:",
+        log_win0: "Плюс (чистий)",
+        log_win1: "Плюс (1 перекр.)",
+        log_win2: "Плюс (2 перекр.)",
+        log_loss: "Мінус",
+        stat_score: "Рахунок (+/-)",
+        stat_first: "З 1-го входу",
+        history_title: "Історія угод",
+        col_time: "Час",
+        col_pair: "Пара",
+        col_res: "Рез.",
+        col_step: "Перекриття",
+        nav_info: "Про систему",
+        nav_signals: "Сигнали",
+        nav_stats: "Прибуток",
+        call: "🟢 ВХІД ВГОРУ",
+        put: "🔴 ВХІД ВНИЗ",
+        wait: "🟡 ОЧІКУВАННЯ",
+        step0_lbl: "З 1-го входу",
+        step1_lbl: "1-ше перекриття",
+        step2_lbl: "2-ге перекриття",
+        stop_lbl: "Стоп"
+      },
+      ru: {
+        author_sub: "Количественный анализ и статистический перевес",
+        author_desc: "Система комбинирует адаптивный фильтр силы тренда ADX с контртрендовыми каналами Боллинджера и импульсами EMA 50.",
+        btn_author: "Написать автору",
+        algo_title: "Как работает алгоритм",
+        step_1: "Поиск аномалии BB (2.5) — отклонение цены от среднего канала",
+        step_2: "Проверка силы RSI (7) или пересечения Stochastic",
+        step_3: "Защита от тренда ADX (25) и блокировка импульсных свечей",
+        risk_title: "Протокол безопасности",
+        risk_1: "• Фиксированный вход: 1–2% от депозита на первую сделку",
+        risk_2: "• Риск-менеджмент: максимум 1–2 перекрытия на сетап",
+        risk_3: "• Новостной фильтр: пауза за 15 мин до и после важных новостей",
+        btn_vision: "Анализ по фото",
+        market_pairs: "Биржевые активы",
+        btn_refresh: "Обновить",
+        entry_price: "Цена",
+        quick_log: "Быстрая фиксация сделки:",
+        log_win0: "Плюс (чистый)",
+        log_win1: "Плюс (1 перекр.)",
+        log_win2: "Плюс (2 перекр.)",
+        log_loss: "Минус",
+        stat_score: "Счёт (+/-)",
+        stat_first: "С 1-го входа",
+        history_title: "История сделок",
+        col_time: "Время",
+        col_pair: "Пара",
+        col_res: "Рез.",
+        col_step: "Перекрытие",
+        nav_info: "О системе",
+        nav_signals: "Сигналы",
+        nav_stats: "Прибыль",
+        call: "🟢 ВХОД ВВЕРХ",
+        put: "🔴 ВХОД ВНИЗ",
+        wait: "🟡 ОЖИДАНИЕ",
+        step0_lbl: "С 1-го входа",
+        step1_lbl: "1-е перекрытие",
+        step2_lbl: "2-е перекрытие",
+        stop_lbl: "Стоп"
+      },
+      en: {
+        author_sub: "Quantitative analysis & statistical edge",
+        author_desc: "Combines adaptive ADX trend-strength filtering with Bollinger Bands mean-reversion and EMA 50 momentum.",
+        btn_author: "Contact Author",
+        algo_title: "How the Algorithm Works",
+        step_1: "BB (2.5) anomaly detection — price deviation from channel",
+        step_2: "RSI (7) exhaustion or Stochastic crossover confirmation",
+        step_3: "ADX (25) regime filter & impulse candle protection",
+        risk_title: "Safety Protocol",
+        risk_1: "• Fixed position size: 1–2% of balance per initial entry",
+        risk_2: "• Risk limit: maximum 1–2 recovery steps per setup",
+        risk_3: "• News filter: pause 15 min before/after high-impact events",
+        btn_vision: "AI Chart Scan",
+        market_pairs: "Market Assets",
+        btn_refresh: "Refresh",
+        entry_price: "Price",
+        quick_log: "Quick Trade Log:",
+        log_win0: "Win (Direct)",
+        log_win1: "Win (Step 1)",
+        log_win2: "Win (Step 2)",
+        log_loss: "Loss",
+        stat_score: "Score (+/-)",
+        stat_first: "1st Entry Win",
+        history_title: "Trade History",
+        col_time: "Time",
+        col_pair: "Pair",
+        col_res: "Res.",
+        col_step: "Recovery",
+        nav_info: "About",
+        nav_signals: "Signals",
+        nav_stats: "Profit",
+        call: "🟢 CALL (UP)",
+        put: "🔴 PUT (DOWN)",
+        wait: "🟡 WAIT",
+        step0_lbl: "1st Entry",
+        step1_lbl: "1st Step",
+        step2_lbl: "2nd Step",
+        stop_lbl: "Stop"
+      }
+    };
 
-💰
-Прибуток
+    function setLang(lang, btn) {
+      currentLang = lang;
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (I18N[lang][key]) el.innerText = I18N[lang][key];
+      });
+      renderTradesTable();
+    }
 
-const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
-const USER_ID = tg?.initDataUnsafe?.user?.id || 10001;
-const STANDARD_PAIRS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "EUR/GBP", "EUR/JPY", "GBP/JPY", "BTC/USD"];
-const OTC_PAIRS = ["EUR/USD OTC", "GBP/USD OTC", "USD/JPY OTC", "AUD/CAD OTC", "CHF/JPY OTC"];
-const TIMEFRAMES = ["1m", "2m", "3m", "5m", "10m", "15m", "20m"];
-let currentPair = "EUR/USD";
-let currentTf = "3m";
-let currentDirection = "WAIT";
-let currentLang = "ua";
-let tradesCache = [];
-const I18N = {
-ua: {
-author_sub: "Кількісний аналіз та статистична перевага",
-author_desc: "Система комбінує адаптивний фільтр сили тренду ADX із контртрендовими каналами Боллінджера та трендовими імпульсами EMA 50.",
-btn_author: "Написати автору",
-algo_title: "Як працює алгоритм",
-step_1: "Пошук аномалії BB (2.5) — відхилення ціни від середнього каналу",
-step_2: "Перевірка сили RSI (7) або перетину Stochastic",
-step_3: "Захист від тренду ADX (25) та блокування імпульсних свічок",
-risk_title: "Протокол безпеки",
-risk_1: "• Фіксований вхід: 1–2% від депозиту на першу угоду",
-risk_2: "• Ризик-менеджмент: максимум 1–2 перекриття на сетап",
-risk_3: "• Новинний фільтр: пауза за 15 хв до та після важливих новин",
-btn_vision: "Аналіз по фото",
-market_pairs: "Біржові активи",
-btn_refresh: "Оновити",
-entry_price: "Ціна",
-quick_log: "Швидка фіксація угоди:",
-log_win0: "Плюс (чистий)",
-log_win1: "Плюс (1 перекр.)",
-log_win2: "Плюс (2 перекр.)",
-log_loss: "Мінус",
-stat_score: "Рахунок (+/-)",
-stat_first: "З 1-го входу",
-history_title: "Історія угод",
-col_time: "Час",
-col_pair: "Пара",
-col_res: "Рез.",
-col_step: "Перекриття",
-nav_info: "Про систему",
-nav_signals: "Сигнали",
-nav_stats: "Прибуток",
-call: "🟢 ВХІД ВГОРУ",
-put: "🔴 ВХІД ВНИЗ",
-wait: "🟡 ОЧІКУВАННЯ",
-step0_lbl: "З 1-го входу",
-step1_lbl: "1-ше перекриття",
-step2_lbl: "2-ге перекриття",
-stop_lbl: "Стоп"
-},
-ru: {
-author_sub: "Количественный анализ и статистический перевес",
-author_desc: "Система комбинирует адаптивный фильтр силы тренда ADX с контртрендовыми каналами Боллинджера и импульсами EMA 50.",
-btn_author: "Написать автору",
-algo_title: "Как работает алгоритм",
-step_1: "Поиск аномалии BB (2.5) — отклонение цены от среднего канала",
-step_2: "Проверка силы RSI (7) или пересечения Stochastic",
-step_3: "Защита от тренда ADX (25) и блокировка импульсных свечей",
-risk_title: "Протокол безопасности",
-risk_1: "• Фиксированный вход: 1–2% от депозита на первую сделку",
-risk_2: "• Риск-менеджмент: максимум 1–2 перекрытия на сетап",
-risk_3: "• Новостной фильтр: пауза за 15 мин до и после важных новостей",
-btn_vision: "Анализ по фото",
-market_pairs: "Биржевые активы",
-btn_refresh: "Обновить",
-entry_price: "Цена",
-quick_log: "Быстрая фиксация сделки:",
-log_win0: "Плюс (чистый)",
-log_win1: "Плюс (1 перекр.)",
-log_win2: "Плюс (2 перекр.)",
-log_loss: "Минус",
-stat_score: "Счёт (+/-)",
-stat_first: "С 1-го входа",
-history_title: "История сделок",
-col_time: "Время",
-col_pair: "Пара",
-col_res: "Рез.",
-col_step: "Перекрытие",
-nav_info: "О системе",
-nav_signals: "Сигналы",
-nav_stats: "Прибыль",
-call: "🟢 ВХОД ВВЕРХ",
-put: "🔴 ВХОД ВНИЗ",
-wait: "🟡 ОЖИДАНИЕ",
-step0_lbl: "С 1-го входа",
-step1_lbl: "1-е перекрытие",
-step2_lbl: "2-е перекрытие",
-stop_lbl: "Стоп"
-},
-en: {
-author_sub: "Quantitative analysis & statistical edge",
-author_desc: "Combines adaptive ADX trend-strength filtering with Bollinger Bands mean-reversion and EMA 50 momentum.",
-btn_author: "Contact Author",
-algo_title: "How the Algorithm Works",
-step_1: "BB (2.5) anomaly detection — price deviation from channel",
-step_2: "RSI (7) exhaustion or Stochastic crossover confirmation",
-step_3: "ADX (25) regime filter & impulse candle protection",
-risk_title: "Safety Protocol",
-risk_1: "• Fixed position size: 1–2% of balance per initial entry",
-risk_2: "• Risk limit: maximum 1–2 recovery steps per setup",
-risk_3: "• News filter: pause 15 min before/after high-impact events",
-btn_vision: "AI Chart Scan",
-market_pairs: "Market Assets",
-btn_refresh: "Refresh",
-entry_price: "Price",
-quick_log: "Quick Trade Log:",
-log_win0: "Win (Direct)",
-log_win1: "Win (Step 1)",
-log_win2: "Win (Step 2)",
-log_loss: "Loss",
-stat_score: "Score (+/-)",
-stat_first: "1st Entry Win",
-history_title: "Trade History",
-col_time: "Time",
-col_pair: "Pair",
-col_res: "Res.",
-col_step: "Recovery",
-nav_info: "About",
-nav_signals: "Signals",
-nav_stats: "Profit",
-call: "🟢 CALL (UP)",
-put: "🔴 PUT (DOWN)",
-wait: "🟡 WAIT",
-step0_lbl: "1st Entry",
-step1_lbl: "1st Step",
-step2_lbl: "2nd Step",
-stop_lbl: "Stop"
-}
-};
-function setLang(lang, btn) {
-currentLang = lang;
-document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
-if (btn) btn.classList.add('active');
-document.querySelectorAll('[data-i18n]').forEach(el => {
-const key = el.getAttribute('data-i18n');
-if (I18N[lang][key]) el.innerText = I18N[lang][key];
-});
-renderTradesTable();
-}
-function openAuthor() {
-if (tg?.openTelegramLink) tg.openTelegramLink("t.me");
-else window.open("t.me", "_blank");
-}
-function switchTab(tabName, btn) {
-document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-document.getElementById('tab-' + tabName).classList.add('active');
-document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-btn.classList.add('active');
-if (tabName === 'stats') loadTrades();
-}
-function renderPairs(filter = "") {
-const q = filter.trim().toUpperCase();
-const stdGrid = document.getElementById('standardPairsGrid');
-const otcGrid = document.getElementById('otcPairsGrid');
-stdGrid.innerHTML = "";
-otcGrid.innerHTML = "";
-STANDARD_PAIRS.filter(p => p.includes(q)).forEach(pair => {
-const btn = document.createElement('button');
-btn.className = 'pair-btn mono' + (pair === currentPair ? ' active' : '');
-btn.innerText = pair;
-btn.onclick = () => selectPair(pair, false);
-stdGrid.appendChild(btn);
-});
-OTC_PAIRS.filter(p => p.includes(q)).forEach(pair => {
-const btn = document.createElement('button');
-btn.className = 'pair-btn mono' + (pair === currentPair ? ' active' : '');
-btn.innerHTML = ${pair.replace(' OTC', '')}<span class="otc-badge">OTC</span>;
-btn.onclick = () => selectPair(pair, true);
-otcGrid.appendChild(btn);
-});
-}
-function filterPairs() {
-renderPairs(document.getElementById('pairSearch').value);
-}
-function selectPair(pair, isOtc) {
-currentPair = pair;
-document.getElementById('selectedPairTitle').innerText = pair;
-renderPairs(document.getElementById('pairSearch').value);
-if (isOtc) {
-document.getElementById('visionInput').click();
-return;
-}
-loadSignal();
-}
-function renderTimeframes() {
-const bar = document.getElementById('tfBar');
-bar.innerHTML = "";
-TIMEFRAMES.forEach(tf => {
-const btn = document.createElement('button');
-btn.className = 'tf-btn mono' + (tf === currentTf ? ' active' : '');
-btn.innerText = tf;
-btn.onclick = () => { currentTf = tf; renderTimeframes(); loadSignal(); };
-bar.appendChild(btn);
-});
-}
-async function loadSignal() {
-const vText = document.getElementById('verdictText');
-const vReason = document.getElementById('verdictReason');
-vText.innerText = "⏳ ...";
-vReason.innerText = "Отримання та розрахунок індикаторів...";
-try {
-const resp = await fetch(/api/signal?pair=${encodeURIComponent(currentPair)}&tf=${encodeURIComponent(currentTf)});
-const data = await resp.json();
-if (data.error) {
-vText.innerText = "⚠️ Помилка API";
-vReason.innerText = data.error;
-return;
-}
-currentDirection = data.signal;
-const box = document.getElementById('verdictBox');
-box.className = 'verdict-box';
-if (data.signal === 'CALL') { box.classList.add('verdict-call'); vText.innerText = I18N[currentLang].call; }
-else if (data.signal === 'PUT') { box.classList.add('verdict-put'); vText.innerText = I18N[currentLang].put; }
-else { box.classList.add('verdict-wait'); vText.innerText = I18N[currentLang].wait; }
-vReason.innerText = data.reason;
-document.getElementById('targetPrice').innerText = data.price;
-document.getElementById('valRsi').innerText = data.rsi;
-document.getElementById('valAdx').innerText = data.adx;
-document.getElementById('valWr50').innerText = data.winrate50 + "%";
-document.getElementById('strategyTag').innerText = data.strategy;
+    function openAuthor() {
+      if (tg?.openTelegramLink) tg.openTelegramLink("https://t.me/roboska");
+      else window.open("https://t.me/roboska", "_blank");
+    }
+
+    function switchTab(tabName, btn) {
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      btn.classList.add('active');
+      if (tabName === 'stats') loadTrades();
+    }
+
+    function renderPairs(filter = "") {
+      const q = filter.trim().toUpperCase();
+      const stdGrid = document.getElementById('standardPairsGrid');
+      const otcGrid = document.getElementById('otcPairsGrid');
+      stdGrid.innerHTML = "";
+      otcGrid.innerHTML = "";
+
+      STANDARD_PAIRS.filter(p => p.includes(q)).forEach(pair => {
+        const btn = document.createElement('button');
+        btn.className = 'pair-btn mono' + (pair === currentPair ? ' active' : '');
+        btn.innerText = pair;
+        btn.onclick = () => selectPair(pair, false);
+        stdGrid.appendChild(btn);
+      });
+
+      OTC_PAIRS.filter(p => p.includes(q)).forEach(pair => {
+        const btn = document.createElement('button');
+        btn.className = 'pair-btn mono' + (pair === currentPair ? ' active' : '');
+        btn.innerHTML = `${pair.replace(' OTC', '')}<span class="otc-badge">OTC</span>`;
+        btn.onclick = () => selectPair(pair, true);
+        otcGrid.appendChild(btn);
+      });
+    }
+
+    function filterPairs() {
+      renderPairs(document.getElementById('pairSearch').value);
+    }
+
+    function selectPair(pair, isOtc) {
+      currentPair = pair;
+      document.getElementById('selectedPairTitle').innerText = pair;
+      renderPairs(document.getElementById('pairSearch').value);
+      if (isOtc) {
+        document.getElementById('visionInput').click();
+        return;
+      }
+      loadSignal();
+    }
+
+    function renderTimeframes() {
+      const bar = document.getElementById('tfBar');
+      bar.innerHTML = "";
+      TIMEFRAMES.forEach(tf => {
+        const btn = document.createElement('button');
+        btn.className = 'tf-btn mono' + (tf === currentTf ? ' active' : '');
+        btn.innerText = tf;
+        btn.onclick = () => { currentTf = tf; renderTimeframes(); loadSignal(); };
+        bar.appendChild(btn);
+      });
+    }
+
+    async function loadSignal() {
+      const vText = document.getElementById('verdictText');
+      const vReason = document.getElementById('verdictReason');
+      vText.innerText = "⏳ ...";
+      vReason.innerText = "Отримання та розрахунок індикаторів...";
+      try {
+        const resp = await fetch(`/api/signal?pair=${encodeURIComponent(currentPair)}&tf=${encodeURIComponent(currentTf)}`);
+        const data = await resp.json();
+        if (data.error) {
+          vText.innerText = "⚠️ Помилка API";
+          vReason.innerText = data.error;
+          return;
+        }
+        currentDirection = data.signal;
+        const box = document.getElementById('verdictBox');
+        box.className = 'verdict-box';
+        if (data.signal === 'CALL') { box.classList.add('verdict-call'); vText.innerText = I18N[currentLang].call; }
+        else if (data.signal === 'PUT') { box.classList.add('verdict-put'); vText.innerText = I18N[currentLang].put; }
+        else { box.classList.add('verdict-wait'); vText.innerText = I18N[currentLang].wait; }
+
+        vReason.innerText = data.reason;
+        document.getElementById('targetPrice').innerText = data.price;
+        document.getElementById('valRsi').innerText = data.rsi;
+        document.getElementById('valAdx').innerText = data.adx;
+        document.getElementById('valWr50').innerText = data.winrate50 + "%";
+        document.getElementById('strategyTag').innerText = data.strategy;
 drawCandles(data.candles, data.signal, data.price);
 } catch (e) {
 vText.innerText = "⚠️ Offline";
@@ -582,6 +576,7 @@ renderPairs();
 renderTimeframes();
 loadSignal();
 loadTrades();
-</script>
+  </script>
 </body>
 </html>
+   
