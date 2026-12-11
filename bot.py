@@ -366,7 +366,10 @@ async def api_export_gsheet(request: web.Request):
     except Exception as e:
         logger.exception(f"Google Sheets export error: {e}")
         return web.json_response({"error": str(e)}, status=500)
-
+async def handle_index(request: web.Request):
+    if os.path.exists("index.html"):
+        return web.FileResponse("index.html")
+    return web.Response(text="Bot is alive!", status=200)
 
 # ==================== ЗАПУСК БОТА ТА ВЕБ-СЕРВЕРА ====================
 
