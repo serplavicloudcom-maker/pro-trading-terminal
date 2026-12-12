@@ -169,15 +169,15 @@
     const OTCS = ["EUR/USD OTC","GBP/USD OTC","USD/JPY OTC","AUD/CAD OTC","CHF/JPY OTC"];
     const TFS = ["1m","2m","3m","5m","10m","15m"];
     let curP = "", curTf = "3m", curDir = "WAIT", tmr = null;
-  function sw(n) {
-    document.getElementById('t-sig').style.display = n === 1 ? 'block' : 'none';
-    document.getElementById('t-vis').style.display = n === 2 ? 'block' : 'none';
-    document.getElementById('t-st').style.display = n === 3 ? 'block' : 'none';
-    document.getElementById('nb1').className = 'n-btn' + (n === 1 ? ' act' : '');
-    document.getElementById('nb2').className = 'n-btn' + (n === 2 ? ' act' : '');
-    document.getElementById('nb3').className = 'n-btn' + (n === 3 ? ' act' : '');
-    if (n === 3) getTr();
-  }
+      function sw(n) {
+      document.getElementById('t-sig').style.display = n === 1 ? 'block' : 'none';
+      document.getElementById('t-vis').style.display = n === 2 ? 'block' : 'none';
+      document.getElementById('t-st').style.display = n === 3 ? 'block' : 'none';
+      document.getElementById('nb1').className = 'n-btn' + (n === 1 ? ' act' : '');
+      document.getElementById('nb2').className = 'n-btn' + (n === 2 ? ' act' : '');
+      document.getElementById('nb3').className = 'n-btn' + (n === 3 ? ' act' : '');
+      if (n === 3) getTr();
+    }
 
 function drawPairs() {
 const q = document.getElementById('q').value.trim().toUpperCase();
