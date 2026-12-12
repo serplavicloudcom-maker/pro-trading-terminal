@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>QUANTUM TERMINAL</title>
+  <title>QUANTUM PRO TERMINAL</title>
   <script src="https://telegram.org"></script>
   <link rel="preconnect" href="https://googleapis.com">
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
     :root {
-      --bg-dark: #070B19;
-      --bg-card: rgba(17, 24, 39, 0.65);
+      --bg-dark: #060913;
+      --bg-card: rgba(15, 23, 42, 0.72);
       --border-glass: rgba(255, 255, 255, 0.08);
-      --text-main: #F3F4F6;
-      --text-muted: #9CA3AF;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
       --accent-cyan: #06B6D4;
       --accent-purple: #8B5CF6;
       --green: #10B981;
@@ -26,27 +26,27 @@
       font-family: 'Inter', sans-serif;
       background-color: var(--bg-dark);
       background-image:
-        radial-gradient(circle at 15% 10%, rgba(6, 182, 212, 0.16), transparent 40%),
-        radial-gradient(circle at 85% 25%, rgba(139, 92, 246, 0.18), transparent 45%),
-        linear-gradient(180deg, #070B19 0%, #111827 100%);
+        radial-gradient(circle at 12% 8%, rgba(6, 182, 212, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(139, 92, 246, 0.18), transparent 45%),
+        linear-gradient(180deg, #060913 0%, #0F172A 100%);
       color: var(--text-main);
       min-height: 100vh;
       padding-top: 62px;
-      padding-bottom: 82px;
+      padding-bottom: 84px;
       overflow-x: hidden;
     }
     .mono { font-family: 'JetBrains Mono', monospace; }
     header {
       position: fixed; top: 0; left: 0; right: 0; height: 56px;
-      background: rgba(7, 11, 25, 0.85); backdrop-filter: blur(14px);
+      background: rgba(6, 9, 19, 0.88); backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border-glass);
       display: flex; align-items: center; justify-content: space-between;
       padding: 0 14px; z-index: 100;
     }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; letter-spacing: 0.5px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; letter-spacing: 0.5px; }
     .api-badge {
       display: flex; align-items: center; gap: 5px; font-size: 11px;
-      background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3);
+      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35);
       color: #34D399; padding: 3px 8px; border-radius: 20px;
     }
     .dot { width: 6px; height: 6px; border-radius: 50%; background: #10B981; box-shadow: 0 0 8px #10B981; }
@@ -54,196 +54,216 @@
     .lang-btn { background: transparent; border: none; color: var(--text-muted); font-size: 11px; font-weight: 600; padding: 4px 7px; border-radius: 6px; cursor: pointer; }
     .lang-btn.active { background: rgba(6, 182, 212, 0.25); color: #fff; }
     .container { padding: 12px 14px; max-width: 540px; margin: 0 auto; }
-    .tab-content { display: none; animation: fadeIn 0.2s ease; }
+    .tab-content { display: none; animation: fadeIn 0.22s ease; }
     .tab-content.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-    .card { background: var(--bg-card); backdrop-filter: blur(16px); border: 1px solid var(--border-glass); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
-    .card-title { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .card { background: var(--bg-card); backdrop-filter: blur(16px); border: 1px solid var(--border-glass); border-radius: 18px; padding: 14px; margin-bottom: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
+    .card-title { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 10px; }
     .btn-primary {
-      width: 100%; padding: 11px; border-radius: 12px; border: none;
+      width: 100%; padding: 12px; border-radius: 12px; border: none;
       background: linear-gradient(135deg, #06B6D4, #3B82F6); color: #fff;
-      font-weight: 600; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-weight: 700; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      box-shadow: 0 4px 16px rgba(6, 182, 212, 0.3);
     }
     .steps-flow { display: flex; flex-direction: column; gap: 8px; }
     .step-item { display: flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, 0.03); padding: 10px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); font-size: 13px; }
     .step-num { width: 24px; height: 24px; border-radius: 8px; background: rgba(139, 92, 246, 0.25); color: #C4B5FD; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; flex-shrink: 0; }
-    .risk-list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #D1D5DB; }
+    .risk-list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #CBD5E1; }
     .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
-    .search-input { flex: 1; background: rgba(17, 24, 39, 0.8); border: 1px solid var(--border-glass); border-radius: 12px; padding: 10px 12px; color: #fff; font-size: 13px; outline: none; }
-    .btn-vision { background: linear-gradient(135deg, rgba(139, 92, 246, 0.3), rgba(6, 182, 212, 0.3)); border: 1px solid rgba(139, 92, 246, 0.5); color: #fff; border-radius: 12px; padding: 0 12px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+    .search-input { flex: 1; background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border-glass); border-radius: 12px; padding: 10px 12px; color: #fff; font-size: 13px; outline: none; }
+    .btn-vision { background: linear-gradient(135deg, rgba(139, 92, 246, 0.35), rgba(6, 182, 212, 0.35)); border: 1px solid rgba(139, 92, 246, 0.55); color: #fff; border-radius: 12px; padding: 0 12px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
     .pairs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .pair-btn { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-glass); border-radius: 10px; padding: 9px 6px; color: var(--text-main); font-size: 12px; font-weight: 600; cursor: pointer; text-align: center; transition: all 0.15s; }
-    .pair-btn.active { background: rgba(6, 182, 212, 0.2); border-color: var(--accent-cyan); box-shadow: 0 0 12px rgba(6, 182, 212, 0.25); }
+    .pair-btn { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-glass); border-radius: 11px; padding: 10px 6px; color: var(--text-main); font-size: 12px; font-weight: 600; cursor: pointer; text-align: center; transition: all 0.15s; }
+    .pair-btn:active { transform: scale(0.96); }
+    .pair-btn.active { background: rgba(6, 182, 212, 0.22); border-color: var(--accent-cyan); box-shadow: 0 0 14px rgba(6, 182, 212, 0.28); }
     .otc-badge { display: inline-block; font-size: 9px; background: rgba(245, 158, 11, 0.2); color: #FBBF24; padding: 1px 4px; border-radius: 4px; margin-left: 3px; }
-    .tf-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
-    .tf-btn { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-glass); color: var(--text-muted); border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
-    .tf-btn.active { background: var(--accent-purple); color: #fff; border-color: var(--accent-purple); }
-    .chart-wrap { width: 100%; height: 185px; background: rgba(7, 11, 25, 0.6); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); margin-bottom: 10px; position: relative; }
-    canvas#candleChart { width: 100%; height: 100%; display: block; }
-    .verdict-box { display: flex; align-items: center; justify-content: space-between; padding: 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-glass); margin-bottom: 10px; }
-    .verdict-call { border-color: rgba(16, 185, 129, 0.5); background: rgba(16, 185, 129, 0.12); }
-    .verdict-put { border-color: rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.12); }
-    .verdict-wait { border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.08); }
-    .metrics-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
-    .metric-pill { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-glass); border-radius: 10px; padding: 8px; text-align: center; }
-    .metric-label { font-size: 10px; color: var(--text-muted); }
-    .metric-val { font-size: 13px; font-weight: 700; margin-top: 2px; }
-    .log-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
-    .log-btn { padding: 9px 8px; border-radius: 10px; border: 1px solid var(--border-glass); font-size: 12px; font-weight: 600; cursor: pointer; color: #fff; background: rgba(255, 255, 255, 0.05); }
-    .log-btn.win { background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.4); }
-    .log-btn.loss { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.4); }
-    .vision-result { display: none; margin-top: 10px; padding: 12px; border-radius: 12px; background: rgba(139, 92, 246, 0.15); border: 1px solid rgba(139, 92, 246, 0.4); font-size: 13px; }
-    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .stat-card { background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 14px; padding: 12px 8px; text-align: center; }
-    .stat-big { font-size: 18px; font-weight: 700; margin-top: 4px; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
-    th { color: var(--text-muted); font-weight: 500; }
-    nav.bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; height: 68px;
-      background: rgba(7, 11, 25, 0.92); backdrop-filter: blur(16px);
-      border-top: 1px solid var(--border-glass);
-      display: flex; justify-content: space-around; align-items: center; z-index: 100;
+
+    /* PRO WORKSPACE */
+    #analysisWorkspace { display: none; animation: slideUp 0.25s ease; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    .workspace-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .back-btn { background: rgba(255,255,255,0.06); border: 1px solid var(--border-glass); color: #E2E8F0; border-radius: 9px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+
+    /* CHARTS */
+    .chart-label { font-size: 10px; color: var(--text-muted); display: flex; justify-content: space-between; margin-bottom: 4px; padding: 0 2px; }
+    .chart-wrap { width: 100%; height: 195px; background: rgba(6, 9, 19, 0.75); border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.06); margin-bottom: 8px; position: relative; overflow: hidden; }
+    .rsi-wrap { width: 100%; height: 72px; background: rgba(6, 9, 19, 0.75); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.06); margin-bottom: 10px; position: relative; overflow: hidden; }
+    canvas { width: 100%; height: 100%; display: block; }
+
+    /* TF BAR */
+    .tf-bar { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 10px 0; justify-content: space-between; }
+    .tf-btn { flex: 1; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-glass); color: var(--text-muted); border-radius: 9px; padding: 7px 6px; font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; transition: 0.15s; }
+    .tf-btn.active { background: linear-gradient(135deg, #8B5CF6, #6366F1); color: #fff; border-color: #A78BFA; box-shadow: 0 0 12px rgba(139, 92, 246, 0.35); }
+
+    /* PRO SIGNAL CARD */
+    .pro-signal-card {
+      position: relative; border-radius: 16px; padding: 14px; margin-bottom: 12px;
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.7), rgba(15, 23, 42, 0.9));
+      border: 1px solid var(--border-glass); overflow: hidden;
     }
-    .nav-item { background: none; border: none; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; cursor: pointer; padding: 6px 14px; }
-    .nav-item.active { color: var(--accent-cyan); }
-    .nav-icon { font-size: 18px; }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="brand">⚡ QUANTUM TERMINAL <span class="api-badge"><span class="dot"></span>API Online</span></div>
-    <div class="lang-switch">
-      <button class="lang-btn active" onclick="setLang('ua', this)">UA</button>
-      <button class="lang-btn" onclick="setLang('ru', this)">RU</button>
-      <button class="lang-btn" onclick="setLang('en', this)">EN</button>
-    </div>
-    </header>
-    <div class="container">
-    <div id="tab-info" class="tab-content">
-      <div class="card">
-        <div style="font-weight:700; font-size:15px; margin-bottom:4px;">@roboska</div>
-        <div data-i18n="author_sub" style="font-size:12px; color:var(--accent-cyan); margin-bottom:8px;">Кількісний аналіз та статистична перевага</div>
-        <p data-i18n="author_desc" style="font-size:13px; color:#D1D5DB; line-height:1.45; margin-bottom:12px;">Система комбінує адаптивний фільтр сили тренду ADX із контртрендовими каналами Боллінджера та трендовими імпульсами EMA 50.</p>
-        <button class="btn-primary" onclick="openAuthor()">✉️ <span data-i18n="btn_author">Написати автору</span></button>
-      </div>
-      <div class="card">
-        <div class="card-title" data-i18n="algo_title">Як працює алгоритм</div>
-        <div class="steps-flow">
-          <div class="step-item"><div class="step-num">1</div><div data-i18n="step_1">Пошук аномалії BB (2.5) — відхилення ціни від середнього каналу</div></div>
-          <div class="step-item"><div class="step-num">2</div><div data-i18n="step_2">Перевірка сили RSI (7) або перетину Stochastic</div></div>
-          <div class="step-item"><div class="step-num">3</div><div data-i18n="step_3">Захист від тренду ADX (25) та блокування імпульсних свічок</div></div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-title" data-i18n="risk_title">Протокол безпеки</div>
-        <ul class="risk-list">
-          <li data-i18n="risk_1">• Фіксований вхід: 1–2% від депозиту на першу угоду</li>
-          <li data-i18n="risk_2">• Ризик-менеджмент: максимум 1–2 перекриття на сетап</li>
-          <li data-i18n="risk_3">• Новинний фільтр: пауза за 15 хв до та після важливих новин</li>
-        </ul>
-      </div>
-    </div>
+    .pro-signal-card.call { border-color: rgba(16, 185, 129, 0.65); box-shadow: 0 0 24px rgba(16, 185, 129, 0.16); }
+    .pro-signal-card.put { border-color: rgba(239, 68, 68, 0.65); box-shadow: 0 0 24px rgba(239, 68, 68, 0.16); }
+    .pro-signal-card.wait { border-color: rgba(245, 158, 11, 0.45); }
 
-    <div id="tab-signals" class="tab-content active">
-      <div class="search-row">
-        <input type="text" id="pairSearch" class="search-input" placeholder="Пошук пари (EUR, BTC...)" oninput="filterPairs()" />
-        <input type="file" id="visionInput" accept="image/*" style="display:none" onchange="handleVisionUpload(event)" />
-        <button class="btn-vision" onclick="document.getElementById('visionInput').click()">📸 <span data-i18n="btn_vision">Аналіз по фото</span></button>
-      </div>
+    .hero-top { display: flex; align-items: center; gap: 14px; }
+    .arrow-badge {
+      width: 62px; height: 62px; border-radius: 16px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 32px; font-weight: 800; position: relative;
+    }
+    .arrow-badge.call {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(5, 150, 105, 0.12));
+      border: 1.5px solid #10B981; color: #34D399;
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
+      animation: pulseUp 1.6s infinite;
+    }
+    .arrow-badge.put {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.28), rgba(185, 28, 28, 0.12));
+      border: 1.5px solid #EF4444; color: #F87171;
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.35);
+      animation: pulseDown 1.6s infinite;
+    }
+    .arrow-badge.wait {
+      background: rgba(245, 158, 11, 0.15); border: 1.5px solid #F59E0B; color: #FBBF24; font-size: 26px;
+    }
+    @keyframes pulseUp { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    @keyframes pulseDown { 0%,100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
 
-      <div class="card">
-        <div class="card-title" data-i18n="market_pairs">Біржові активи</div>
-        <div id="standardPairsGrid" class="pairs-grid"></div>
-        <div class="card-title" style="margin-top:8px;">OTC AI VISION</div>
-        <div id="otcPairsGrid" class="pairs-grid" style="margin-bottom:0;"></div>
-      </div>
+    .hero-info { flex: 1; }
+    .hero-dir { font-size: 17px; font-weight: 800; letter-spacing: 0.3px; }
+    .hero-sub { font-size: 11px; color: var(--accent-cyan); font-weight: 600; margin-top: 2px; }
 
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <div>
-            <span id="selectedPairTitle" class="mono" style="font-weight:700; font-size:15px;">EUR/USD</span>
-            <span id="strategyTag" style="font-size:11px; color:var(--accent-cyan); margin-left:6px;">—</span>
-          </div>
-          <button class="tf-btn" onclick="loadSignal()">🔄 <span data-i18n="btn_refresh">Оновити</span></button>
-        </div>
+    .conf-row { margin-top: 12px; }
+    .conf-labels { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; margin-bottom: 5px; }
+    .conf-track { width: 100%; height: 7px; background: rgba(255,255,255,0.08); border-radius: 6px; overflow: hidden; }
+    .conf-fill { height: 100%; border-radius: 6px; transition: width 0.4s ease; background: linear-gradient(90deg, #06B6D4, #10B981); }
+    .conf-fill.put { background: linear-gradient(90deg, #F59E0B, #EF4444); }
+    .conf-fill.wait { background: #F59E0B; }
 
-        <div id="tfBar" class="tf-bar"></div>
-        <div class="chart-wrap"><canvas id="candleChart"></canvas></div>
-        <div id="visionResultBox" class="vision-result"></div>
+    .reason-box {
+margin-top: 10px; padding: 9px 11px; border-radius: 10px;
+background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255,255,255,0.05);
+font-size: 12px; color: #E2E8F0; line-height: 1.4;
+}
+.metrics-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+.metric-pill { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-glass); border-radius: 10px; padding: 7px 4px; text-align: center; }
+.metric-label { font-size: 9px; color: var(--text-muted); text-transform: uppercase; }
+.metric-val { font-size: 12px; font-weight: 700; margin-top: 2px; }
+.vision-result { display: none; margin-bottom: 12px; padding: 12px; border-radius: 14px; background: rgba(139, 92, 246, 0.18); border: 1px solid rgba(139, 92, 246, 0.45); font-size: 13px; }
+/* STATS */
+.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.stat-card { background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 14px; padding: 12px 8px; text-align: center; }
+.stat-big { font-size: 18px; font-weight: 700; margin-top: 4px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+th { color: var(--text-muted); font-weight: 500; }
+nav.bottom-nav {
+position: fixed; bottom: 0; left: 0; right: 0; height: 68px;
+background: rgba(6, 9, 19, 0.94); backdrop-filter: blur(16px);
+border-top: 1px solid var(--border-glass);
+display: flex; justify-content: space-around; align-items: center; z-index: 100;
+}
+.nav-item { background: none; border: none; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; cursor: pointer; padding: 6px 14px; }
+.nav-item.active { color: var(--accent-cyan); }
+.nav-icon { font-size: 18px; }
 
-        <div id="verdictBox" class="verdict-box verdict-wait">
-          <div>
-            <div id="verdictText" style="font-weight:700; font-size:15px;">🟡 ОЧІКУВАННЯ</div>
-            <div id="verdictReason" style="font-size:12px; color:#D1D5DB; margin-top:2px;">Завантаження котирувань...</div>
-          </div>
-          <div style="text-align:right;">
-            <div class="metric-label" data-i18n="entry_price">Ціна</div>
-            <div id="targetPrice" class="mono" style="font-weight:700; font-size:14px;">—</div>
-          </div>
-        </div>
 
-        <div class="metrics-row">
-          <div class="metric-pill"><div class="metric-label">RSI (7)</div><div id="valRsi" class="metric-val mono">—</div></div>
-          <div class="metric-pill"><div class="metric-label">ADX (14)</div><div id="valAdx" class="metric-val mono">—</div></div>
-          <div class="metric-pill"><div class="metric-label">WinRate (50)</div><div id="valWr50" class="metric-val mono">—</div></div>
-        </div>
+⚡ QUANTUM PRO API Online
 
-        <div style="font-size:11px; color:var(--text-muted); margin-top:8px;" data-i18n="quick_log">Швидка фіксація угоди:</div>
-        <div class="log-actions">
-          <button class="log-btn win" onclick="recordTrade('WIN','step0')">✅ <span data-i18n="log_win0">Плюс (чистий)</span></button>
-          <button class="log-btn win" onclick="recordTrade('WIN','step1')">✅ <span data-i18n="log_win1">Плюс (1 перекр.)</span></button>
-          <button class="log-btn win" onclick="recordTrade('WIN','step2')">✅ <span data-i18n="log_win2">Плюс (2 перекр.)</span></button>
-          <button class="log-btn loss" onclick="recordTrade('LOSS','stop')">❌ <span data-i18n="log_loss">Мінус</span></button>
-        </div>
-      </div>
-    </div>
+UA
+RU
+EN
 
-    <div id="tab-stats" class="tab-content">
-      <div class="stats-grid">
-        <div class="stat-card"><div class="metric-label">Win Rate</div><div id="statWinRate" class="stat-big mono">0%</div></div>
-        <div class="stat-card"><div class="metric-label" data-i18n="stat_score">Рахунок (+/-)</div><div id="statScore" class="stat-big mono">0 / 0</div></div>
-        <div class="stat-card"><div class="metric-label" data-i18n="stat_first">З 1-го входу</div><div id="statFirstStep" class="stat-big mono">0%</div></div>
-      </div>
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <div class="card-title" style="margin-bottom:0;" data-i18n="history_title">Історія угод</div>
-          <div style="display:flex; gap:6px;">
-            <button class="tf-btn" onclick="exportCSV()">📥 CSV</button>
-            <button class="tf-btn" onclick="clearTrades()">🗑</button>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th data-i18n="col_time">Час</th>
-                <th data-i18n="col_pair">Пара</th>
-                <th>ТФ</th>
-                <th data-i18n="col_res">Рез.</th>
-                <th data-i18n="col_step">Перекриття</th>
-              </tr>
-            </thead>
-            <tbody id="tradesTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
+@roboska
+Кількісний аналіз та статистична перевага
+Система комбінує адаптивний фільтр сили тренду ADX із контртрендовими каналами Боллінджера, пробоєм рівнів та імпульсами EMA 50 + MACD.
+✉️ Написати автору
 
-  <nav class="bottom-nav">
-    <button class="nav-item" onclick="switchTab('info', this)"><span class="nav-icon">ℹ️</span><span data-i18n="nav_info">Про систему</span></button>
-    <button class="nav-item active" onclick="switchTab('signals', this)"><span class="nav-icon">📊</span><span data-i18n="nav_signals">Сигнали</span></button>
-    <button class="nav-item" onclick="switchTab('stats', this)"><span class="nav-icon">💰</span><span data-i18n="nav_stats">Прибуток</span></button>
-  </nav>
 
-      <script>
+Як працює алгоритм
+
+1Мульти-стратегія: Пробій рівня, Відбій BB, Поглинання або Тренд MACD
+2Підтвердження осциляторами RSI (7) та Stochastic
+3Автоматичний таймер угоди та підрахунок прибутку
+
+
+
+Протокол безпеки
+• • Фіксований вхід: 1–2% від депозиту на першу угоду
+• • Ризик-менеджмент: максимум 1–2 перекриття на сетап
+• • Новинний фільтр: пауза за 15 хв до та після важливих новин
+📸 Фото OTC
+Обери актив для аналізу
+
+OTC AI VISION (ПО СКРІНШОТУ)
+
+← Усі пари
+
+EUR/USD
+—
+
+🔄
+PRICE • BB(20) • EMA(50)
+—
+
+RSI (7) OSCILLATOR
+—
+
+Час експірації угоди:
+⏳
+
+АНАЛІЗ РИНКУ...
+Таймфрейм: 3m
+
+Точність сигналу
+—%
+
+
+
+
+Отримання свічок та розрахунок індикаторів...
+RSI (7)—
+ADX (14)—
+WinRate—
+Час3m
+Сума угоди ($)
+
+
+
+Виплата брокера (%)
+
+
+🚀 Я ЗАЙШОВ В УГОДУ
+
+
+⏱ Угода в роботі... Залишилось: 03:00
+
+
+Win Rate0%
+Рахунок (+/-)0 / 0
+Прибуток ($)$0.00
+
+
+
+Історія угод
+
+📥 CSV
+🗑
+
+
+
+Час	Пара	ТФ	Рез.	Профіт
+
+ℹ️Про систему
+📊Сигнали
+💰Прибуток
+<script>
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
     const USER_ID = tg?.initDataUnsafe?.user?.id || 10001;
 
-        const STANDARD_PAIRS = [
+    const STANDARD_PAIRS = [
       "EUR/USD", "GBP/USD", "USD/JPY",
       "AUD/USD", "USD/CAD", "USD/CHF",
       "NZD/USD", "EUR/GBP", "EUR/JPY",
@@ -255,133 +275,94 @@
       "CHF/JPY", "NZD/JPY", "NZD/CAD",
       "XAU/USD", "BTC/USD", "ETH/USD"
     ];
-
     const OTC_PAIRS = ["EUR/USD OTC", "GBP/USD OTC", "USD/JPY OTC", "AUD/CAD OTC", "CHF/JPY OTC"];
     const TIMEFRAMES = ["1m", "2m", "3m", "5m", "10m", "15m", "20m"];
 
-    let currentPair = "EUR/USD";
+    let currentPair = "";
     let currentTf = "3m";
     let currentDirection = "WAIT";
     let currentLang = "ua";
     let tradesCache = [];
+    let timerInterval = null;
 
     const I18N = {
       ua: {
         author_sub: "Кількісний аналіз та статистична перевага",
-        author_desc: "Система комбінує адаптивний фільтр сили тренду ADX із контртрендовими каналами Боллінджера та трендовими імпульсами EMA 50.",
+        author_desc: "Система комбінує адаптивний фільтр сили тренду ADX із контртрендовими каналами Боллінджера, пробоєм рівнів та імпульсами EMA 50 + MACD.",
         btn_author: "Написати автору",
         algo_title: "Як працює алгоритм",
-        step_1: "Пошук аномалії BB (2.5) — відхилення ціни від середнього каналу",
-        step_2: "Перевірка сили RSI (7) або перетину Stochastic",
-        step_3: "Захист від тренду ADX (25) та блокування імпульсних свічок",
+        step_1: "Мульти-стратегія: Пробій рівня, Відбій BB, Поглинання або Тренд MACD",
+        step_2: "Підтвердження осциляторами RSI (7) та Stochastic",
+        step_3: "Автоматичний таймер угоди та підрахунок прибутку",
         risk_title: "Протокол безпеки",
         risk_1: "• Фіксований вхід: 1–2% від депозиту на першу угоду",
         risk_2: "• Ризик-менеджмент: максимум 1–2 перекриття на сетап",
         risk_3: "• Новинний фільтр: пауза за 15 хв до та після важливих новин",
-        btn_vision: "Аналіз по фото",
-        market_pairs: "Біржові активи",
-        btn_refresh: "Оновити",
-        entry_price: "Ціна",
-        quick_log: "Швидка фіксація угоди:",
-        log_win0: "Плюс (чистий)",
-        log_win1: "Плюс (1 перекр.)",
-        log_win2: "Плюс (2 перекр.)",
-        log_loss: "Мінус",
+        btn_vision: "Фото OTC",
+        market_pairs: "Обери актив для аналізу",
         stat_score: "Рахунок (+/-)",
-        stat_first: "З 1-го входу",
         history_title: "Історія угод",
         col_time: "Час",
         col_pair: "Пара",
         col_res: "Рез.",
-        col_step: "Перекриття",
         nav_info: "Про систему",
         nav_signals: "Сигнали",
         nav_stats: "Прибуток",
-        call: "🟢 ВХІД ВГОРУ",
-        put: "🔴 ВХІД ВНИЗ",
-        wait: "🟡 ОЧІКУВАННЯ",
-        step0_lbl: "З 1-го входу",
-        step1_lbl: "1-ше перекриття",
-        step2_lbl: "2-ге перекриття",
-        stop_lbl: "Стоп"
+        call: "ВХІД ВГОРУ (CALL)",
+        put: "ВХІД ВНИЗ (PUT)",
+        wait: "ОЧІКУВАННЯ ВХОДУ"
       },
       ru: {
         author_sub: "Количественный анализ и статистический перевес",
-        author_desc: "Система комбинирует адаптивный фильтр силы тренда ADX с контртрендовыми каналами Боллинджера и импульсами EMA 50.",
+        author_desc: "Система комбинирует адаптивный фильтр силы тренда ADX с каналами Боллинджера, пробоем уровней и импульсами EMA 50 + MACD.",
         btn_author: "Написать автору",
         algo_title: "Как работает алгоритм",
-        step_1: "Поиск аномалии BB (2.5) — отклонение цены от среднего канала",
-        step_2: "Проверка силы RSI (7) или пересечения Stochastic",
-        step_3: "Защита от тренда ADX (25) и блокировка импульсных свечей",
+        step_1: "Мульти-стратегия: Пробой уровня, Отбой BB, Поглощение или Тренд MACD",
+        step_2: "Подтверждение осцилляторами RSI (7) и Stochastic",
+        step_3: "Автоматический таймер сделки и подсчёт прибыли",
         risk_title: "Протокол безопасности",
         risk_1: "• Фиксированный вход: 1–2% от депозита на первую сделку",
         risk_2: "• Риск-менеджмент: максимум 1–2 перекрытия на сетап",
         risk_3: "• Новостной фильтр: пауза за 15 мин до и после важных новостей",
-        btn_vision: "Анализ по фото",
-        market_pairs: "Биржевые активы",
-        btn_refresh: "Обновить",
-        entry_price: "Цена",
-        quick_log: "Быстрая фиксация сделки:",
-        log_win0: "Плюс (чистый)",
-        log_win1: "Плюс (1 перекр.)",
-        log_win2: "Плюс (2 перекр.)",
-        log_loss: "Минус",
+        btn_vision: "Фото OTC",
+        market_pairs: "Выбери актив для анализа",
         stat_score: "Счёт (+/-)",
-        stat_first: "С 1-го входа",
         history_title: "История сделок",
         col_time: "Время",
         col_pair: "Пара",
         col_res: "Рез.",
-        col_step: "Перекрытие",
         nav_info: "О системе",
         nav_signals: "Сигналы",
         nav_stats: "Прибыль",
-        call: "🟢 ВХОД ВВЕРХ",
-        put: "🔴 ВХОД ВНИЗ",
-        wait: "🟡 ОЖИДАНИЕ",
-        step0_lbl: "С 1-го входа",
-        step1_lbl: "1-е перекрытие",
-        step2_lbl: "2-е перекрытие",
-        stop_lbl: "Стоп"
+        call: "ВХОД ВВЕРХ (CALL)",
+        put: "ВХОД ВНИЗ (PUT)",
+        wait: "ОЖИДАНИЕ ВХОДА"
       },
       en: {
         author_sub: "Quantitative analysis & statistical edge",
-        author_desc: "Combines adaptive ADX trend-strength filtering with Bollinger Bands mean-reversion and EMA 50 momentum.",
+        author_desc: "Combines ADX trend regime filtering with Bollinger Bands, level breakouts, and EMA 50 + MACD momentum.",
         btn_author: "Contact Author",
         algo_title: "How the Algorithm Works",
-        step_1: "BB (2.5) anomaly detection — price deviation from channel",
-        step_2: "RSI (7) exhaustion or Stochastic crossover confirmation",
-        step_3: "ADX (25) regime filter & impulse candle protection",
+        step_1: "Multi-strategy: Breakout, BB Reversal, Engulfing, or MACD Trend",
+        step_2: "Confirmed by RSI (7) & Stochastic oscillators",
+        step_3: "Automatic trade timer and profit settlement",
         risk_title: "Safety Protocol",
         risk_1: "• Fixed position size: 1–2% of balance per initial entry",
         risk_2: "• Risk limit: maximum 1–2 recovery steps per setup",
         risk_3: "• News filter: pause 15 min before/after high-impact events",
-        btn_vision: "AI Chart Scan",
-        market_pairs: "Market Assets",
-        btn_refresh: "Refresh",
-        entry_price: "Price",
-        quick_log: "Quick Trade Log:",
-        log_win0: "Win (Direct)",
-        log_win1: "Win (Step 1)",
-        log_win2: "Win (Step 2)",
-        log_loss: "Loss",
+        btn_vision: "OTC Scan",
+        market_pairs: "Select Asset to Analyze",
         stat_score: "Score (+/-)",
-        stat_first: "1st Entry Win",
         history_title: "Trade History",
         col_time: "Time",
         col_pair: "Pair",
         col_res: "Res.",
-        col_step: "Recovery",
         nav_info: "About",
         nav_signals: "Signals",
         nav_stats: "Profit",
-        call: "🟢 CALL (UP)",
-        put: "🔴 PUT (DOWN)",
-        wait: "🟡 WAIT",
-        step0_lbl: "1st Entry",
-        step1_lbl: "1st Step",
-        step2_lbl: "2nd Step",
-        stop_lbl: "Stop"
+        call: "CALL (UP)",
+        put: "PUT (DOWN)",
+        wait: "WAIT FOR ENTRY"
       }
     };
 
@@ -439,13 +420,22 @@
 
     function selectPair(pair, isOtc) {
       currentPair = pair;
-      document.getElementById('selectedPairTitle').innerText = pair;
       renderPairs(document.getElementById('pairSearch').value);
       if (isOtc) {
         document.getElementById('visionInput').click();
         return;
       }
+      document.getElementById('selectedPairTitle').innerText = pair;
+      document.getElementById('pairsSelectionBlock').style.display = "none";
+      document.getElementById('analysisWorkspace').style.display = "block";
       loadSignal();
+    }
+
+    function closeWorkspace() {
+      currentPair = "";
+      document.getElementById('analysisWorkspace').style.display = "none";
+      document.getElementById('pairsSelectionBlock').style.display = "block";
+      renderPairs(document.getElementById('pairSearch').value);
     }
 
     function renderTimeframes() {
@@ -455,40 +445,84 @@
         const btn = document.createElement('button');
         btn.className = 'tf-btn mono' + (tf === currentTf ? ' active' : '');
         btn.innerText = tf;
-        btn.onclick = () => { currentTf = tf; renderTimeframes(); loadSignal(); };
+        btn.onclick = () => {
+          currentTf = tf;
+          document.getElementById('valExp').innerText = tf;
+          renderTimeframes();
+          loadSignal();
+        };
         bar.appendChild(btn);
       });
     }
 
     async function loadSignal() {
+      if (!currentPair) return;
+      const card = document.getElementById('proSignalCard');
+      const arrow = document.getElementById('arrowBadge');
       const vText = document.getElementById('verdictText');
+      const vSub = document.getElementById('verdictSub');
       const vReason = document.getElementById('verdictReason');
-      vText.innerText = "⏳ ...";
-      vReason.innerText = "Отримання та розрахунок індикаторів...";
+      const confPct = document.getElementById('confPctText');
+      const confFill = document.getElementById('confFill');
+
+      card.className = 'pro-signal-card wait';
+      arrow.className = 'arrow-badge wait';
+      arrow.innerText = '⏳';
+      vText.innerText = "АНАЛІЗ РИНКУ...";
+      vSub.innerText = `Експірація: ${currentTf}`;
+      vReason.innerText = "Завантаження свічок та розрахунок індикаторів...";
+
       try {
         const resp = await fetch(`/api/signal?pair=${encodeURIComponent(currentPair)}&tf=${encodeURIComponent(currentTf)}`);
         const data = await resp.json();
         if (data.error) {
-          vText.innerText = "⚠️ Помилка API";
+          vText.innerText = "ПОМИЛКА API";
           vReason.innerText = data.error;
           return;
         }
         currentDirection = data.signal;
-        const box = document.getElementById('verdictBox');
-        box.className = 'verdict-box';
-        if (data.signal === 'CALL') { box.classList.add('verdict-call'); vText.innerText = I18N[currentLang].call; }
-        else if (data.signal === 'PUT') { box.classList.add('verdict-put'); vText.innerText = I18N[currentLang].put; }
-        else { box.classList.add('verdict-wait'); vText.innerText = I18N[currentLang].wait; }
+        const conf = data.confidence || (data.signal === 'WAIT' ? 48 : 82);
 
-        vReason.innerText = data.reason;
-        document.getElementById('targetPrice').innerText = data.price;
-        document.getElementById('valRsi').innerText = data.rsi;
-        document.getElementById('valAdx').innerText = data.adx;
-        document.getElementById('valWr50').innerText = data.winrate50 + "%";
-        document.getElementById('strategyTag').innerText = data.strategy;
+        card.className = 'pro-signal-card';
+        arrow.className = 'arrow-badge';
+        confFill.className = 'conf-fill';
+
+        if (data.signal === 'CALL') {
+          card.classList.add('call');
+          arrow.classList.add('call');
+          arrow.innerText = '▲';
+          vText.innerText = I18N[currentLang].call;
+          vText.style.color = '#34D399';
+        } else if (data.signal === 'PUT') {
+          card.classList.add('put');
+          arrow.classList.add('put');
+          arrow.innerText = '▼';
+          confFill.classList.add('put');
+          vText.innerText = I18N[currentLang].put;
+vText.style.color = '#F87171';
+} else {
+card.classList.add('wait');
+arrow.classList.add('wait');
+confFill.classList.add('wait');
+arrow.innerText = '⏸';
+vText.innerText = I18N[currentLang].wait;
+vText.style.color = '#FBBF24';
+}
+vSub.innerText = Час входу: ${currentTf} • ${data.strategy};
+confPct.innerText = conf + "%";
+confFill.style.width = conf + "%";
+vReason.innerText = data.reason;
+document.getElementById('targetPrice').innerText = data.price;
+document.getElementById('valRsi').innerText = data.rsi;
+document.getElementById('valRsiTop').innerText = data.rsi;
+document.getElementById('valAdx').innerText = data.adx;
+document.getElementById('valWr50').innerText = data.winrate50 + "%";
+document.getElementById('valExp').innerText = currentTf;
+document.getElementById('strategyTag').innerText = data.strategy;
 drawCandles(data.candles, data.signal, data.price);
+drawRsiChart(data.candles);
 } catch (e) {
-vText.innerText = "⚠️ Offline";
+vText.innerText = "OFFLINE";
 vReason.innerText = "Немає з'єднання із сервером";
 }
 }
@@ -505,13 +539,19 @@ ctx.clearRect(0, 0, w, h);
 if (!candles || candles.length === 0) return;
 let minP = Infinity, maxP = -Infinity;
 candles.forEach(c => {
-minP = Math.min(minP, c.l, c.bl || c.l);
-maxP = Math.max(maxP, c.h, c.bu || c.h);
+minP = Math.min(minP, c.l, c.bl || c.l, c.ema || c.l);
+maxP = Math.max(maxP, c.h, c.bu || c.h, c.ema || c.h);
 });
-const pad = (maxP - minP) * 0.12 || 0.0001;
+const pad = (maxP - minP) * 0.14 || 0.0001;
 minP -= pad; maxP += pad;
-const toY = p => h - ((p - minP) / (maxP - minP)) * (h - 20) - 10;
+const toY = p => h - ((p - minP) / (maxP - minP)) * (h - 22) - 11;
 const stepX = (w - 24) / candles.length;
+ctx.strokeStyle = "rgba(255,255,255,0.04)";
+ctx.lineWidth = 1;
+for (let g = 1; g <= 3; g++) {
+const gy = (h / 4) * g;
+ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+}
 ctx.strokeStyle = "rgba(6, 182, 212, 0.45)";
 ctx.lineWidth = 1.2;
 ctx.beginPath();
@@ -526,6 +566,15 @@ candles.forEach((c, i) => {
 if (!c.bl) return;
 const x = 12 + i * stepX + stepX / 2;
 if (i === 0) ctx.moveTo(x, toY(c.bl)); else ctx.lineTo(x, toY(c.bl));
+});
+ctx.stroke();
+ctx.strokeStyle = "rgba(245, 158, 11, 0.75)";
+ctx.lineWidth = 1.5;
+ctx.beginPath();
+candles.forEach((c, i) => {
+if (!c.ema) return;
+const x = 12 + i * stepX + stepX / 2;
+if (i === 0) ctx.moveTo(x, toY(c.ema)); else ctx.lineTo(x, toY(c.ema));
 });
 ctx.stroke();
 candles.forEach((c, i) => {
@@ -547,10 +596,39 @@ ctx.strokeStyle = signal === "CALL" ? "#10B981" : signal === "PUT" ? "#EF4444" :
 ctx.beginPath(); ctx.moveTo(10, entryY); ctx.lineTo(w - 10, entryY); ctx.stroke();
 ctx.setLineDash([]);
 if (signal === "CALL" || signal === "PUT") {
-ctx.font = "bold 14px Inter";
+ctx.font = "bold 16px Inter";
 ctx.fillStyle = signal === "CALL" ? "#10B981" : "#EF4444";
-ctx.fillText(signal === "CALL" ? "▲" : "▼", lastX - 6, signal === "CALL" ? entryY + 18 : entryY - 8);
+ctx.fillText(signal === "CALL" ? "▲" : "▼", lastX - 7, signal === "CALL" ? entryY + 19 : entryY - 8);
 }
+}
+function drawRsiChart(candles) {
+const canvas = document.getElementById('rsiChart');
+const ctx = canvas.getContext('2d');
+const dpr = window.devicePixelRatio || 1;
+const rect = canvas.getBoundingClientRect();
+canvas.width = rect.width * dpr;
+canvas.height = rect.height * dpr;
+ctx.scale(dpr, dpr);
+const w = rect.width, h = rect.height;
+ctx.clearRect(0, 0, w, h);
+if (!candles || candles.length === 0) return;
+const toY = val => h - (Math.max(0, Math.min(100, val)) / 100) * (h - 10) - 5;
+const stepX = (w - 24) / candles.length;
+ctx.setLineDash([3, 3]);
+ctx.strokeStyle = "rgba(239, 68, 68, 0.45)";
+ctx.beginPath(); ctx.moveTo(0, toY(70)); ctx.lineTo(w, toY(70)); ctx.stroke();
+ctx.strokeStyle = "rgba(16, 185, 129, 0.45)";
+ctx.beginPath(); ctx.moveTo(0, toY(30)); ctx.lineTo(w, toY(30)); ctx.stroke();
+ctx.setLineDash([]);
+ctx.strokeStyle = "#A78BFA";
+ctx.lineWidth = 1.8;
+ctx.beginPath();
+candles.forEach((c, i) => {
+const rVal = c.rsi !== undefined ? c.rsi : 50;
+const x = 12 + i * stepX + stepX / 2;
+if (i === 0) ctx.moveTo(x, toY(rVal)); else ctx.lineTo(x, toY(rVal));
+});
+ctx.stroke();
 }
 async function handleVisionUpload(event) {
 const file = event.target.files[0];
@@ -569,7 +647,7 @@ body: JSON.stringify({ image: reader.result })
 const data = await resp.json();
 const dirBadge = data.direction === "CALL" ? "🟢 ВГОРУ (CALL)" :
 data.direction === "PUT" ? "🔴 ВНИЗ (PUT)" : "🟡 ОЧІКУВАННЯ";
-box.innerHTML = `<div style="font-weight:700; margin-bottom:4px;">📸 AI Vision Вердикт: ${dirBadge} (${data.expiration})</div><div style="color:#E5E7EB; line-height:1.4;">${data.reason}</div>`;
+box.innerHTML = <div style="font-weight:700; margin-bottom:4px;">📸 AI Vision Вердикт: ${dirBadge} (${data.expiration})</div><div style="color:#E5E7EB; line-height:1.4;">${data.reason}</div>;
 } catch (e) {
 box.innerHTML = "⚠️ Помилка при відправці фото на AI-аналіз.";
 }
@@ -577,55 +655,83 @@ box.innerHTML = "⚠️ Помилка при відправці фото на A
 reader.readAsDataURL(file);
 event.target.value = "";
 }
-async function recordTrade(result, step) {
-await fetch('/api/trades', {
+async function startAutoTrade() {
+if (!currentPair || currentDirection === "WAIT") {
+alert("Спочатку дочекайся сигналу CALL або PUT!");
+return;
+}
+const entryPrice = parseFloat(document.getElementById('targetPrice').innerText);
+const amount = parseFloat(document.getElementById('tradeAmount').value) || 10;
+const payout = parseFloat(document.getElementById('tradePayout').value) || 88;
+if (!entryPrice) return;
+const btn = document.getElementById('enterTradeBtn');
+const timerBox = document.getElementById('activeTimerBox');
+const countEl = document.getElementById('timerCountdown');
+btn.disabled = true;
+btn.style.opacity = "0.5";
+timerBox.style.display = "block";
+const resp = await fetch('/api/trades/open', {
 method: 'POST',
 headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ user_id: USER_ID, pair: currentPair, tf: currentTf, direction: currentDirection, result: result, step: step })
+body: JSON.stringify({
+user_id: USER_ID,
+pair: currentPair,
+tf: currentTf,
+direction: currentDirection,
+entry_price: entryPrice,
+amount: amount,
+payout: payout
+})
 });
-if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred(result === 'WIN' ? 'success' : 'error');
-loadTrades();
-  }
-        
-    async function loadTrades() {
-      const resp = await fetch(`/api/trades?user_id=${USER_ID}`);
-      const data = await resp.json();
-      tradesCache = data.trades || [];
-      const total = tradesCache.length;
-      const wins = tradesCache.filter(t => t.result === 'WIN').length;
-      const losses = total - wins;
-      const firstStepWins = tradesCache.filter(t => t.result === 'WIN' && t.step === 'step0').length;
-      const wr = total > 0 ? Math.round((wins / total) * 100) : 0;
-      const firstPct = wins > 0 ? Math.round((firstStepWins / wins) * 100) : 0;
-
-      const wrEl = document.getElementById('statWinRate');
-      wrEl.innerText = wr + "%";
-      wrEl.style.color = wr > 58 ? "#10B981" : "#F3F4F6";
-      document.getElementById('statScore').innerText = `${wins} / ${losses}`;
-      document.getElementById('statFirstStep').innerText = firstPct + "%";
-      renderTradesTable();
-    }
-
-    function renderTradesTable() {
-      const tbody = document.getElementById('tradesTableBody');
-      if (!tbody) return;
-      const stepMap = {
-        step0: I18N[currentLang].step0_lbl,
-        step1: I18N[currentLang].step1_lbl,
-        step2: I18N[currentLang].step2_lbl,
-        stop: I18N[currentLang].stop_lbl
-      };
-      tbody.innerHTML = tradesCache.map(t => `
-        <tr>
-          <td class="mono">${t.time}</td>
-          <td class="mono">${t.pair}</td>
-          <td class="mono">${t.tf}</td>
-          <td style="color:${t.result === 'WIN' ? '#10B981' : '#EF4444'}; font-weight:700;">${t.result}</td>
-          <td>${stepMap[t.step] || t.step}</td>
-        </tr>
-      `).join('');
-    }
-
+const data = await resp.json();
+let left = data.seconds || 180;
+if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+if (timerInterval) clearInterval(timerInterval);
+timerInterval = setInterval(() => {
+left--;
+const m = String(Math.floor(left / 60)).padStart(2, '0');
+const s = String(left % 60).padStart(2, '0');
+countEl.innerText = ${m}:${s};
+if (left <= 0) {
+clearInterval(timerInterval);
+timerBox.style.display = "none";
+btn.disabled = false;
+btn.style.opacity = "1";
+setTimeout(() => loadTrades(), 1500);
+}
+}, 1000);
+}
+async function loadTrades() {
+const resp = await fetch(/api/trades?user_id=${USER_ID});
+const data = await resp.json();
+tradesCache = data.trades || [];
+const total = tradesCache.length;
+const wins = tradesCache.filter(t => t.result === 'WIN').length;
+const losses = total - wins;
+const wr = total > 0 ? Math.round((wins / total) * 100) : 0;
+const totalProfit = tradesCache.reduce((acc, t) => acc + (parseFloat(t.profit) || 0), 0);
+const wrEl = document.getElementById('statWinRate');
+wrEl.innerText = wr + "%";
+wrEl.style.color = wr >= 56 ? "#10B981" : "#F3F4F6";
+document.getElementById('statScore').innerText = ${wins} / ${losses};
+const profEl = document.getElementById('statProfit');
+if (profEl) {
+profEl.innerText = (totalProfit >= 0 ? "+$" : "-$") + Math.abs(totalProfit).toFixed(2);
+profEl.style.color = totalProfit >= 0 ? "#10B981" : "#EF4444";
+}
+renderTradesTable();
+}
+function renderTradesTable() {
+const tbody = document.getElementById('tradesTableBody');
+if (!tbody) return;
+tbody.innerHTML = tradesCache.map(t => {
+const p = parseFloat(t.profit) || 0;
+const pStr = (p >= 0 ? "+$" : "-$") + Math.abs(p).toFixed(2);
+return `
+${t.time}
+${t.pair}${t.tf}${t.result}${pStr}`;
+}).join('');
+}
 async function clearTrades() {
 await fetch('/api/trades/clear', {
 method: 'POST',
@@ -636,7 +742,7 @@ loadTrades();
 }
 function exportCSV() {
 if (!tradesCache.length) return;
-const rows = [["Time", "Pair", "TF", "Direction", "Result", "Step"], ...tradesCache.map(t => [t.time, t.pair, t.tf, t.direction, t.result, t.step])];
+const rows = [["Time", "Pair", "TF", "Direction", "Result", "Profit"], ...tradesCache.map(t => [t.time, t.pair, t.tf, t.direction, t.result, t.profit])];
 const csv = "data:text/csv;charset=utf-8," + rows.map(e => e.join(",")).join("\n");
 const link = document.createElement("a");
 link.setAttribute("href", encodeURI(csv));
@@ -647,9 +753,7 @@ document.body.removeChild(link);
 }
 renderPairs();
 renderTimeframes();
-loadSignal();
 loadTrades();
 </script>
 </body>
 </html>
-   
