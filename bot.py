@@ -79,9 +79,25 @@ async def init_db():
                 direction TEXT NOT NULL,
                 result TEXT NOT NULL,
                 step TEXT NOT NULL,
+                profit REAL DEFAULT 0,
                 created_at TEXT NOT NULL
             )
         """)
+        try:
+            await db.execute("ALTER TABLE trades ADD COLUMN profit REAL DEFAULT 0")
+        except Exception:
+            pass
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS bot_signals (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                pair TEXT NOT NULL,
+                direction TEXT NOT NULL,
+                result TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
+        await db.commit()
+
         await db.execute("""
             CREATE TABLE IF NOT EXISTS bot_signals (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -280,9 +296,12 @@ def calculate_indicators_and_signal(df: pd.DataFrame) -> dict:
         strategy = "Фільтр шуму"
         reason = "Немає ні пробою, ні відбою, ні патерну — глянь сусідню пару"
 
+        # Формуємо останні 35 свічок для графіка в Mini App
     chart_df = df.tail(35).copy()
     chart_df["bb_up"] = bb_upper.tail(35)
     chart_df["bb_low"] = bb_lower.tail(35)
+    chart_df["ema50"] = ema50.tail(35)
+    chart_df["rsi"] = rsi.tail(35)
 
     candles_out = []
     for _, row in chart_df.iterrows():
@@ -294,10 +313,26 @@ def calculate_indicators_and_signal(df: pd.DataFrame) -> dict:
             "c": round(float(row["close"]), 5),
             "bu": round(float(row["bb_up"]), 5) if pd.notna(row["bb_up"]) else None,
             "bl": round(float(row["bb_low"]), 5) if pd.notna(row["bb_low"]) else None,
+            "ema": round(float(row["ema50"]), 5) if pd.notna(row["ema50"]) else None,
+            "rsi": round(float(row["rsi"]), 1) if pd.notna(row["rsi"]) else 50.0,
         })
+
+    # Розрахунок PRO-точності сигналу (%)
+    if signal == "WAIT":
+        confidence = 48
+    else:
+        base_conf = 74
+        if last_rsi < 32 or last_rsi > 68:
+            base_conf += 13
+        elif last_rsi < 40 or last_rsi > 60:
+            base_conf += 7
+        if last_adx >= 25:
+            base_conf += 6
+        confidence = min(95, base_conf)
 
     return {
         "signal": signal,
+        "confidence": confidence,
         "price": round(last_close, 5),
         "rsi": last_rsi,
         "adx": last_adx,
@@ -457,7 +492,7 @@ async def api_get_trades(request: web.Request):
     user_id = int(request.query.get("user_id", 0))
     async with aiosqlite.connect(DB_PATH) as db:
         cursor = await db.execute(
-            "SELECT id, pair, timeframe, direction, result, step, created_at "
+            "SELECT id, pair, timeframe, direction, result, step, profit, created_at "
             "FROM trades WHERE user_id = ? ORDER BY id DESC LIMIT 100",
             (user_id,)
         )
@@ -471,11 +506,72 @@ async def api_get_trades(request: web.Request):
             "direction": r[3],
             "result": r[4],
             "step": r[5],
-            "time": r[6],
+            "profit": r[6] or 0,
+            "time": r[7],
         }
         for r in rows
     ]
     return web.json_response({"trades": trades})
+
+
+async def api_open_trade(request: web.Request):
+    data = await request.json()
+    user_id = int(data.get("user_id", 0))
+    pair = data.get("pair", "EUR/USD")
+    tf = data.get("tf", "3m")
+    direction = data.get("direction", "CALL")
+    entry_price = float(data.get("entry_price", 0))
+    amount = float(data.get("amount", 10))
+    payout = float(data.get("payout", 85))
+
+    _, seconds = TF_MAP.get(tf, ("3min", 180))
+
+    async def _settle_trade():
+        await asyncio.sleep(seconds)
+        url = "https://twelvedata.com"
+        params = {"symbol": pair, "apikey": TD_API_KEY}
+        close_price = entry_price
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.get(url, params=params, timeout=10) as resp:
+                    p_data = await resp.json()
+                    if "price" in p_data:
+                        close_price = float(p_data["price"])
+        except Exception as e:
+            logger.error(f"Price settle error: {e}")
+
+        if direction == "CALL":
+            is_win = close_price > entry_price
+        else:
+            is_win = close_price < entry_price
+
+        result = "WIN" if is_win else "LOSS"
+        profit = round(amount * (payout / 100.0), 2) if is_win else round(-amount, 2)
+        now_str = datetime.now().strftime("%H:%M:%S")
+
+        async with aiosqlite.connect(DB_PATH) as db:
+            await db.execute(
+                "INSERT INTO trades (user_id, pair, timeframe, direction, result, step, profit, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (user_id, pair, tf, direction, result, f"{amount}$", profit, now_str)
+            )
+            await db.commit()
+
+        if user_id and user_id != 10001:
+            badge = f"✅ **ПЛЮС (+${profit})**" if is_win else f"❌ **МІНУС (-${amount})**"
+            try:
+                await bot.send_message(
+                    user_id,
+                    f"🏁 **Угоду закрито: {pair} ({tf})**\n"
+                    f"Результат: {badge}\n"
+                    f"Вхід: `{entry_price}` → Закриття: `{close_price}`",
+                    parse_mode="Markdown"
+                )
+            except Exception:
+                pass
+
+    asyncio.create_task(_settle_trade())
+    return web.json_response({"status": "started", "seconds": seconds})
 
 
 async def api_add_trade(request: web.Request):
@@ -490,9 +586,9 @@ async def api_add_trade(request: web.Request):
 
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute(
-            "INSERT INTO trades (user_id, pair, timeframe, direction, result, step, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (user_id, pair, tf, direction, result, step, now_str)
+            "INSERT INTO trades (user_id, pair, timeframe, direction, result, step, profit, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (user_id, pair, tf, direction, result, step, 0, now_str)
         )
         await db.commit()
 
@@ -565,9 +661,11 @@ async def main():
     app.router.add_get("/api/signal", api_signal)
     app.router.add_post("/api/vision", api_vision)
     app.router.add_get("/api/trades", api_get_trades)
+    app.router.add_post("/api/trades/open", api_open_trade)
     app.router.add_post("/api/trades", api_add_trade)
     app.router.add_post("/api/trades/clear", api_clear_trades)
     app.router.add_post("/api/trades/export", api_export_gsheet)
+    
 
     runner = web.AppRunner(app)
     await runner.setup()
