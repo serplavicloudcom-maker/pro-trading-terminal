@@ -118,29 +118,38 @@
     </div>
   </div>
 
-  <div id="t-st" style="display:none;max-width:520px;margin:0 auto;">
+   <div id="t-st" style="display:none;max-width:520px;margin:0 auto;">
     <div class="m-grid">
-WIN RATE0%
-РАХУНОК0/0
-ПРОФІТ$0.00
+      <div class="card" style="text-align:center;margin:0;"><div style="font-size:10px;color:#94A3B8;">WIN RATE</div><div id="sWr" class="mono" style="font-size:17px;font-weight:800;margin-top:3px;">0%</div></div>
+      <div class="card" style="text-align:center;margin:0;"><div style="font-size:10px;color:#94A3B8;">РАХУНОК</div><div id="sSc" class="mono" style="font-size:17px;font-weight:800;margin-top:3px;">0/0</div></div>
+      <div class="card" style="text-align:center;margin:0;"><div style="font-size:10px;color:#94A3B8;">ПРОФІТ</div><div id="sPr" class="mono" style="font-size:17px;font-weight:800;margin-top:3px;">$0.00</div></div>
+    </div>
+    <div class="card" style="margin-top:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div class="title" style="margin:0;">Історія угод</div>
+        <button onclick="clrTr()" style="background:rgba(239,68,68,0.2);border:1px solid #EF4444;color:#fff;border-radius:7px;padding:4px 8px;font-size:11px;">🗑 Очистити</button>
+      </div>
+      <table>
+        <thead><tr><th>Час</th><th>Пара</th><th>ТФ</th><th>Рез.</th><th>Профіт</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+  </div>
 
+  <nav>
+    <button id="nb1" class="n-btn act" onclick="sw(1)"><span style="font-size:18px;">📊</span>Сигнали</button>
+    <button id="nb2" class="n-btn" onclick="sw(2)"><span style="font-size:18px;">💰</span>Прибуток</button>
+  </nav>
 
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+    const UID = tg?.initDataUnsafe?.user?.id || 10001;
+    const PAIRS = ["EUR/USD","GBP/USD","USD/JPY","AUD/USD","USD/CAD","USD/CHF","NZD/USD","EUR/GBP","EUR/JPY","GBP/JPY","EUR/AUD","EUR/CAD","EUR/CHF","GBP/AUD","GBP/CAD","AUD/JPY","AUD/CAD","CAD/JPY","CHF/JPY","XAU/USD","BTC/USD"];
+    const OTCS = ["EUR/USD OTC","GBP/USD OTC","USD/JPY OTC","AUD/CAD OTC","CHF/JPY OTC"];
+    const TFS = ["1m","2m","3m","5m","10m","15m"];
+    let curP = "", curTf = "3m", curDir = "WAIT", tmr = null;
 
-Історія угод
-🗑 Очистити
-
-Час	Пара	ТФ	Рез.	Профіт
-
-📊Сигнали
-💰Прибуток
-const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
-const UID = tg?.initDataUnsafe?.user?.id || 10001;
-const PAIRS = ["EUR/USD","GBP/USD","USD/JPY","AUD/USD","USD/CAD","USD/CHF","NZD/USD","EUR/GBP","EUR/JPY","GBP/JPY","EUR/AUD","EUR/CAD","EUR/CHF","GBP/AUD","GBP/CAD","AUD/JPY","AUD/CAD","CAD/JPY","CHF/JPY","XAU/USD","BTC/USD"];
-const OTCS = ["EUR/USD OTC","GBP/USD OTC","USD/JPY OTC","AUD/CAD OTC","CHF/JPY OTC"];
-const TFS = ["1m","2m","3m","5m","10m","15m"];
-let curP = "", curTf = "3m", curDir = "WAIT", tmr = null;
-function sw(n) {
 document.getElementById('t-sig').style.display = n === 1 ? 'block' : 'none';
 document.getElementById('t-st').style.display = n === 2 ? 'block' : 'none';
 document.getElementById('nb1').className = 'n-btn' + (n === 1 ? ' act' : '');
