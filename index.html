@@ -5,755 +5,311 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>QUANTUM PRO TERMINAL</title>
   <script src="https://telegram.org"></script>
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
-    :root {
-      --bg-dark: #060913;
-      --bg-card: rgba(15, 23, 42, 0.72);
-      --border-glass: rgba(255, 255, 255, 0.08);
-      --text-main: #F8FAFC;
-      --text-muted: #94A3B8;
-      --accent-cyan: #06B6D4;
-      --accent-purple: #8B5CF6;
-      --green: #10B981;
-      --red: #EF4444;
-      --yellow: #F59E0B;
-    }
+    :root { --bg: #060913; --card: rgba(15,23,42,0.82); --border: rgba(255,255,255,0.09); --cyan: #06B6D4; --purple: #8B5CF6; --green: #10B981; --red: #EF4444; }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: var(--bg-dark);
-      background-image:
-        radial-gradient(circle at 12% 8%, rgba(6, 182, 212, 0.16), transparent 42%),
-        radial-gradient(circle at 88% 22%, rgba(139, 92, 246, 0.18), transparent 45%),
-        linear-gradient(180deg, #060913 0%, #0F172A 100%);
-      color: var(--text-main);
-      min-height: 100vh;
-      padding-top: 62px;
-      padding-bottom: 84px;
-      overflow-x: hidden;
-    }
+    body { font-family: 'Inter', sans-serif; background: radial-gradient(circle at 15% 10%, rgba(6,182,212,0.16), transparent 40%), linear-gradient(180deg, #060913, #0F172A); color: #F8FAFC; min-height: 100vh; padding: 62px 12px 84px; }
     .mono { font-family: 'JetBrains Mono', monospace; }
-    header {
-      position: fixed; top: 0; left: 0; right: 0; height: 56px;
-      background: rgba(6, 9, 19, 0.88); backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border-glass);
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 14px; z-index: 100;
-    }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; letter-spacing: 0.5px; }
-    .api-badge {
-      display: flex; align-items: center; gap: 5px; font-size: 11px;
-      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #34D399; padding: 3px 8px; border-radius: 20px;
-    }
-    .dot { width: 6px; height: 6px; border-radius: 50%; background: #10B981; box-shadow: 0 0 8px #10B981; }
-    .lang-switch { display: flex; background: rgba(255, 255, 255, 0.05); border-radius: 8px; padding: 2px; border: 1px solid var(--border-glass); }
-    .lang-btn { background: transparent; border: none; color: var(--text-muted); font-size: 11px; font-weight: 600; padding: 4px 7px; border-radius: 6px; cursor: pointer; }
-    .lang-btn.active { background: rgba(6, 182, 212, 0.25); color: #fff; }
-    .container { padding: 12px 14px; max-width: 540px; margin: 0 auto; }
-    .tab-content { display: none; animation: fadeIn 0.22s ease; }
-    .tab-content.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-    .card { background: var(--bg-card); backdrop-filter: blur(16px); border: 1px solid var(--border-glass); border-radius: 18px; padding: 14px; margin-bottom: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
-    .card-title { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 10px; }
-    .btn-primary {
-      width: 100%; padding: 12px; border-radius: 12px; border: none;
-      background: linear-gradient(135deg, #06B6D4, #3B82F6); color: #fff;
-      font-weight: 700; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
-      box-shadow: 0 4px 16px rgba(6, 182, 212, 0.3);
-    }
-    .steps-flow { display: flex; flex-direction: column; gap: 8px; }
-    .step-item { display: flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, 0.03); padding: 10px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.05); font-size: 13px; }
-    .step-num { width: 24px; height: 24px; border-radius: 8px; background: rgba(139, 92, 246, 0.25); color: #C4B5FD; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; flex-shrink: 0; }
-    .risk-list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #CBD5E1; }
-    .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
-    .search-input { flex: 1; background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border-glass); border-radius: 12px; padding: 10px 12px; color: #fff; font-size: 13px; outline: none; }
-    .btn-vision { background: linear-gradient(135deg, rgba(139, 92, 246, 0.35), rgba(6, 182, 212, 0.35)); border: 1px solid rgba(139, 92, 246, 0.55); color: #fff; border-radius: 12px; padding: 0 12px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
-    .pairs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .pair-btn { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-glass); border-radius: 11px; padding: 10px 6px; color: var(--text-main); font-size: 12px; font-weight: 600; cursor: pointer; text-align: center; transition: all 0.15s; }
-    .pair-btn:active { transform: scale(0.96); }
-    .pair-btn.active { background: rgba(6, 182, 212, 0.22); border-color: var(--accent-cyan); box-shadow: 0 0 14px rgba(6, 182, 212, 0.28); }
-    .otc-badge { display: inline-block; font-size: 9px; background: rgba(245, 158, 11, 0.2); color: #FBBF24; padding: 1px 4px; border-radius: 4px; margin-left: 3px; }
-
-    /* PRO WORKSPACE */
-    #analysisWorkspace { display: none; animation: slideUp 0.25s ease; }
-    @keyframes slideUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
-    .workspace-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .back-btn { background: rgba(255,255,255,0.06); border: 1px solid var(--border-glass); color: #E2E8F0; border-radius: 9px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
-
-    /* CHARTS */
-    .chart-label { font-size: 10px; color: var(--text-muted); display: flex; justify-content: space-between; margin-bottom: 4px; padding: 0 2px; }
-    .chart-wrap { width: 100%; height: 195px; background: rgba(6, 9, 19, 0.75); border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.06); margin-bottom: 8px; position: relative; overflow: hidden; }
-    .rsi-wrap { width: 100%; height: 72px; background: rgba(6, 9, 19, 0.75); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.06); margin-bottom: 10px; position: relative; overflow: hidden; }
+    header { position: fixed; top: 0; left: 0; right: 0; height: 54px; background: rgba(6,9,19,0.92); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; z-index: 100; }
+    .badge { font-size: 11px; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.4); color: #34D399; padding: 3px 8px; border-radius: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 13px; margin-bottom: 12px; }
+    .title { font-size: 11px; font-weight: 700; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 9px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .p-btn { background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 10px; padding: 10px 4px; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .p-btn:active { transform: scale(0.95); }
+    .otc { font-size: 9px; color: #FBBF24; margin-left: 3px; }
+    .inp { width: 100%; background: rgba(15,23,42,0.95); border: 1px solid var(--border); border-radius: 11px; padding: 9px 11px; color: #fff; font-size: 13px; outline: none; }
+    .btn-main { width: 100%; padding: 12px; border-radius: 12px; border: none; background: linear-gradient(135deg, #06B6D4, #3B82F6); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+    .tf-row { display: flex; gap: 5px; margin: 8px 0 10px; }
+    .tf-b { flex: 1; background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: #94A3B8; border-radius: 8px; padding: 7px 2px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .tf-b.act { background: var(--purple); color: #fff; border-color: #A78BFA; }
+    .c-box { width: 100%; height: 185px; background: #050811; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 7px; }
+    .r-box { width: 100%; height: 68px; background: #050811; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 8px; }
     canvas { width: 100%; height: 100%; display: block; }
+    .hero { border-radius: 14px; padding: 12px; background: rgba(30,41,59,0.75); border: 1px solid var(--border); margin-bottom: 10px; }
+    .hero.call { border-color: #10B981; box-shadow: 0 0 18px rgba(16,185,129,0.2); }
+    .hero.put { border-color: #EF4444; box-shadow: 0 0 18px rgba(239,68,68,0.2); }
+    .arrow { width: 54px; height: 54px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; flex-shrink: 0; }
+    .arrow.call { background: rgba(16,185,129,0.2); border: 1px solid #10B981; color: #34D399; }
+    .arrow.put { background: rgba(239,68,68,0.2); border: 1px solid #EF4444; color: #F87171; }
+    .arrow.wait { background: rgba(245,158,11,0.15); border: 1px solid #F59E0B; color: #FBBF24; font-size: 22px; }
+    .bar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 5px; overflow: hidden; margin-top: 4px; }
+    .fill { height: 100%; background: linear-gradient(90deg, #06B6D4, #10B981); transition: 0.3s; }
+    .fill.put { background: linear-gradient(90deg, #F59E0B, #EF4444); }
+    .m-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .m-item { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 9px; padding: 6px; text-align: center; }
+    nav { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: rgba(6,9,19,0.95); border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; z-index: 100; }
+    .n-btn { background: none; border: none; color: #94A3B8; font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+    .n-btn.act { color: var(--cyan); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 7px 4px; border-bottom: 1px solid var(--border); text-align: left; }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="font-weight:800;font-size:14px;">⚡ QUANTUM PRO</div>
+    <span class="badge">● API Online</span>
+  </header>
 
-    /* TF BAR */
-    .tf-bar { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 10px 0; justify-content: space-between; }
-    .tf-btn { flex: 1; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-glass); color: var(--text-muted); border-radius: 9px; padding: 7px 6px; font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; transition: 0.15s; }
-    .tf-btn.active { background: linear-gradient(135deg, #8B5CF6, #6366F1); color: #fff; border-color: #A78BFA; box-shadow: 0 0 12px rgba(139, 92, 246, 0.35); }
+  <div id="t-sig" style="max-width:520px;margin:0 auto;">
+    <div style="display:flex;gap:8px;margin-bottom:10px;">
+      <input id="q" class="inp" placeholder="🔍 Пошук пари (EUR, JPY, BTC...)" oninput="drawPairs()" />
+      <input type="file" id="vInp" accept="image/*" style="display:none" onchange="upVis(event)" />
+      <button onclick="document.getElementById('vInp').click()" style="background:rgba(139,92,246,0.3);border:1px solid #8B5CF6;color:#fff;border-radius:11px;padding:0 12px;font-size:12px;font-weight:700;white-space:nowrap;">📸 OTC</button>
+    </div>
 
-    /* PRO SIGNAL CARD */
-    .pro-signal-card {
-      position: relative; border-radius: 16px; padding: 14px; margin-bottom: 12px;
-      background: linear-gradient(145deg, rgba(30, 41, 59, 0.7), rgba(15, 23, 42, 0.9));
-      border: 1px solid var(--border-glass); overflow: hidden;
-    }
-    .pro-signal-card.call { border-color: rgba(16, 185, 129, 0.65); box-shadow: 0 0 24px rgba(16, 185, 129, 0.16); }
-    .pro-signal-card.put { border-color: rgba(239, 68, 68, 0.65); box-shadow: 0 0 24px rgba(239, 68, 68, 0.16); }
-    .pro-signal-card.wait { border-color: rgba(245, 158, 11, 0.45); }
+    <div id="vBox" class="card" style="display:none;border-color:#8B5CF6;"></div>
 
-    .hero-top { display: flex; align-items: center; gap: 14px; }
-    .arrow-badge {
-      width: 62px; height: 62px; border-radius: 16px; flex-shrink: 0;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 32px; font-weight: 800; position: relative;
-    }
-    .arrow-badge.call {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(5, 150, 105, 0.12));
-      border: 1.5px solid #10B981; color: #34D399;
-      box-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
-      animation: pulseUp 1.6s infinite;
-    }
-    .arrow-badge.put {
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.28), rgba(185, 28, 28, 0.12));
-      border: 1.5px solid #EF4444; color: #F87171;
-      box-shadow: 0 0 20px rgba(239, 68, 68, 0.35);
-      animation: pulseDown 1.6s infinite;
-    }
-    .arrow-badge.wait {
-      background: rgba(245, 158, 11, 0.15); border: 1.5px solid #F59E0B; color: #FBBF24; font-size: 26px;
-    }
-    @keyframes pulseUp { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-    @keyframes pulseDown { 0%,100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+    <div id="listBox" class="card">
+      <div class="title">Обери актив для аналізу</div>
+      <div id="stdG" class="grid" style="margin-bottom:12px;"></div>
+      <div class="title">OTC AI VISION (ПО ФОТО)</div>
+      <div id="otcG" class="grid"></div>
+    </div>
 
-    .hero-info { flex: 1; }
-    .hero-dir { font-size: 17px; font-weight: 800; letter-spacing: 0.3px; }
-    .hero-sub { font-size: 11px; color: var(--accent-cyan); font-weight: 600; margin-top: 2px; }
+    <div id="workBox" class="card" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <button onclick="goBack()" style="background:rgba(255,255,255,0.07);border:1px solid var(--border);color:#fff;border-radius:8px;padding:5px 10px;font-size:12px;">← Усі пари</button>
+        <div style="text-align:center;">
+          <div id="pTitle" class="mono" style="font-weight:800;font-size:15px;">EUR/USD</div>
+          <div id="sTag" style="font-size:10px;color:var(--cyan);">—</div>
+        </div>
+        <button onclick="getSig()" style="background:rgba(255,255,255,0.07);border:1px solid var(--border);color:#fff;border-radius:8px;padding:5px 9px;">🔄</button>
+      </div>
 
-    .conf-row { margin-top: 12px; }
-    .conf-labels { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; margin-bottom: 5px; }
-    .conf-track { width: 100%; height: 7px; background: rgba(255,255,255,0.08); border-radius: 6px; overflow: hidden; }
-    .conf-fill { height: 100%; border-radius: 6px; transition: width 0.4s ease; background: linear-gradient(90deg, #06B6D4, #10B981); }
-    .conf-fill.put { background: linear-gradient(90deg, #F59E0B, #EF4444); }
-    .conf-fill.wait { background: #F59E0B; }
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#94A3B8;margin-bottom:3px;"><span>PRICE • BB • EMA50</span><span id="pVal" class="mono" style="color:#fff;">—</span></div>
+      <div class="c-box"><canvas id="cCan"></canvas></div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#94A3B8;margin-bottom:3px;"><span>RSI (7)</span><span id="rTop" class="mono" style="color:var(--cyan);">—</span></div>
+      <div class="r-box"><canvas id="rCan"></canvas></div>
 
-    .reason-box {
-margin-top: 10px; padding: 9px 11px; border-radius: 10px;
-background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255,255,255,0.05);
-font-size: 12px; color: #E2E8F0; line-height: 1.4;
-}
-.metrics-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
-.metric-pill { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-glass); border-radius: 10px; padding: 7px 4px; text-align: center; }
-.metric-label { font-size: 9px; color: var(--text-muted); text-transform: uppercase; }
-.metric-val { font-size: 12px; font-weight: 700; margin-top: 2px; }
-.vision-result { display: none; margin-bottom: 12px; padding: 12px; border-radius: 14px; background: rgba(139, 92, 246, 0.18); border: 1px solid rgba(139, 92, 246, 0.45); font-size: 13px; }
-/* STATS */
-.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-.stat-card { background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 14px; padding: 12px 8px; text-align: center; }
-.stat-big { font-size: 18px; font-weight: 700; margin-top: 4px; }
-.table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
-th { color: var(--text-muted); font-weight: 500; }
-nav.bottom-nav {
-position: fixed; bottom: 0; left: 0; right: 0; height: 68px;
-background: rgba(6, 9, 19, 0.94); backdrop-filter: blur(16px);
-border-top: 1px solid var(--border-glass);
-display: flex; justify-content: space-around; align-items: center; z-index: 100;
-}
-.nav-item { background: none; border: none; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; cursor: pointer; padding: 6px 14px; }
-.nav-item.active { color: var(--accent-cyan); }
-.nav-icon { font-size: 18px; }
+      <div style="font-size:10px;color:#94A3B8;font-weight:700;">ЧАС ЕКСПІРАЦІЇ:</div>
+      <div id="tfRow" class="tf-row"></div>
 
+      <div id="hCard" class="hero">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div id="arr" class="arrow wait">⏳</div>
+          <div>
+            <div id="vTxt" style="font-size:16px;font-weight:800;">АНАЛІЗ...</div>
+            <div id="vSub" style="font-size:11px;color:var(--cyan);margin-top:2px;">—</div>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:11px;"><span>Точність сигналу</span><span id="cPct" class="mono" style="font-weight:800;">—%</span></div>
+          <div class="bar"><div id="cFill" class="fill" style="width:50%;"></div></div>
+        </div>
+        <div id="vReas" style="margin-top:8px;font-size:12px;color:#CBD5E1;background:rgba(0,0,0,0.3);padding:8px;border-radius:8px;">—</div>
+      </div>
 
-⚡ QUANTUM PRO API Online
+      <div class="m-grid">
+        <div class="m-item"><div style="font-size:9px;color:#94A3B8;">RSI (7)</div><div id="mRsi" class="mono" style="font-size:12px;font-weight:700;">—</div></div>
+        <div class="m-item"><div style="font-size:9px;color:#94A3B8;">ADX (14)</div><div id="mAdx" class="mono" style="font-size:12px;font-weight:700;">—</div></div>
+        <div class="m-item"><div style="font-size:9px;color:#94A3B8;">WINRATE</div><div id="mWr" class="mono" style="font-size:12px;font-weight:700;">—</div></div>
+      </div>
 
-UA
-RU
-EN
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+        <div><div style="font-size:10px;color:#94A3B8;margin-bottom:2px;">Сума ($)</div><input id="amt" type="number" class="inp mono" value="10" /></div>
+        <div><div style="font-size:10px;color:#94A3B8;margin-bottom:2px;">Виплата (%)</div><input id="pay" type="number" class="inp mono" value="88" /></div>
+      </div>
+      <button id="goBtn" class="btn-main" onclick="openTr()">🚀 Я ЗАЙШОВ В УГОДУ</button>
+      <div id="tmBox" style="display:none;margin-top:8px;padding:9px;border-radius:10px;background:rgba(6,182,212,0.15);border:1px solid var(--cyan);text-align:center;font-weight:700;color:#38BDF8;font-size:13px;">
+        ⏱ Угода в роботі: <span id="tmVal" class="mono">03:00</span>
+      </div>
+    </div>
+  </div>
 
-@roboska
-Кількісний аналіз та статистична перевага
-Система комбінує адаптивний фільтр сили тренду ADX із контртрендовими каналами Боллінджера, пробоєм рівнів та імпульсами EMA 50 + MACD.
-✉️ Написати автору
-
-
-Як працює алгоритм
-
-1Мульти-стратегія: Пробій рівня, Відбій BB, Поглинання або Тренд MACD
-2Підтвердження осциляторами RSI (7) та Stochastic
-3Автоматичний таймер угоди та підрахунок прибутку
-
-
-
-Протокол безпеки
-• • Фіксований вхід: 1–2% від депозиту на першу угоду
-• • Ризик-менеджмент: максимум 1–2 перекриття на сетап
-• • Новинний фільтр: пауза за 15 хв до та після важливих новин
-📸 Фото OTC
-Обери актив для аналізу
-
-OTC AI VISION (ПО СКРІНШОТУ)
-
-← Усі пари
-
-EUR/USD
-—
-
-🔄
-PRICE • BB(20) • EMA(50)
-—
-
-RSI (7) OSCILLATOR
-—
-
-Час експірації угоди:
-⏳
-
-АНАЛІЗ РИНКУ...
-Таймфрейм: 3m
-
-Точність сигналу
-—%
-
-
-
-
-Отримання свічок та розрахунок індикаторів...
-RSI (7)—
-ADX (14)—
-WinRate—
-Час3m
-Сума угоди ($)
-
-
-
-Виплата брокера (%)
-
-
-🚀 Я ЗАЙШОВ В УГОДУ
-
-
-⏱ Угода в роботі... Залишилось: 03:00
-
-
-Win Rate0%
-Рахунок (+/-)0 / 0
-Прибуток ($)$0.00
+  <div id="t-st" style="display:none;max-width:520px;margin:0 auto;">
+    <div class="m-grid">
+WIN RATE0%
+РАХУНОК0/0
+ПРОФІТ$0.00
 
 
 
 Історія угод
-
-📥 CSV
-🗑
-
-
+🗑 Очистити
 
 Час	Пара	ТФ	Рез.	Профіт
 
-ℹ️Про систему
 📊Сигнали
 💰Прибуток
-<script>
-    const tg = window.Telegram?.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
-    const USER_ID = tg?.initDataUnsafe?.user?.id || 10001;
-
-    const STANDARD_PAIRS = [
-      "EUR/USD", "GBP/USD", "USD/JPY",
-      "AUD/USD", "USD/CAD", "USD/CHF",
-      "NZD/USD", "EUR/GBP", "EUR/JPY",
-      "GBP/JPY", "EUR/AUD", "EUR/CAD",
-      "EUR/CHF", "EUR/NZD", "GBP/AUD",
-      "GBP/CAD", "GBP/CHF", "GBP/NZD",
-      "AUD/JPY", "AUD/CAD", "AUD/CHF",
-      "AUD/NZD", "CAD/JPY", "CAD/CHF",
-      "CHF/JPY", "NZD/JPY", "NZD/CAD",
-      "XAU/USD", "BTC/USD", "ETH/USD"
-    ];
-    const OTC_PAIRS = ["EUR/USD OTC", "GBP/USD OTC", "USD/JPY OTC", "AUD/CAD OTC", "CHF/JPY OTC"];
-    const TIMEFRAMES = ["1m", "2m", "3m", "5m", "10m", "15m", "20m"];
-
-    let currentPair = "";
-    let currentTf = "3m";
-    let currentDirection = "WAIT";
-    let currentLang = "ua";
-    let tradesCache = [];
-    let timerInterval = null;
-
-    const I18N = {
-      ua: {
-        author_sub: "Кількісний аналіз та статистична перевага",
-        author_desc: "Система комбінує адаптивний фільтр сили тренду ADX із контртрендовими каналами Боллінджера, пробоєм рівнів та імпульсами EMA 50 + MACD.",
-        btn_author: "Написати автору",
-        algo_title: "Як працює алгоритм",
-        step_1: "Мульти-стратегія: Пробій рівня, Відбій BB, Поглинання або Тренд MACD",
-        step_2: "Підтвердження осциляторами RSI (7) та Stochastic",
-        step_3: "Автоматичний таймер угоди та підрахунок прибутку",
-        risk_title: "Протокол безпеки",
-        risk_1: "• Фіксований вхід: 1–2% від депозиту на першу угоду",
-        risk_2: "• Ризик-менеджмент: максимум 1–2 перекриття на сетап",
-        risk_3: "• Новинний фільтр: пауза за 15 хв до та після важливих новин",
-        btn_vision: "Фото OTC",
-        market_pairs: "Обери актив для аналізу",
-        stat_score: "Рахунок (+/-)",
-        history_title: "Історія угод",
-        col_time: "Час",
-        col_pair: "Пара",
-        col_res: "Рез.",
-        nav_info: "Про систему",
-        nav_signals: "Сигнали",
-        nav_stats: "Прибуток",
-        call: "ВХІД ВГОРУ (CALL)",
-        put: "ВХІД ВНИЗ (PUT)",
-        wait: "ОЧІКУВАННЯ ВХОДУ"
-      },
-      ru: {
-        author_sub: "Количественный анализ и статистический перевес",
-        author_desc: "Система комбинирует адаптивный фильтр силы тренда ADX с каналами Боллинджера, пробоем уровней и импульсами EMA 50 + MACD.",
-        btn_author: "Написать автору",
-        algo_title: "Как работает алгоритм",
-        step_1: "Мульти-стратегия: Пробой уровня, Отбой BB, Поглощение или Тренд MACD",
-        step_2: "Подтверждение осцилляторами RSI (7) и Stochastic",
-        step_3: "Автоматический таймер сделки и подсчёт прибыли",
-        risk_title: "Протокол безопасности",
-        risk_1: "• Фиксированный вход: 1–2% от депозита на первую сделку",
-        risk_2: "• Риск-менеджмент: максимум 1–2 перекрытия на сетап",
-        risk_3: "• Новостной фильтр: пауза за 15 мин до и после важных новостей",
-        btn_vision: "Фото OTC",
-        market_pairs: "Выбери актив для анализа",
-        stat_score: "Счёт (+/-)",
-        history_title: "История сделок",
-        col_time: "Время",
-        col_pair: "Пара",
-        col_res: "Рез.",
-        nav_info: "О системе",
-        nav_signals: "Сигналы",
-        nav_stats: "Прибыль",
-        call: "ВХОД ВВЕРХ (CALL)",
-        put: "ВХОД ВНИЗ (PUT)",
-        wait: "ОЖИДАНИЕ ВХОДА"
-      },
-      en: {
-        author_sub: "Quantitative analysis & statistical edge",
-        author_desc: "Combines ADX trend regime filtering with Bollinger Bands, level breakouts, and EMA 50 + MACD momentum.",
-        btn_author: "Contact Author",
-        algo_title: "How the Algorithm Works",
-        step_1: "Multi-strategy: Breakout, BB Reversal, Engulfing, or MACD Trend",
-        step_2: "Confirmed by RSI (7) & Stochastic oscillators",
-        step_3: "Automatic trade timer and profit settlement",
-        risk_title: "Safety Protocol",
-        risk_1: "• Fixed position size: 1–2% of balance per initial entry",
-        risk_2: "• Risk limit: maximum 1–2 recovery steps per setup",
-        risk_3: "• News filter: pause 15 min before/after high-impact events",
-        btn_vision: "OTC Scan",
-        market_pairs: "Select Asset to Analyze",
-        stat_score: "Score (+/-)",
-        history_title: "Trade History",
-        col_time: "Time",
-        col_pair: "Pair",
-        col_res: "Res.",
-        nav_info: "About",
-        nav_signals: "Signals",
-        nav_stats: "Profit",
-        call: "CALL (UP)",
-        put: "PUT (DOWN)",
-        wait: "WAIT FOR ENTRY"
-      }
-    };
-
-    function setLang(lang, btn) {
-      currentLang = lang;
-      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
-      if (btn) btn.classList.add('active');
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        const key = el.getAttribute('data-i18n');
-        if (I18N[lang][key]) el.innerText = I18N[lang][key];
-      });
-      renderTradesTable();
-    }
-
-    function openAuthor() {
-      if (tg?.openTelegramLink) tg.openTelegramLink("https://t.me/roboska");
-      else window.open("https://t.me/roboska", "_blank");
-    }
-
-    function switchTab(tabName, btn) {
-      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-      document.getElementById('tab-' + tabName).classList.add('active');
-      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-      btn.classList.add('active');
-      if (tabName === 'stats') loadTrades();
-    }
-
-    function renderPairs(filter = "") {
-      const q = filter.trim().toUpperCase();
-      const stdGrid = document.getElementById('standardPairsGrid');
-      const otcGrid = document.getElementById('otcPairsGrid');
-      stdGrid.innerHTML = "";
-      otcGrid.innerHTML = "";
-
-      STANDARD_PAIRS.filter(p => p.includes(q)).forEach(pair => {
-        const btn = document.createElement('button');
-        btn.className = 'pair-btn mono' + (pair === currentPair ? ' active' : '');
-        btn.innerText = pair;
-        btn.onclick = () => selectPair(pair, false);
-        stdGrid.appendChild(btn);
-      });
-
-      OTC_PAIRS.filter(p => p.includes(q)).forEach(pair => {
-        const btn = document.createElement('button');
-        btn.className = 'pair-btn mono' + (pair === currentPair ? ' active' : '');
-        btn.innerHTML = `${pair.replace(' OTC', '')}<span class="otc-badge">OTC</span>`;
-        btn.onclick = () => selectPair(pair, true);
-        otcGrid.appendChild(btn);
-      });
-    }
-
-    function filterPairs() {
-      renderPairs(document.getElementById('pairSearch').value);
-    }
-
-    function selectPair(pair, isOtc) {
-      currentPair = pair;
-      renderPairs(document.getElementById('pairSearch').value);
-      if (isOtc) {
-        document.getElementById('visionInput').click();
-        return;
-      }
-      document.getElementById('selectedPairTitle').innerText = pair;
-      document.getElementById('pairsSelectionBlock').style.display = "none";
-      document.getElementById('analysisWorkspace').style.display = "block";
-      loadSignal();
-    }
-
-    function closeWorkspace() {
-      currentPair = "";
-      document.getElementById('analysisWorkspace').style.display = "none";
-      document.getElementById('pairsSelectionBlock').style.display = "block";
-      renderPairs(document.getElementById('pairSearch').value);
-    }
-
-    function renderTimeframes() {
-      const bar = document.getElementById('tfBar');
-      bar.innerHTML = "";
-      TIMEFRAMES.forEach(tf => {
-        const btn = document.createElement('button');
-        btn.className = 'tf-btn mono' + (tf === currentTf ? ' active' : '');
-        btn.innerText = tf;
-        btn.onclick = () => {
-          currentTf = tf;
-          document.getElementById('valExp').innerText = tf;
-          renderTimeframes();
-          loadSignal();
-        };
-        bar.appendChild(btn);
-      });
-    }
-
-    async function loadSignal() {
-      if (!currentPair) return;
-      const card = document.getElementById('proSignalCard');
-      const arrow = document.getElementById('arrowBadge');
-      const vText = document.getElementById('verdictText');
-      const vSub = document.getElementById('verdictSub');
-      const vReason = document.getElementById('verdictReason');
-      const confPct = document.getElementById('confPctText');
-      const confFill = document.getElementById('confFill');
-
-      card.className = 'pro-signal-card wait';
-      arrow.className = 'arrow-badge wait';
-      arrow.innerText = '⏳';
-      vText.innerText = "АНАЛІЗ РИНКУ...";
-      vSub.innerText = `Експірація: ${currentTf}`;
-      vReason.innerText = "Завантаження свічок та розрахунок індикаторів...";
-
-      try {
-        const resp = await fetch(`/api/signal?pair=${encodeURIComponent(currentPair)}&tf=${encodeURIComponent(currentTf)}`);
-        const data = await resp.json();
-        if (data.error) {
-          vText.innerText = "ПОМИЛКА API";
-          vReason.innerText = data.error;
-          return;
-        }
-        currentDirection = data.signal;
-        const conf = data.confidence || (data.signal === 'WAIT' ? 48 : 82);
-
-        card.className = 'pro-signal-card';
-        arrow.className = 'arrow-badge';
-        confFill.className = 'conf-fill';
-
-        if (data.signal === 'CALL') {
-          card.classList.add('call');
-          arrow.classList.add('call');
-          arrow.innerText = '▲';
-          vText.innerText = I18N[currentLang].call;
-          vText.style.color = '#34D399';
-        } else if (data.signal === 'PUT') {
-          card.classList.add('put');
-          arrow.classList.add('put');
-          arrow.innerText = '▼';
-          confFill.classList.add('put');
-          vText.innerText = I18N[currentLang].put;
-vText.style.color = '#F87171';
-} else {
-card.classList.add('wait');
-arrow.classList.add('wait');
-confFill.classList.add('wait');
-arrow.innerText = '⏸';
-vText.innerText = I18N[currentLang].wait;
-vText.style.color = '#FBBF24';
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const UID = tg?.initDataUnsafe?.user?.id || 10001;
+const PAIRS = ["EUR/USD","GBP/USD","USD/JPY","AUD/USD","USD/CAD","USD/CHF","NZD/USD","EUR/GBP","EUR/JPY","GBP/JPY","EUR/AUD","EUR/CAD","EUR/CHF","GBP/AUD","GBP/CAD","AUD/JPY","AUD/CAD","CAD/JPY","CHF/JPY","XAU/USD","BTC/USD"];
+const OTCS = ["EUR/USD OTC","GBP/USD OTC","USD/JPY OTC","AUD/CAD OTC","CHF/JPY OTC"];
+const TFS = ["1m","2m","3m","5m","10m","15m"];
+let curP = "", curTf = "3m", curDir = "WAIT", tmr = null;
+function sw(n) {
+document.getElementById('t-sig').style.display = n === 1 ? 'block' : 'none';
+document.getElementById('t-st').style.display = n === 2 ? 'block' : 'none';
+document.getElementById('nb1').className = 'n-btn' + (n === 1 ? ' act' : '');
+document.getElementById('nb2').className = 'n-btn' + (n === 2 ? ' act' : '');
+if (n === 2) getTr();
 }
-vSub.innerText = Час входу: ${currentTf} • ${data.strategy};
-confPct.innerText = conf + "%";
-confFill.style.width = conf + "%";
-vReason.innerText = data.reason;
-document.getElementById('targetPrice').innerText = data.price;
-document.getElementById('valRsi').innerText = data.rsi;
-document.getElementById('valRsiTop').innerText = data.rsi;
-document.getElementById('valAdx').innerText = data.adx;
-document.getElementById('valWr50').innerText = data.winrate50 + "%";
-document.getElementById('valExp').innerText = currentTf;
-document.getElementById('strategyTag').innerText = data.strategy;
-drawCandles(data.candles, data.signal, data.price);
-drawRsiChart(data.candles);
-} catch (e) {
-vText.innerText = "OFFLINE";
-vReason.innerText = "Немає з'єднання із сервером";
-}
-}
-function drawCandles(candles, signal, entryPrice) {
-const canvas = document.getElementById('candleChart');
-const ctx = canvas.getContext('2d');
-const dpr = window.devicePixelRatio || 1;
-const rect = canvas.getBoundingClientRect();
-canvas.width = rect.width * dpr;
-canvas.height = rect.height * dpr;
-ctx.scale(dpr, dpr);
-const w = rect.width, h = rect.height;
-ctx.clearRect(0, 0, w, h);
-if (!candles || candles.length === 0) return;
-let minP = Infinity, maxP = -Infinity;
-candles.forEach(c => {
-minP = Math.min(minP, c.l, c.bl || c.l, c.ema || c.l);
-maxP = Math.max(maxP, c.h, c.bu || c.h, c.ema || c.h);
+function drawPairs() {
+const q = document.getElementById('q').value.trim().toUpperCase();
+const s = document.getElementById('stdG'), o = document.getElementById('otcG');
+s.innerHTML = ""; o.innerHTML = "";
+PAIRS.filter(p => p.includes(q)).forEach(p => {
+const b = document.createElement('button');
+b.className = 'p-btn mono'; b.innerText = p;
+b.onclick = () => pickP(p, false); s.appendChild(b);
 });
-const pad = (maxP - minP) * 0.14 || 0.0001;
-minP -= pad; maxP += pad;
-const toY = p => h - ((p - minP) / (maxP - minP)) * (h - 22) - 11;
-const stepX = (w - 24) / candles.length;
-ctx.strokeStyle = "rgba(255,255,255,0.04)";
-ctx.lineWidth = 1;
-for (let g = 1; g <= 3; g++) {
-const gy = (h / 4) * g;
-ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+OTCS.filter(p => p.includes(q)).forEach(p => {
+const b = document.createElement('button');
+b.className = 'p-btn mono';
+b.innerHTML = p.replace(' OTC','') + 'OTC';
+b.onclick = () => pickP(p, true); o.appendChild(b);
+});
 }
-ctx.strokeStyle = "rgba(6, 182, 212, 0.45)";
-ctx.lineWidth = 1.2;
-ctx.beginPath();
-candles.forEach((c, i) => {
-if (!c.bu) return;
-const x = 12 + i * stepX + stepX / 2;
-if (i === 0) ctx.moveTo(x, toY(c.bu)); else ctx.lineTo(x, toY(c.bu));
-});
-ctx.stroke();
-ctx.beginPath();
-candles.forEach((c, i) => {
-if (!c.bl) return;
-const x = 12 + i * stepX + stepX / 2;
-if (i === 0) ctx.moveTo(x, toY(c.bl)); else ctx.lineTo(x, toY(c.bl));
-});
-ctx.stroke();
-ctx.strokeStyle = "rgba(245, 158, 11, 0.75)";
-ctx.lineWidth = 1.5;
-ctx.beginPath();
-candles.forEach((c, i) => {
-if (!c.ema) return;
-const x = 12 + i * stepX + stepX / 2;
-if (i === 0) ctx.moveTo(x, toY(c.ema)); else ctx.lineTo(x, toY(c.ema));
-});
-ctx.stroke();
-candles.forEach((c, i) => {
-const x = 12 + i * stepX + stepX / 2;
-const isBull = c.c >= c.o;
-ctx.strokeStyle = isBull ? "#10B981" : "#EF4444";
-ctx.fillStyle = isBull ? "#10B981" : "#EF4444";
-ctx.beginPath(); ctx.moveTo(x, toY(c.h)); ctx.lineTo(x, toY(c.l)); ctx.stroke();
-const bodyTop = toY(Math.max(c.o, c.c));
-const bodyBot = toY(Math.min(c.o, c.c));
-const bodyH = Math.max(2, bodyBot - bodyTop);
-const bw = Math.max(3, stepX * 0.58);
-ctx.fillRect(x - bw / 2, bodyTop, bw, bodyH);
-});
-const lastX = 12 + (candles.length - 1) * stepX + stepX / 2;
-const entryY = toY(entryPrice);
-ctx.setLineDash([4, 4]);
-ctx.strokeStyle = signal === "CALL" ? "#10B981" : signal === "PUT" ? "#EF4444" : "#F59E0B";
-ctx.beginPath(); ctx.moveTo(10, entryY); ctx.lineTo(w - 10, entryY); ctx.stroke();
-ctx.setLineDash([]);
-if (signal === "CALL" || signal === "PUT") {
-ctx.font = "bold 16px Inter";
-ctx.fillStyle = signal === "CALL" ? "#10B981" : "#EF4444";
-ctx.fillText(signal === "CALL" ? "▲" : "▼", lastX - 7, signal === "CALL" ? entryY + 19 : entryY - 8);
+function pickP(p, isOtc) {
+curP = p;
+if (isOtc) { document.getElementById('vInp').click(); return; }
+document.getElementById('pTitle').innerText = p;
+document.getElementById('listBox').style.display = 'none';
+document.getElementById('workBox').style.display = 'block';
+getSig();
 }
+function goBack() {
+curP = "";
+document.getElementById('workBox').style.display = 'none';
+document.getElementById('listBox').style.display = 'block';
 }
-function drawRsiChart(candles) {
-const canvas = document.getElementById('rsiChart');
-const ctx = canvas.getContext('2d');
-const dpr = window.devicePixelRatio || 1;
-const rect = canvas.getBoundingClientRect();
-canvas.width = rect.width * dpr;
-canvas.height = rect.height * dpr;
-ctx.scale(dpr, dpr);
-const w = rect.width, h = rect.height;
-ctx.clearRect(0, 0, w, h);
-if (!candles || candles.length === 0) return;
-const toY = val => h - (Math.max(0, Math.min(100, val)) / 100) * (h - 10) - 5;
-const stepX = (w - 24) / candles.length;
-ctx.setLineDash([3, 3]);
-ctx.strokeStyle = "rgba(239, 68, 68, 0.45)";
-ctx.beginPath(); ctx.moveTo(0, toY(70)); ctx.lineTo(w, toY(70)); ctx.stroke();
-ctx.strokeStyle = "rgba(16, 185, 129, 0.45)";
-ctx.beginPath(); ctx.moveTo(0, toY(30)); ctx.lineTo(w, toY(30)); ctx.stroke();
-ctx.setLineDash([]);
-ctx.strokeStyle = "#A78BFA";
-ctx.lineWidth = 1.8;
-ctx.beginPath();
-candles.forEach((c, i) => {
-const rVal = c.rsi !== undefined ? c.rsi : 50;
-const x = 12 + i * stepX + stepX / 2;
-if (i === 0) ctx.moveTo(x, toY(rVal)); else ctx.lineTo(x, toY(rVal));
+function drawTfs() {
+const r = document.getElementById('tfRow'); r.innerHTML = "";
+TFS.forEach(t => {
+const b = document.createElement('button');
+b.className = 'tf-b mono' + (t === curTf ? ' act' : ''); b.innerText = t;
+b.onclick = () => { curTf = t; drawTfs(); getSig(); }; r.appendChild(b);
 });
-ctx.stroke();
 }
-async function handleVisionUpload(event) {
-const file = event.target.files[0];
-if (!file) return;
-const box = document.getElementById('visionResultBox');
-box.style.display = "block";
-box.innerHTML = "🔍 AI Vision: Аналізую свічки, рівні та тренд на скріншоті...";
-const reader = new FileReader();
-reader.onload = async () => {
+async function getSig() {
+if (!curP) return;
+document.getElementById('vTxt').innerText = "АНАЛІЗ...";
+document.getElementById('arr').className = "arrow wait";
+document.getElementById('arr').innerText = "⏳";
 try {
-const resp = await fetch('/api/vision', {
-method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ image: reader.result })
-});
-const data = await resp.json();
-const dirBadge = data.direction === "CALL" ? "🟢 ВГОРУ (CALL)" :
-data.direction === "PUT" ? "🔴 ВНИЗ (PUT)" : "🟡 ОЧІКУВАННЯ";
-box.innerHTML = <div style="font-weight:700; margin-bottom:4px;">📸 AI Vision Вердикт: ${dirBadge} (${data.expiration})</div><div style="color:#E5E7EB; line-height:1.4;">${data.reason}</div>;
-} catch (e) {
-box.innerHTML = "⚠️ Помилка при відправці фото на AI-аналіз.";
+const res = await fetch('/api/signal?pair=' + encodeURIComponent(curP) + '&tf=' + encodeURIComponent(curTf));
+const d = await res.json();
+if (d.error) { document.getElementById('vTxt').innerText = "ПОМИЛКА"; document.getElementById('vReas').innerText = d.error; return; }
+curDir = d.signal;
+const cf = d.confidence || (d.signal === 'WAIT' ? 48 : 84);
+const hc = document.getElementById('hCard'), ar = document.getElementById('arr'), fl = document.getElementById('cFill');
+hc.className = 'hero'; ar.className = 'arrow'; fl.className = 'fill';
+if (d.signal === 'CALL') {
+hc.classList.add('call'); ar.classList.add('call'); ar.innerText = '▲';
+document.getElementById('vTxt').innerText = 'ВХІД ВГОРУ (CALL)'; document.getElementById('vTxt').style.color = '#34D399';
+} else if (d.signal === 'PUT') {
+hc.classList.add('put'); ar.classList.add('put'); ar.innerText = '▼'; fl.classList.add('put');
+document.getElementById('vTxt').innerText = 'ВХІД ВНИЗ (PUT)'; document.getElementById('vTxt').style.color = '#F87171';
+} else {
+ar.classList.add('wait'); ar.innerText = '⏸';
+document.getElementById('vTxt').innerText = 'ОЧІКУВАННЯ'; document.getElementById('vTxt').style.color = '#FBBF24';
 }
+document.getElementById('vSub').innerText = 'Час: ' + curTf + ' • ' + d.strategy;
+document.getElementById('cPct').innerText = cf + '%'; fl.style.width = cf + '%';
+document.getElementById('vReas').innerText = d.reason;
+document.getElementById('pVal').innerText = d.price;
+document.getElementById('mRsi').innerText = d.rsi; document.getElementById('rTop').innerText = d.rsi;
+document.getElementById('mAdx').innerText = d.adx; document.getElementById('mWr').innerText = d.winrate50 + '%';
+document.getElementById('sTag').innerText = d.strategy;
+paintC(d.candles, d.signal, d.price); paintR(d.candles);
+} catch (e) { document.getElementById('vTxt').innerText = "OFFLINE"; }
+}
+function paintC(cs, sig, ep) {
+const c = document.getElementById('cCan'), ctx = c.getContext('2d'), dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
+c.width = r.width * dpr; c.height = r.height * dpr; ctx.scale(dpr, dpr);
+const w = r.width, h = r.height; ctx.clearRect(0, 0, w, h);
+if (!cs || !cs.length) return;
+let mn = Infinity, mx = -Infinity;
+cs.forEach(x => { mn = Math.min(mn, x.l, x.bl || x.l); mx = Math.max(mx, x.h, x.bu || x.h); });
+const pd = (mx - mn) * 0.14 || 0.0001; mn -= pd; mx += pd;
+const Y = p => h - ((p - mn) / (mx - mn)) * (h - 20) - 10, sx = (w - 20) / cs.length;
+ctx.strokeStyle = "rgba(6,182,212,0.45)"; ctx.lineWidth = 1.2;
+['bu','bl'].forEach(k => {
+ctx.beginPath();
+cs.forEach((x, i) => { if (!x[k]) return; const px = 10 + i * sx + sx / 2; i === 0 ? ctx.moveTo(px, Y(x[k])) : ctx.lineTo(px, Y(x[k])); });
+ctx.stroke();
+});
+ctx.strokeStyle = "#F59E0B"; ctx.beginPath();
+cs.forEach((x, i) => { if (!x.ema) return; const px = 10 + i * sx + sx / 2; i === 0 ? ctx.moveTo(px, Y(x.ema)) : ctx.lineTo(px, Y(x.ema)); });
+ctx.stroke();
+cs.forEach((x, i) => {
+const px = 10 + i * sx + sx / 2, up = x.c >= x.o;
+ctx.strokeStyle = ctx.fillStyle = up ? "#10B981" : "#EF4444";
+ctx.beginPath(); ctx.moveTo(px, Y(x.h)); ctx.lineTo(px, Y(x.l)); ctx.stroke();
+const t = Y(Math.max(x.o, x.c)), b = Y(Math.min(x.o, x.c));
+ctx.fillRect(px - sx * 0.28, t, Math.max(3, sx * 0.56), Math.max(2, b - t));
+});
+const ey = Y(ep); ctx.setLineDash([4,4]); ctx.strokeStyle = sig === "CALL" ? "#10B981" : sig === "PUT" ? "#EF4444" : "#F59E0B";
+ctx.beginPath(); ctx.moveTo(8, ey); ctx.lineTo(w - 8, ey); ctx.stroke(); ctx.setLineDash([]);
+}
+function paintR(cs) {
+const c = document.getElementById('rCan'), ctx = c.getContext('2d'), dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
+c.width = r.width * dpr; c.height = r.height * dpr; ctx.scale(dpr, dpr);
+const w = r.width, h = r.height; ctx.clearRect(0, 0, w, h);
+if (!cs || !cs.length) return;
+const Y = v => h - (v / 100) * (h - 8) - 4, sx = (w - 20) / cs.length;
+ctx.strokeStyle = "rgba(239,68,68,0.4)"; ctx.beginPath(); ctx.moveTo(0, Y(70)); ctx.lineTo(w, Y(70)); ctx.stroke();
+ctx.strokeStyle = "rgba(16,185,129,0.4)"; ctx.beginPath(); ctx.moveTo(0, Y(30)); ctx.lineTo(w, Y(30)); ctx.stroke();
+ctx.strokeStyle = "#A78BFA"; ctx.lineWidth = 1.6; ctx.beginPath();
+cs.forEach((x, i) => { const px = 10 + i * sx + sx / 2; i === 0 ? ctx.moveTo(px, Y(x.rsi || 50)) : ctx.lineTo(px, Y(x.rsi || 50)); });
+ctx.stroke();
+}
+async function upVis(e) {
+const f = e.target.files[0]; if (!f) return;
+const vb = document.getElementById('vBox'); vb.style.display = 'block'; vb.innerHTML = '🔍 AI Vision: аналізую скріншот...';
+const rd = new FileReader();
+rd.onload = async () => {
+try {
+const r = await fetch('/api/vision', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({image: rd.result}) });
+const d = await r.json();
+vb.innerHTML = '📸 AI Vision: ' + d.direction + ' (' + d.expiration + ')' + d.reason + '';
+} catch (err) { vb.innerHTML = '⚠️ Помилка AI Vision'; }
 };
-reader.readAsDataURL(file);
-event.target.value = "";
+rd.readAsDataURL(f); e.target.value = '';
 }
-async function startAutoTrade() {
-if (!currentPair || currentDirection === "WAIT") {
-alert("Спочатку дочекайся сигналу CALL або PUT!");
-return;
-}
-const entryPrice = parseFloat(document.getElementById('targetPrice').innerText);
-const amount = parseFloat(document.getElementById('tradeAmount').value) || 10;
-const payout = parseFloat(document.getElementById('tradePayout').value) || 88;
-if (!entryPrice) return;
-const btn = document.getElementById('enterTradeBtn');
-const timerBox = document.getElementById('activeTimerBox');
-const countEl = document.getElementById('timerCountdown');
-btn.disabled = true;
-btn.style.opacity = "0.5";
-timerBox.style.display = "block";
-const resp = await fetch('/api/trades/open', {
-method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({
-user_id: USER_ID,
-pair: currentPair,
-tf: currentTf,
-direction: currentDirection,
-entry_price: entryPrice,
-amount: amount,
-payout: payout
-})
-});
-const data = await resp.json();
-let left = data.seconds || 180;
-if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
-if (timerInterval) clearInterval(timerInterval);
-timerInterval = setInterval(() => {
+async function openTr() {
+if (!curP || curDir === 'WAIT') { alert('Дочекайся сигналу CALL або PUT!'); return; }
+const ep = parseFloat(document.getElementById('pVal').innerText);
+const amt = parseFloat(document.getElementById('amt').value) || 10;
+const pay = parseFloat(document.getElementById('pay').value) || 88;
+if (!ep) return;
+const btn = document.getElementById('goBtn'), tb = document.getElementById('tmBox'), tv = document.getElementById('tmVal');
+btn.disabled = true; btn.style.opacity = '0.5'; tb.style.display = 'block';
+const r = await fetch('/api/trades/open', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({user_id: UID, pair: curP, tf: curTf, direction: curDir, entry_price: ep, amount: amt, payout: pay}) });
+const d = await r.json();
+let left = d.seconds || 180;
+if (tmr) clearInterval(tmr);
+tmr = setInterval(() => {
 left--;
-const m = String(Math.floor(left / 60)).padStart(2, '0');
-const s = String(left % 60).padStart(2, '0');
-countEl.innerText = ${m}:${s};
-if (left <= 0) {
-clearInterval(timerInterval);
-timerBox.style.display = "none";
-btn.disabled = false;
-btn.style.opacity = "1";
-setTimeout(() => loadTrades(), 1500);
-}
+tv.innerText = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+if (left <= 0) { clearInterval(tmr); tb.style.display = 'none'; btn.disabled = false; btn.style.opacity = '1'; setTimeout(getTr, 1500); }
 }, 1000);
 }
-async function loadTrades() {
-const resp = await fetch(/api/trades?user_id=${USER_ID});
-const data = await resp.json();
-tradesCache = data.trades || [];
-const total = tradesCache.length;
-const wins = tradesCache.filter(t => t.result === 'WIN').length;
-const losses = total - wins;
-const wr = total > 0 ? Math.round((wins / total) * 100) : 0;
-const totalProfit = tradesCache.reduce((acc, t) => acc + (parseFloat(t.profit) || 0), 0);
-const wrEl = document.getElementById('statWinRate');
-wrEl.innerText = wr + "%";
-wrEl.style.color = wr >= 56 ? "#10B981" : "#F3F4F6";
-document.getElementById('statScore').innerText = ${wins} / ${losses};
-const profEl = document.getElementById('statProfit');
-if (profEl) {
-profEl.innerText = (totalProfit >= 0 ? "+$" : "-$") + Math.abs(totalProfit).toFixed(2);
-profEl.style.color = totalProfit >= 0 ? "#10B981" : "#EF4444";
-}
-renderTradesTable();
-}
-function renderTradesTable() {
-const tbody = document.getElementById('tradesTableBody');
-if (!tbody) return;
-tbody.innerHTML = tradesCache.map(t => {
-const p = parseFloat(t.profit) || 0;
-const pStr = (p >= 0 ? "+$" : "-$") + Math.abs(p).toFixed(2);
-return `
-${t.time}
-${t.pair}${t.tf}${t.result}${pStr}`;
+async function getTr() {
+const r = await fetch('/api/trades?user_id=' + UID);
+const d = await r.json();
+const list = d.trades || [];
+const w = list.filter(x => x.result === 'WIN').length, l = list.length - w;
+const pr = list.reduce((a, x) => a + (parseFloat(x.profit) || 0), 0);
+document.getElementById('sWr').innerText = (list.length ? Math.round((w / list.length) * 100) : 0) + '%';
+document.getElementById('sSc').innerText = w + '/' + l;
+const pe = document.getElementById('sPr');
+pe.innerText = (pr >= 0 ? '+$' : '-$') + Math.abs(pr).toFixed(2);
+pe.style.color = pr >= 0 ? '#10B981' : '#EF4444';
+document.getElementById('tb').innerHTML = list.map(x => {
+const p = parseFloat(x.profit) || 0;
+const c = x.result === 'WIN' ? '#10B981' : '#EF4444';
+return '' + x.time + '' + x.pair + '' + x.tf + '' + x.result + '' + (p >= 0 ? '+$' : '-$') + Math.abs(p).toFixed(2) + '';
 }).join('');
 }
-async function clearTrades() {
-await fetch('/api/trades/clear', {
-method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ user_id: USER_ID })
-});
-loadTrades();
+async function clrTr() {
+await fetch('/api/trades/clear', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({user_id: UID}) });
+getTr();
 }
-function exportCSV() {
-if (!tradesCache.length) return;
-const rows = [["Time", "Pair", "TF", "Direction", "Result", "Profit"], ...tradesCache.map(t => [t.time, t.pair, t.tf, t.direction, t.result, t.profit])];
-const csv = "data:text/csv;charset=utf-8," + rows.map(e => e.join(",")).join("\n");
-const link = document.createElement("a");
-link.setAttribute("href", encodeURI(csv));
-link.setAttribute("download", "quantum_trades.csv");
-document.body.appendChild(link);
-link.click();
-document.body.removeChild(link);
-}
-renderPairs();
-renderTimeframes();
-loadTrades();
+drawPairs(); drawTfs(); getTr();
 </script>
 </body>
 </html>
