@@ -59,7 +59,15 @@
       <button onclick="document.getElementById('vInp').click()" style="background:rgba(139,92,246,0.3);border:1px solid #8B5CF6;color:#fff;border-radius:11px;padding:0 12px;font-size:12px;font-weight:700;white-space:nowrap;">📸 OTC</button>
     </div>
 
-    <div id="vBox" class="card" style="display:none;border-color:#8B5CF6;"></div>
+      <div id="t-vis" style="display:none;max-width:520px;margin:0 auto;">
+    <div id="vEmpty" class="card" style="text-align:center;padding:24px 14px;">
+      <div style="font-size:34px;margin-bottom:8px;">📸</div>
+      <div style="font-weight:800;font-size:15px;margin-bottom:4px;">OTC AI VISION PRO</div>
+      <div style="font-size:12px;color:#94A3B8;margin-bottom:14px;">Завантаж скріншот графіка з Pocket Option для миттєвого аналізу свічок і рівнів</div>
+      <button class="btn-main" onclick="document.getElementById('vInp').click()">📤 Завантажити скріншот</button>
+    </div>
+  </div>
+
 
     <div id="listBox" class="card">
       <div class="title">Обери актив для аналізу</div>
@@ -124,6 +132,7 @@
       <div class="card" style="text-align:center;margin:0;"><div style="font-size:10px;color:#94A3B8;">РАХУНОК</div><div id="sSc" class="mono" style="font-size:17px;font-weight:800;margin-top:3px;">0/0</div></div>
       <div class="card" style="text-align:center;margin:0;"><div style="font-size:10px;color:#94A3B8;">ПРОФІТ</div><div id="sPr" class="mono" style="font-size:17px;font-weight:800;margin-top:3px;">$0.00</div></div>
     </div>
+     
     <div class="card" style="margin-top:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <div class="title" style="margin:0;">Історія угод</div>
@@ -135,11 +144,22 @@
       </table>
     </div>
   </div>
+<div id="t-vis" style="display:none;max-width:520px;margin:0 auto;">
+  <div id="vEmpty" class="card" style="text-align:center;padding:24px 14px;">
+    <div style="font-size:34px;margin-bottom:8px;">📸</div>
+    <div style="font-weight:800;font-size:15px;margin-bottom:4px;">OTC AI VISION PRO</div>
+    <div style="font-size:12px;color:#94A3B8;margin-bottom:14px;">Завантаж скріншот графіка з Pocket Option для миттєвого аналізу свічок і рівнів</div>
+    <button class="btn-main" onclick="document.getElementById('vInp').click()">📤 Завантажити скріншот</button>
+  </div>
+  <div id="vBox" class="card" style="display:none;border-color:#8B5CF6;"></div>
+</div>
 
-  <nav>
-    <button id="nb1" class="n-btn act" onclick="sw(1)"><span style="font-size:18px;">📊</span>Сигнали</button>
-    <button id="nb2" class="n-btn" onclick="sw(2)"><span style="font-size:18px;">💰</span>Прибуток</button>
-  </nav>
+ <nav>
+  <button id="nb1" class="n-btn act" onclick="sw(1)"><span style="font-size:18px;">📊</span>Сигнали</button>
+  <button id="nb2" class="n-btn" onclick="sw(2)"><span style="font-size:18px;">📸</span>AI Фото</button>
+  <button id="nb3" class="n-btn" onclick="sw(3)"><span style="font-size:18px;">💰</span>Прибуток</button>
+</nav>
+
 
   <script>
     const tg = window.Telegram?.WebApp;
@@ -149,13 +169,16 @@
     const OTCS = ["EUR/USD OTC","GBP/USD OTC","USD/JPY OTC","AUD/CAD OTC","CHF/JPY OTC"];
     const TFS = ["1m","2m","3m","5m","10m","15m"];
     let curP = "", curTf = "3m", curDir = "WAIT", tmr = null;
-function sw(n) {
-document.getElementById('t-sig').style.display = n === 1 ? 'block' : 'none';
-document.getElementById('t-st').style.display = n === 2 ? 'block' : 'none';
-document.getElementById('nb1').className = 'n-btn' + (n === 1 ? ' act' : '');
-document.getElementById('nb2').className = 'n-btn' + (n === 2 ? ' act' : '');
-if (n === 2) getTr();
-}
+  function sw(n) {
+    document.getElementById('t-sig').style.display = n === 1 ? 'block' : 'none';
+    document.getElementById('t-vis').style.display = n === 2 ? 'block' : 'none';
+    document.getElementById('t-st').style.display = n === 3 ? 'block' : 'none';
+    document.getElementById('nb1').className = 'n-btn' + (n === 1 ? ' act' : '');
+    document.getElementById('nb2').className = 'n-btn' + (n === 2 ? ' act' : '');
+    document.getElementById('nb3').className = 'n-btn' + (n === 3 ? ' act' : '');
+    if (n === 3) getTr();
+  }
+
 function drawPairs() {
 const q = document.getElementById('q').value.trim().toUpperCase();
 const s = document.getElementById('stdG'), o = document.getElementById('otcG');
@@ -266,12 +289,15 @@ ctx.strokeStyle = "#A78BFA"; ctx.lineWidth = 1.6; ctx.beginPath();
 cs.forEach((x, i) => { const px = 10 + i * sx + sx / 2; i === 0 ? ctx.moveTo(px, Y(x.rsi || 50)) : ctx.lineTo(px, Y(x.rsi || 50)); });
 ctx.stroke();
 }
-async function upVis(e) {
-const f = e.target.files[0]; if (!f) return;
-const vb = document.getElementById('vBox'); vb.style.display = 'block'; vb.innerHTML = '🔍 AI Vision: аналізую скріншот...';
-const rd = new FileReader();
-rd.onload = async () => {
-try {
+  async function upVis(e) {
+    const f = e.target.files.item(0);
+    if (!f) return;
+    sw(2);
+    document.getElementById('vEmpty').style.display = 'none';
+    const vb = document.getElementById('vBox');
+    vb.style.display = 'block';
+    vb.innerHTML = '<div style="text-align:center;padding:24px;"><div style="font-size:30px;margin-bottom:8px;">🔍</div><div style="font-weight:700;">AI Vision сканує графік...</div><div style="font-size:11px;color:#94A3B8;margin-top:4px;">Визначаю свічки, рівні та імпульс</div></div>';
+
 const r = await fetch('/api/vision', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({image: rd.result}) });
 const d = await r.json();
 vb.innerHTML = '📸 AI Vision: ' + d.direction + ' (' + d.expiration + ')' + d.reason + '';
@@ -279,6 +305,9 @@ vb.innerHTML = '📸 AI Vision: ' + d.direction + ' (' + d.expiration + ')' + d.
 };
       rd.readAsDataURL(f);
       e.target.value = '';
+    }
+    function closeVis() {
+      sw(1);
     }
 
     async function openTr() {
