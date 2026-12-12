@@ -651,7 +651,10 @@ async def api_export_gsheet(request: web.Request):
         logger.exception(f"Google Sheets export error: {e}")
         return web.json_response({"error": str(e)}, status=500)
 
-
+async def handle_index(request: web.Request):
+    if os.path.exists("index.html"):
+        return web.FileResponse("index.html")
+    return web.Response(text="QUANTUM TERMINAL is alive!", status=200)
 # ==================== ЗАПУСК БОТА ТА ВЕБ-СЕРВЕРА ====================
 async def main():
     await init_db()
