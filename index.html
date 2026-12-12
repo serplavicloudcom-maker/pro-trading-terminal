@@ -268,48 +268,69 @@ const d = await r.json();
 vb.innerHTML = '📸 AI Vision: ' + d.direction + ' (' + d.expiration + ')' + d.reason + '';
 } catch (err) { vb.innerHTML = '⚠️ Помилка AI Vision'; }
 };
-rd.readAsDataURL(f); e.target.value = '';
-}
-async function openTr() {
-if (!curP || curDir === 'WAIT') { alert('Дочекайся сигналу CALL або PUT!'); return; }
-const ep = parseFloat(document.getElementById('pVal').innerText);
-const amt = parseFloat(document.getElementById('amt').value) || 10;
-const pay = parseFloat(document.getElementById('pay').value) || 88;
-if (!ep) return;
-const btn = document.getElementById('goBtn'), tb = document.getElementById('tmBox'), tv = document.getElementById('tmVal');
-btn.disabled = true; btn.style.opacity = '0.5'; tb.style.display = 'block';
-const r = await fetch('/api/trades/open', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({user_id: UID, pair: curP, tf: curTf, direction: curDir, entry_price: ep, amount: amt, payout: pay}) });
-const d = await r.json();
-let left = d.seconds || 180;
-if (tmr) clearInterval(tmr);
-tmr = setInterval(() => {
-left--;
-tv.innerText = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
-if (left <= 0) { clearInterval(tmr); tb.style.display = 'none'; btn.disabled = false; btn.style.opacity = '1'; setTimeout(getTr, 1500); }
-}, 1000);
-}
-async function getTr() {
-const r = await fetch('/api/trades?user_id=' + UID);
-const d = await r.json();
-const list = d.trades || [];
-const w = list.filter(x => x.result === 'WIN').length, l = list.length - w;
-const pr = list.reduce((a, x) => a + (parseFloat(x.profit) || 0), 0);
-document.getElementById('sWr').innerText = (list.length ? Math.round((w / list.length) * 100) : 0) + '%';
-document.getElementById('sSc').innerText = w + '/' + l;
-const pe = document.getElementById('sPr');
-pe.innerText = (pr >= 0 ? '+$' : '-$') + Math.abs(pr).toFixed(2);
-pe.style.color = pr >= 0 ? '#10B981' : '#EF4444';
-document.getElementById('tb').innerHTML = list.map(x => {
-const p = parseFloat(x.profit) || 0;
-const c = x.result === 'WIN' ? '#10B981' : '#EF4444';
-return '' + x.time + '' + x.pair + '' + x.tf + '' + x.result + '' + (p >= 0 ? '+$' : '-$') + Math.abs(p).toFixed(2) + '';
-}).join('');
-}
-async function clrTr() {
-await fetch('/api/trades/clear', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({user_id: UID}) });
-getTr();
-}
-drawPairs(); drawTfs(); getTr();
-</script>
+      rd.readAsDataURL(f);
+      e.target.value = '';
+    }
+
+    async function openTr() {
+      if (!curP || curDir === 'WAIT') { alert('Дочекайся сигналу CALL або PUT!'); return; }
+      const ep = parseFloat(document.getElementById('pVal').innerText);
+      const amt = parseFloat(document.getElementById('amt').value) || 10;
+      const pay = parseFloat(document.getElementById('pay').value) || 88;
+      if (!ep) return;
+      const btn = document.getElementById('goBtn'), tb = document.getElementById('tmBox'), tv = document.getElementById('tmVal');
+      btn.disabled = true; btn.style.opacity = '0.5'; tb.style.display = 'block';
+      const r = await fetch('/api/trades/open', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: UID, pair: curP, tf: curTf, direction: curDir, entry_price: ep, amount: amt, payout: pay })
+      });
+      const d = await r.json();
+      let left = d.seconds || 180;
+      if (tmr) clearInterval(tmr);
+      tmr = setInterval(() => {
+        left--;
+        tv.innerText = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+        if (left <= 0) {
+          clearInterval(tmr);
+          tb.style.display = 'none';
+          btn.disabled = false;
+          btn.style.opacity = '1';
+          setTimeout(getTr, 1500);
+        }
+      }, 1000);
+    }
+
+    async function getTr() {
+      const r = await fetch('/api/trades?user_id=' + UID);
+      const d = await r.json();
+      const list = d.trades || new Array();
+      const w = list.filter(x => x.result === 'WIN').length, l = list.length - w;
+      const pr = list.reduce((a, x) => a + (parseFloat(x.profit) || 0), 0);
+      document.getElementById('sWr').innerText = (list.length ? Math.round((w / list.length) * 100) : 0) + '%';
+      document.getElementById('sSc').innerText = w + '/' + l;
+      const pe = document.getElementById('sPr');
+      pe.innerText = (pr >= 0 ? '+$' : '-$') + Math.abs(pr).toFixed(2);
+      pe.style.color = pr >= 0 ? '#10B981' : '#EF4444';
+      document.getElementById('tb').innerHTML = list.map(x => {
+        const p = parseFloat(x.profit) || 0;
+        const c = x.result === 'WIN' ? '#10B981' : '#EF4444';
+        return '<tr><td class="mono">' + x.time + '</td><td class="mono">' + x.pair + '</td><td>' + x.tf + '</td><td style="color:' + c + ';font-weight:700;">' + x.result + '</td><td class="mono" style="color:' + c + ';">' + (p >= 0 ? '+$' : '-$') + Math.abs(p).toFixed(2) + '</td></tr>';
+      }).join('');
+    }
+
+    async function clrTr() {
+      await fetch('/api/trades/clear', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: UID })
+      });
+      getTr();
+    }
+
+    drawPairs();
+    drawTfs();
+    getTr();
+  </script>
 </body>
 </html>
