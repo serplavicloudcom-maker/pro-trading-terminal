@@ -1,408 +1,993 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>QUANTUM PRO TERMINAL</title>
-  <script src="https://telegram.org"></script>
-  <link href="https://googleapis.com" rel="stylesheet">
-  <style>
-    :root { --bg: #060913; --card: rgba(15,23,42,0.82); --border: rgba(255,255,255,0.09); --cyan: #06B6D4; --purple: #8B5CF6; --green: #10B981; --red: #EF4444; }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body { font-family: 'Inter', sans-serif; background: radial-gradient(circle at 15% 10%, rgba(6,182,212,0.16), transparent 40%), linear-gradient(180deg, #060913, #0F172A); color: #F8FAFC; min-height: 100vh; padding: 62px 12px 84px; }
-    .mono { font-family: 'JetBrains Mono', monospace; }
-    header { position: fixed; top: 0; left: 0; right: 0; height: 54px; background: rgba(6,9,19,0.92); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; z-index: 100; }
-    .badge { font-size: 11px; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.4); color: #34D399; padding: 3px 8px; border-radius: 20px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 13px; margin-bottom: 12px; }
-    .title { font-size: 11px; font-weight: 700; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 9px; }
-    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
-    .p-btn { background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 10px; padding: 10px 4px; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .p-btn:active { transform: scale(0.95); }
-    .otc { font-size: 9px; color: #FBBF24; margin-left: 3px; }
-    .inp { width: 100%; background: rgba(15,23,42,0.95); border: 1px solid var(--border); border-radius: 11px; padding: 9px 11px; color: #fff; font-size: 13px; outline: none; }
-    .btn-main { width: 100%; padding: 12px; border-radius: 12px; border: none; background: linear-gradient(135deg, #06B6D4, #3B82F6); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
-    .tf-row { display: flex; gap: 5px; margin: 8px 0 10px; }
-    .tf-b { flex: 1; background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: #94A3B8; border-radius: 8px; padding: 7px 2px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .tf-b.act { background: var(--purple); color: #fff; border-color: #A78BFA; }
-    .c-box { width: 100%; height: 185px; background: #050811; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 7px; }
-    .r-box { width: 100%; height: 68px; background: #050811; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 8px; }
-    canvas { width: 100%; height: 100%; display: block; }
-    .hero { border-radius: 14px; padding: 12px; background: rgba(30,41,59,0.75); border: 1px solid var(--border); margin-bottom: 10px; }
-    .hero.call { border-color: #10B981; box-shadow: 0 0 18px rgba(16,185,129,0.2); }
-    .hero.put { border-color: #EF4444; box-shadow: 0 0 18px rgba(239,68,68,0.2); }
-    .arrow { width: 54px; height: 54px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; flex-shrink: 0; }
-    .arrow.call { background: rgba(16,185,129,0.2); border: 1px solid #10B981; color: #34D399; }
-    .arrow.put { background: rgba(239,68,68,0.2); border: 1px solid #EF4444; color: #F87171; }
-    .arrow.wait { background: rgba(245,158,11,0.15); border: 1px solid #F59E0B; color: #FBBF24; font-size: 22px; }
-    .bar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 5px; overflow: hidden; margin-top: 4px; }
-    .fill { height: 100%; background: linear-gradient(90deg, #06B6D4, #10B981); transition: 0.3s; }
-    .fill.put { background: linear-gradient(90deg, #F59E0B, #EF4444); }
-    .m-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-    .m-item { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 9px; padding: 6px; text-align: center; }
-    nav { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: rgba(6,9,19,0.95); border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; z-index: 100; }
-    .n-btn { background: none; border: none; color: #94A3B8; font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
-    .n-btn.act { color: var(--cyan); }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { padding: 7px 4px; border-bottom: 1px solid var(--border); text-align: left; }
-  </style>
-</head>
-<body>
-  <header>
-    <div style="font-weight:800;font-size:14px;">⚡ QUANTUM PRO</div>
-    <span class="badge">● API Online</span>
-  </header>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AETHER PRO — Forex Signals</title>
+<script src="https://telegram.org"></script>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+  :root {
+    --bg-gradient: linear-gradient(135deg, #061b3a 0%, #0d3b66 45%, #16697a 100%);
+    --glass-bg: rgba(56, 189, 248, 0.14);
+    --glass-bg-strong: rgba(14, 116, 144, 0.28);
+    --glass-border: rgba(186, 230, 253, 0.35);
+    --glass-shadow: 0 8px 32px 0 rgba(2, 18, 44, 0.45);
+    --accent-cyan: #38bdf8;
+    --accent-glow: #7dd3fc;
+    --green: #10b981;
+    --red: #f43f5e;
+    --text-main: #f0f9ff;
+    --text-muted: #bae6fd;
+  }
 
-  <div id="t-sig" style="max-width:520px;margin:0 auto;">
-    <div style="display:flex;gap:8px;margin-bottom:10px;">
-      <input id="q" class="inp" placeholder="🔍 Пошук пари (EUR, JPY, BTC...)" oninput="drawPairs()" />
-      <input type="file" id="vInp" accept="image/*" style="display:none" onchange="upVis(event)" />
-      <button onclick="document.getElementById('vInp').click()" style="background:rgba(139,92,246,0.3);border:1px solid #8B5CF6;color:#fff;border-radius:11px;padding:0 12px;font-size:12px;font-weight:700;white-space:nowrap;">📸 OTC</button>
-    </div>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-    
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: var(--bg-gradient);
+    background-attachment: fixed;
+    color: var(--text-main);
+    min-height: 100vh;
+    padding-bottom: 92px;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  .bg-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(75px);
+    z-index: -1;
+    opacity: 0.55;
+  }
+  .orb-1 { width: 260px; height: 260px; background: #0284c7; top: -40px; left: -60px; }
+  .orb-2 { width: 300px; height: 300px; background: #22d3ee; bottom: 80px; right: -80px; }
+  .orb-3 { width: 200px; height: 200px; background: #3b82f6; top: 45%; left: 30%; }
+
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+  }
+
+  .container {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 14px;
+  }
+
+  .hero-card {
+    border-radius: 24px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    position: relative;
+  }
+
+  .hero-banner {
+    height: 115px;
+    width: 100%;
+    background: url('https://unsplash.com') center/cover no-repeat;
+    position: relative;
+  }
+  .hero-banner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(6,27,58,0.2) 0%, rgba(6,27,58,0.88) 100%);
+  }
+
+  .lang-switcher {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    display: flex;
+    gap: 5px;
+    padding: 4px;
+    border-radius: 14px;
+    background: rgba(6, 27, 58, 0.55);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--glass-border);
+  }
+  .lang-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .lang-btn.active {
+    background: var(--accent-cyan);
+    color: #04152d;
+  }
+
+  .hero-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px 14px 16px;
+    margin-top: -28px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .bot-avatar {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 2px solid var(--accent-glow);
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.6);
+    flex-shrink: 0;
+  }
+
+  .hero-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 17px;
+    letter-spacing: 0.6px;
+    color: #ffffff;
+    text-shadow: 0 2px 10px rgba(56, 189, 248, 0.5);
+  }
+  .hero-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .section-heading {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 15px;
+    text-align: center;
+    letter-spacing: 1px;
+    margin: 6px 0 12px;
+    color: #e0f2fe;
+    text-transform: uppercase;
+  }
+
+  .search-box {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 18px;
+    color: #fff;
+    font-size: 14px;
+    outline: none;
+    margin-bottom: 16px;
+  }
+  .search-box::placeholder {
+    color: rgba(186, 230, 253, 0.7);
+  }
+
+  .pairs-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    justify-items: center;
+  }
+
+  .pair-circle {
+    width: 98px;
+    height: 98px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(125, 211, 252, 0.32), rgba(14, 116, 144, 0.18));
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1.5px solid rgba(186, 230, 253, 0.45);
+    box-shadow: 0 8px 20px rgba(2, 24, 54, 0.4), inset 0 2px 10px rgba(255, 255, 255, 0.25);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    text-align: center;
+    padding: 6px;
+  }
+
+  .pair-circle:active {
+    transform: scale(0.93);
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.75);
+  }
+
+  .pair-flags {
+    font-size: 18px;
+    margin-bottom: 4px;
+    letter-spacing: -2px;
+  }
+  .pair-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+  .pair-tag {
+    font-size: 9px;
+    color: var(--accent-glow);
+    margin-top: 2px;
+  }
+
+  .tf-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 18px;
+    justify-items: center;
+  }
+
+  .tf-circle {
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(56, 189, 248, 0.35), rgba(3, 105, 161, 0.22));
+    backdrop-filter: blur(14px);
+    border: 1.5px solid rgba(186, 230, 253, 0.5);
+    box-shadow: 0 8px 20px rgba(2, 24, 54, 0.4), inset 0 2px 8px rgba(255, 255, 255, 0.25);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    color: #fff;
+    transition: 0.2s;
+  }
+  .tf-circle span {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .tf-circle:active { transform: scale(0.93); }
+
+  .back-btn {
+    padding: 8px 14px;
+    border-radius: 14px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .chart-card {
+    border-radius: 22px;
+    padding: 12px;
+    margin-bottom: 14px;
+  }
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .chart-legend {
+    display: flex;
+    gap: 10px;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+  canvas#tvChart {
+    width: 100%;
+    height: 195px;
+    border-radius: 14px;
+    background: rgba(4, 19, 42, 0.72);
+    border: 1px solid rgba(125, 211, 252, 0.2);
+    display: block;
+  }
+
+  .signal-result-card {
+    border-radius: 22px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .direction-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px 24px;
+    border-radius: 20px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    margin: 8px 0;
+  }
+  .dir-up {
+    background: rgba(16, 185, 129, 0.25);
+    border: 1.5px solid #34d399;
+    color: #6ee7b7;
+    box-shadow: 0 0 24px rgba(16, 185, 129, 0.4);
+  }
+  .dir-down {
+    background: rgba(244, 63, 94, 0.25);
+    border: 1.5px solid #fb7185;
+    color: #fda4af;
+    box-shadow: 0 0 24px rgba(244, 63, 94, 0.4);
+  }
+  .dir-none {
+    background: rgba(148, 163, 184, 0.2);
+    border: 1.5px solid #94a3b8;
+    color: #e2e8f0;
+    font-size: 16px;
+  }
+
+  .accuracy-pill {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 12px;
+    background: rgba(56, 189, 248, 0.22);
+    border: 1px solid var(--glass-border);
+    font-size: 13px;
+    font-weight: 700;
+    color: #e0f2fe;
+    margin-bottom: 10px;
+  }
+
+  .reasons-list {
+    text-align: left;
+    font-size: 13px;
+    color: var(--text-muted);
+    background: rgba(4, 22, 48, 0.4);
+    padding: 10px 14px;
+    border-radius: 14px;
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+
+  .enter-trade-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 18px;
+    border: none;
+    background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+    color: #03152e;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.45);
+    transition: 0.2s;
+  }
+  .enter-trade-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .stats-table {
+    width: 100%;
+    border-collapse: collapse;
+    border-radius: 18px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .stats-table th, .stats-table td {
+    padding: 12px 8px;
+    border: 1px solid rgba(186, 230, 253, 0.25);
+  }
+  .stats-table th {
+    font-size: 12px;
+    color: var(--text-muted);
+    background: rgba(6, 27, 58, 0.45);
+  }
+  .stats-table td {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  .trade-history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 16px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .badge-win {
+    color: #34d399;
+    font-weight: 800;
+    background: rgba(16, 185, 129, 0.18);
+    padding: 4px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(52, 211, 153, 0.4);
+  }
+  .badge-loss {
+    color: #fb7185;
+    font-weight: 800;
+    background: rgba(244, 63, 94, 0.18);
+    padding: 4px 10px;
+    border-radius: 10px;
+border: 1px solid rgba(251, 113, 133, 0.4);
+}
+.badge-active {
+color: #38bdf8;
+font-weight: 700;
+background: rgba(56, 189, 248, 0.18);
+padding: 4px 10px;
+border-radius: 10px;
+}
+.info-card {
+border-radius: 20px;
+padding: 16px;
+margin-bottom: 12px;
+}
+.info-card h3 {
+font-size: 15px;
+color: #7dd3fc;
+margin-bottom: 6px;
+}
+.info-card p {
+font-size: 13px;
+line-height: 1.55;
+color: #e0f2fe;
+}
+.bottom-nav {
+position: fixed;
+bottom: 12px;
+left: 12px;
+right: 12px;
+max-width: 456px;
+margin: 0 auto;
+border-radius: 24px;
+display: flex;
+justify-content: space-around;
+padding: 8px 4px;
+z-index: 100;
+background: rgba(8, 38, 76, 0.78);
+backdrop-filter: blur(18px);
+border: 1px solid var(--glass-border);
+box-shadow: 0 10px 30px rgba(2, 12, 32, 0.65);
+}
+.nav-item {
+background: none;
+border: none;
+color: var(--text-muted);
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 3px;
+font-size: 11px;
+font-weight: 600;
+cursor: pointer;
+padding: 6px 10px;
+border-radius: 16px;
+transition: 0.2s;
+}
+.nav-item.active {
+background: rgba(56, 189, 248, 0.25);
+color: #ffffff;
+box-shadow: inset 0 0 10px rgba(125, 211, 252, 0.3);
+}
+.nav-icon { font-size: 18px; }
+.hidden { display: none !important; }
+.loader {
+text-align: center;
+padding: 40px 20px;
+font-size: 14px;
+color: var(--accent-glow);
+}
 
 
-    <div id="listBox" class="card">
-      <div class="title">Обери актив для аналізу</div>
-      <div id="stdG" class="grid" style="margin-bottom:12px;"></div>
-      <div class="title">OTC AI VISION (ПО ФОТО)</div>
-      <div id="otcG" class="grid"></div>
-    </div>
-
-    <div id="workBox" class="card" style="display:none;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <button onclick="goBack()" style="background:rgba(255,255,255,0.07);border:1px solid var(--border);color:#fff;border-radius:8px;padding:5px 10px;font-size:12px;">← Усі пари</button>
-        <div style="text-align:center;">
-          <div id="pTitle" class="mono" style="font-weight:800;font-size:15px;">EUR/USD</div>
-          <div id="sTag" style="font-size:10px;color:var(--cyan);">—</div>
-        </div>
-        <button onclick="getSig()" style="background:rgba(255,255,255,0.07);border:1px solid var(--border);color:#fff;border-radius:8px;padding:5px 9px;">🔄</button>
-      </div>
-
-      <div style="display:flex;justify-content:space-between;font-size:10px;color:#94A3B8;margin-bottom:3px;"><span>PRICE • BB • EMA50</span><span id="pVal" class="mono" style="color:#fff;">—</span></div>
-      <div class="c-box"><canvas id="cCan"></canvas></div>
-      <div style="display:flex;justify-content:space-between;font-size:10px;color:#94A3B8;margin-bottom:3px;"><span>RSI (7)</span><span id="rTop" class="mono" style="color:var(--cyan);">—</span></div>
-      <div class="r-box"><canvas id="rCan"></canvas></div>
-
-      <div style="font-size:10px;color:#94A3B8;font-weight:700;">ЧАС ЕКСПІРАЦІЇ:</div>
-      <div id="tfRow" class="tf-row"></div>
-
-      <div id="hCard" class="hero">
-        <div style="display:flex;align-items:center;gap:12px;">
-          <div id="arr" class="arrow wait">⏳</div>
-          <div>
-            <div id="vTxt" style="font-size:16px;font-weight:800;">АНАЛІЗ...</div>
-            <div id="vSub" style="font-size:11px;color:var(--cyan);margin-top:2px;">—</div>
-          </div>
-        </div>
-        <div style="margin-top:10px;">
-          <div style="display:flex;justify-content:space-between;font-size:11px;"><span>Точність сигналу</span><span id="cPct" class="mono" style="font-weight:800;">—%</span></div>
-          <div class="bar"><div id="cFill" class="fill" style="width:50%;"></div></div>
-        </div>
-        <div id="vReas" style="margin-top:8px;font-size:12px;color:#CBD5E1;background:rgba(0,0,0,0.3);padding:8px;border-radius:8px;">—</div>
-      </div>
-
-      <div class="m-grid">
-        <div class="m-item"><div style="font-size:9px;color:#94A3B8;">RSI (7)</div><div id="mRsi" class="mono" style="font-size:12px;font-weight:700;">—</div></div>
-        <div class="m-item"><div style="font-size:9px;color:#94A3B8;">ADX (14)</div><div id="mAdx" class="mono" style="font-size:12px;font-weight:700;">—</div></div>
-        <div class="m-item"><div style="font-size:9px;color:#94A3B8;">WINRATE</div><div id="mWr" class="mono" style="font-size:12px;font-weight:700;">—</div></div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-        <div><div style="font-size:10px;color:#94A3B8;margin-bottom:2px;">Сума ($)</div><input id="amt" type="number" class="inp mono" value="10" /></div>
-        <div><div style="font-size:10px;color:#94A3B8;margin-bottom:2px;">Виплата (%)</div><input id="pay" type="number" class="inp mono" value="88" /></div>
-      </div>
-      <button id="goBtn" class="btn-main" onclick="openTr()">🚀 Я ЗАЙШОВ В УГОДУ</button>
-      <div id="tmBox" style="display:none;margin-top:8px;padding:9px;border-radius:10px;background:rgba(6,182,212,0.15);border:1px solid var(--cyan);text-align:center;font-weight:700;color:#38BDF8;font-size:13px;">
-        ⏱ Угода в роботі: <span id="tmVal" class="mono">03:00</span>
-      </div>
-    </div>
-  </div>
-
-   <div id="t-st" style="display:none;max-width:520px;margin:0 auto;">
-    <div class="m-grid">
-      <div class="card" style="text-align:center;margin:0;"><div style="font-size:10px;color:#94A3B8;">WIN RATE</div><div id="sWr" class="mono" style="font-size:17px;font-weight:800;margin-top:3px;">0%</div></div>
-      <div class="card" style="text-align:center;margin:0;"><div style="font-size:10px;color:#94A3B8;">РАХУНОК</div><div id="sSc" class="mono" style="font-size:17px;font-weight:800;margin-top:3px;">0/0</div></div>
-      <div class="card" style="text-align:center;margin:0;"><div style="font-size:10px;color:#94A3B8;">ПРОФІТ</div><div id="sPr" class="mono" style="font-size:17px;font-weight:800;margin-top:3px;">$0.00</div></div>
-    </div>
-     
-    <div class="card" style="margin-top:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <div class="title" style="margin:0;">Історія угод</div>
-        <button onclick="clrTr()" style="background:rgba(239,68,68,0.2);border:1px solid #EF4444;color:#fff;border-radius:7px;padding:4px 8px;font-size:11px;">🗑 Очистити</button>
-      </div>
-      <table>
-        <thead><tr><th>Час</th><th>Пара</th><th>ТФ</th><th>Рез.</th><th>Профіт</th></tr></thead>
-        <tbody id="tb"></tbody>
-      </table>
-    </div>
-  </div>
-  <div id="t-vis" style="display:none;max-width:520px;margin:0 auto;">
-    <div id="vEmpty" class="card" style="text-align:center;padding:24px 14px;">
-      <div style="font-size:34px;margin-bottom:8px;">📸</div>
-      <div style="font-weight:800;font-size:15px;margin-bottom:4px;">OTC AI VISION PRO</div>
-      <div style="font-size:12px;color:#94A3B8;margin-bottom:14px;">Завантаж скріншот графіка з Pocket Option для миттєвого аналізу свічок і рівнів</div>
-      <button class="btn-main" onclick="document.getElementById('vInp').click()">📤 Завантажити скріншот</button>
-    </div>
-    <div id="vBox" class="card" style="display:none;border-color:#8B5CF6;"></div>
-  </div>
- <nav>
-  <button id="nb1" class="n-btn act" onclick="sw(1)"><span style="font-size:18px;">📊</span>Сигнали</button>
-  <button id="nb2" class="n-btn" onclick="sw(2)"><span style="font-size:18px;">📸</span>AI Фото</button>
-  <button id="nb3" class="n-btn" onclick="sw(3)"><span style="font-size:18px;">💰</span>Прибуток</button>
-</nav>
+UA
+RU
+EN
 
 
-  <script>
-    const tg = window.Telegram?.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
-    const UID = tg?.initDataUnsafe?.user?.id || 10001;
-    const PAIRS = ["EUR/USD","GBP/USD","USD/JPY","AUD/USD","USD/CAD","USD/CHF","NZD/USD","EUR/GBP","EUR/JPY","GBP/JPY","EUR/AUD","EUR/CAD","EUR/CHF","GBP/AUD","GBP/CAD","AUD/JPY","AUD/CAD","CAD/JPY","CHF/JPY","XAU/USD","BTC/USD"];
-    const OTCS = ["EUR/USD OTC","GBP/USD OTC","USD/JPY OTC","AUD/CAD OTC","CHF/JPY OTC"];
-    const TFS = ["1m","2m","3m","5m","10m","15m"];
-    let curP = "", curTf = "3m", curDir = "WAIT", tmr = null;
-      function sw(n) {
-      document.getElementById('t-sig').style.display = n === 1 ? 'block' : 'none';
-      document.getElementById('t-vis').style.display = n === 2 ? 'block' : 'none';
-      document.getElementById('t-st').style.display = n === 3 ? 'block' : 'none';
-      document.getElementById('nb1').className = 'n-btn' + (n === 1 ? ' act' : '');
-      document.getElementById('nb2').className = 'n-btn' + (n === 2 ? ' act' : '');
-      document.getElementById('nb3').className = 'n-btn' + (n === 3 ? ' act' : '');
-      if (n === 3) getTr();
-    }
 
-function drawPairs() {
-const q = document.getElementById('q').value.trim().toUpperCase();
-const s = document.getElementById('stdG'), o = document.getElementById('otcG');
-s.innerHTML = ""; o.innerHTML = "";
-PAIRS.filter(p => p.includes(q)).forEach(p => {
-const b = document.createElement('button');
-b.className = 'p-btn mono'; b.innerText = p;
-b.onclick = () => pickP(p, false); s.appendChild(b);
+⚡
+
+AETHER PRO AI
+Розумний аналіз Forex • Відбій та Пробій
+
+
+ПАРИ FOREX
+
+
+⬅ Назад до пар
+EUR/USD
+Оберіть час експірації (таймфрейм):
+1хв
+3хв
+5хв
+10хв
+15хв
+30хв
+
+⬅ Змінити час
+⏳ Скануємо свічки, ADX, EMA 50, Боллінджер та Дончіан...
+EUR/USD • 1m
+
+● EMA50
+● BB Канал
+
+
+
+Точність: 91%
+
+⬆ ВГОРУ (CALL)
+
+
+✅ Я ЗАЙШОВ В УГОДУ
+
+
+
+СТАТИСТИКА ТОРГІВЛІ
+
+ПЛЮСИ (+)	МІНУСИ (-)	ВІНРЕЙТ
+0
+	0	0%
+
+ІСТОРІЯ УГОД (POCKET OPTION)
+
+СТРАТЕГІЇ ДЛЯ POCKET OPTION
+
+ПРО СИСТЕМУ AETHER PRO
+
+
+📡
+Сигнали
+
+
+📈
+Прибуток
+
+
+🎓
+Уроки
+
+
+💎
+Про бота
+
+if (window.Telegram && window.Telegram.WebApp) {
+window.Telegram.WebApp.expand();
+}
+const FOREX_PAIRS = [
+{ pair: "EUR/USD", flags: "🇪🇺🇺🇸", tag: "TOP" },
+{ pair: "GBP/USD", flags: "🇬🇧🇺🇸", tag: "PRO" },
+{ pair: "USD/JPY", flags: "🇺🇸🇯🇵", tag: "TOP" },
+{ pair: "AUD/USD", flags: "🇦🇺🇺🇸", tag: "PRO" },
+{ pair: "USD/CHF", flags: "🇺🇸🇨🇭", tag: "SAFE" },
+{ pair: "EUR/JPY", flags: "🇪🇺🇯🇵", tag: "FAST" },
+{ pair: "GBP/JPY", flags: "🇬🇧🇯🇵", tag: "FAST" },
+{ pair: "USD/CAD", flags: "🇺🇸🇨🇦", tag: "PRO" },
+{ pair: "NZD/USD", flags: "🇳🇿🇺🇸", tag: "STD" },
+{ pair: "EUR/GBP", flags: "🇪🇺🇬🇧", tag: "SAFE" },
+{ pair: "EUR/AUD", flags: "🇪🇺🇦🇺", tag: "PRO" },
+{ pair: "EUR/CAD", flags: "🇪🇺🇨🇦", tag: "STD" },
+{ pair: "GBP/AUD", flags: "🇬🇧🇦🇺", tag: "FAST" },
+{ pair: "GBP/CAD", flags: "🇬🇧🇨🇦", tag: "PRO" },
+{ pair: "AUD/JPY", flags: "🇦🇺🇯🇵", tag: "PRO" },
+{ pair: "CAD/JPY", flags: "🇨🇦🇯🇵", tag: "STD" },
+{ pair: "CHF/JPY", flags: "🇨🇭🇯🇵", tag: "STD" },
+{ pair: "AUD/CAD", flags: "🇦🇺🇨🇦", tag: "SAFE" }
+];
+let currentLang = 'ua';
+let selectedPair = 'EUR/USD';
+let selectedTf = 1;
+let lastAnalysisData = null;
+const I18N = {
+ua: {
+subtitle: "Розумний аналіз Forex • Відбій та Пробій",
+forexTitle: "ПАРИ FOREX",
+searchPlaceholder: "🔍 Пошук валютної пари (напр. EUR/USD)...",
+backPairs: "⬅ Назад до пар",
+chooseTf: "Оберіть час експірації (таймфрейм):",
+tfUnit: "хв",
+backTf: "⬅ Змінити час",
+loading: "⏳ Скануємо свічки, ADX, EMA 50, Боллінджер та Дончіан...",
+prob: "Точність сигналу:",
+up: "⬆ ВГОРУ (CALL)",
+down: "⬇ ВНИЗ (PUT)",
+none: "⏸ НЕМАЄ ЧІТКОГО СИГНАЛУ",
+enterBtn: "✅ Я ЗАЙШОВ В УГОДУ",
+enteredBtn: "⏳ УГОДА В РОБОТІ...",
+profitTitle: "СТАТИСТИКА ТОРГІВЛІ",
+thWins: "ПЛЮСИ (+)",
+thLosses: "МІНУСИ (-)",
+thWr: "ВІНРЕЙТ",
+historyTitle: "ІСТОРІЯ УГОД (POCKET OPTION)",
+noTrades: "Угод поки немає. Натисніть «Я зайшов в угоду» під сигналом!",
+navSignals: "Сигнали",
+navProfit: "Прибуток",
+navLessons: "Уроки",
+navAbout: "Про бота",
+lessonsTitle: "СТРАТЕГІЇ ДЛЯ POCKET OPTION",
+aboutTitle: "ПРО СИСТЕМУ AETHER PRO",
+lessons: [
+{ title: "1. Стратегія ВІДБІЙ (Флет / ADX < 25)", text: "Коли ринок спокійний, ціна рухається від однієї межі Смуг Боллінджера до іншої. Якщо ціна торкається верхньої межі, а RSI вище 65 — входимо ВНИЗ на 3 хвилини." },
+{ title: "2. Стратегія ПРОБІЙ (Тренд / ADX > 25)", text: "Коли на ринку сильний імпульс і ціна впевнено пробиває максимум або мінімум Каналу Дончіана за напрямком лінії EMA 50 — входимо за трендом." },
+{ title: "3. Правило 3% депозиту", text: "Ніколи не ставте більше 2–5% від балансу на одну угоду. Навіть найкращий алгоритм потребує холодної голови та дотримання ризик-менеджменту." },
+{ title: "4. Час найкращої торгівлі", text: "Найчистіші сигнали на реальному ринку Forex формуються з 10:00 до 19:00 під час Європейської та Американської торгових сесій." }
+],
+about: [
+{ title: "Як працює алгоритм без суперечностей?", text: "Бот спочатку перевіряє індикатор ADX. Якщо тренду немає — вмикаються індикатори для відбою. Якщо тренд сильний — вмикаються індикатори пробою. Завдяки цьому сигнали не суперечать один одному." },
+{ title: "Автоматична фіксація результату", text: "Натисніть «Я зайшов в угоду», і система запам'ятає ціну входу. Коли час експірації завершиться, бот сам звірить нову ціну на біржі й запише ПЛЮС або МІНУС у вашу таблицю." }
+]
+},
+ru: {
+subtitle: "Умный анализ Forex • Отбой и Пробой",
+forexTitle: "ПАРЫ FOREX",
+searchPlaceholder: "🔍 Поиск валютной пары (напр. EUR/USD)...",
+backPairs: "⬅ Назад к парам",
+chooseTf: "Выберите время экспирации (таймфрейм):",
+tfUnit: "мин",
+backTf: "⬅ Изменить время",
+loading: "⏳ Сканируем свечи, ADX, EMA 50, Боллинджер и Дончиан...",
+prob: "Точность сигнала:",
+up: "⬆ ВВЕРХ (CALL)",
+down: "⬇ ВНИЗ (PUT)",
+none: "⏸ НЕТ ЧЕТКОГО СИГНАЛА",
+enterBtn: "✅ Я ЗАШЕЛ В СДЕЛКУ",
+enteredBtn: "⏳ СДЕЛКА В РАБОТЕ...",
+profitTitle: "СТАТИСТИКА ТОРГОВЛИ",
+thWins: "ПЛЮСЫ (+)",
+thLosses: "МИНУСЫ (-)",
+thWr: "ВИНРЕЙТ",
+historyTitle: "ИСТОРИЯ СДЕЛОК (POCKET OPTION)",
+noTrades: "Сделок пока нет. Нажмите «Я зашел в сделку» под сигналом!",
+navSignals: "Сигналы",
+navProfit: "Прибыль",
+navLessons: "Уроки",
+navAbout: "О боте",
+lessonsTitle: "СТРАТЕГИИ ДЛЯ POCKET OPTION",
+aboutTitle: "О СИСТЕМЕ AETHER PRO",
+lessons: [
+{ title: "1. Стратегия ОТБОЙ (Флэт / ADX < 25)", text: "Когда рынок спокойный, цена ходит от одной границы Полос Боллинджера к другой. Если цена касается верхней границы, а RSI выше 65 — входим ВНИЗ на 3 минуты." },
+{ title: "2. Стратегия ПРОБОЙ (Тренд / ADX > 25)", text: "Когда на рынке сильный импульс и цена уверенно пробивает границу Канала Дончиана по направлению линии EMA 50 — входим по тренду." },
+{ title: "3. Правило 3% депозита", text: "Никогда не ставьте более 2–5% от баланса на одну сделку. Соблюдение риск-менеджмента — основа стабильного роста." },
+{ title: "4. Лучшее время для торговли", text: "Самые чистые сигналы на рынке Forex формируются с 10:00 до 19:00 во время Европейской и Американской торговых сессий." }
+],
+about: [
+{ title: "Как работает алгоритм без противоречий?", text: "Бот сначала проверяет индикатор ADX. Если тренда нет — работают индикаторы отбоя. Если тренд сильный — работают индикаторы пробоя. Сигналы не противоречат друг другу." },
+{ title: "Автоматическая фиксация результата", text: "Нажмите «Я зашел в сделку», и система запомнит цену входа. По истечении таймфрейма бот сам сверит новую цену и запишет ПЛЮС или МИНУС в статистику." }
+]
+},
+en: {
+subtitle: "Smart Forex Analysis • Bounce & Breakout",
+forexTitle: "FOREX PAIRS",
+searchPlaceholder: "🔍 Search currency pair (e.g. EUR/USD)...",
+backPairs: "⬅ Back to pairs",
+chooseTf: "Select expiration time (timeframe):",
+tfUnit: "min",
+backTf: "⬅ Change time",
+loading: "⏳ Scanning candles, ADX, EMA 50, Bollinger & Donchian...",
+prob: "Signal accuracy:",
+up: "⬆ UP (CALL)",
+down: "⬇ DOWN (PUT)",
+none: "⏸ NO CLEAR SIGNAL",
+enterBtn: "✅ I ENTERED THE TRADE",
+enteredBtn: "⏳ TRADE IN PROGRESS...",
+profitTitle: "TRADING STATISTICS",
+thWins: "WINS (+)",
+thLosses: "LOSSES (-)",
+thWr: "WINRATE",
+historyTitle: "TRADE HISTORY (POCKET OPTION)",
+noTrades: "No trades yet. Tap 'I entered the trade' under a signal!",
+navSignals: "Signals",
+navProfit: "Profit",
+navLessons: "Lessons",
+navAbout: "About",
+lessonsTitle: "POCKET OPTION STRATEGIES",
+aboutTitle: "ABOUT AETHER PRO",
+lessons: [
+{ title: "1. BOUNCE Strategy (Range / ADX < 25)", text: "In a calm market, price bounces between Bollinger Bands. When price touches the upper band and RSI > 65, enter DOWN for 3 minutes." },
+{ title: "2. BREAKOUT Strategy (Trend / ADX > 25)", text: "When momentum is strong and price breaks the Donchian Channel in the direction of EMA 50, follow the trend." },
+{ title: "3. 3% Risk Management Rule", text: "Never risk more than 2–5% of your balance on a single option trade." }
+],
+about: [
+{ title: "Conflict-Free Indicator Engine", text: "ADX filters market regimes first: ranging markets trigger Bounce logic, while trending markets trigger Breakout logic." },
+{ title: "Automatic Win/Loss Tracking", text: "Tap 'I entered the trade' and the app automatically checks the closing market price after expiration to record WIN or LOSS." }
+]
+}
+};
+function setLang(lang) {
+currentLang = lang;
+document.querySelectorAll('.lang-btn').forEach(btn => {
+btn.classList.toggle('active', btn.textContent.toLowerCase() === lang);
 });
-OTCS.filter(p => p.includes(q)).forEach(p => {
-const b = document.createElement('button');
-b.className = 'p-btn mono';
-b.innerHTML = p.replace(' OTC','') + 'OTC';
-b.onclick = () => pickP(p, true); o.appendChild(b);
+const t = I18N[lang];
+document.getElementById('t-subtitle').textContent = t.subtitle;
+document.getElementById('t-forex-title').textContent = t.forexTitle;
+document.getElementById('pairSearch').placeholder = t.searchPlaceholder;
+document.getElementById('t-back-pairs').textContent = t.backPairs;
+document.getElementById('t-choose-tf').textContent = t.chooseTf;
+document.querySelectorAll('.tf-unit').forEach(el => el.textContent = t.tfUnit);
+document.getElementById('t-back-tf').textContent = t.backTf;
+document.getElementById('analysisLoader').textContent = t.loading;
+document.getElementById('t-profit-title').textContent = t.profitTitle;
+document.getElementById('t-th-wins').textContent = t.thWins;
+document.getElementById('t-th-losses').textContent = t.thLosses;
+document.getElementById('t-th-wr').textContent = t.thWr;
+document.getElementById('t-history-title').textContent = t.historyTitle;
+document.getElementById('nav-signals').textContent = t.navSignals;
+document.getElementById('nav-profit').textContent = t.navProfit;
+document.getElementById('nav-lessons').textContent = t.navLessons;
+document.getElementById('nav-about').textContent = t.navAbout;
+document.getElementById('t-lessons-title').textContent = t.lessonsTitle;
+document.getElementById('t-about-title').textContent = t.aboutTitle;
+renderLessonsAndAbout();
+renderTrades();
+}
+function renderPairs() {
+const query = document.getElementById('pairSearch').value.toUpperCase().trim();
+const grid = document.getElementById('pairsGrid');
+grid.innerHTML = '';
+FOREX_PAIRS.filter(item => item.pair.includes(query)).forEach(item => {
+const div = document.createElement('div');
+div.className = 'pair-circle';
+div.innerHTML = <div class="pair-flags">${item.flags}</div><div class="pair-name">${item.pair}</div><div class="pair-tag">${item.tag}</div>;
+div.onclick = () => {
+selectedPair = item.pair;
+document.getElementById('selectedPairTitle').textContent = ${item.flags} ${item.pair};
+showStep('step-tf');
+};
+grid.appendChild(div);
 });
 }
-function pickP(p, isOtc) {
-curP = p;
-if (isOtc) { document.getElementById('vInp').click(); return; }
-document.getElementById('pTitle').innerText = p;
-document.getElementById('listBox').style.display = 'none';
-document.getElementById('workBox').style.display = 'block';
-getSig();
-}
-function goBack() {
-curP = "";
-document.getElementById('workBox').style.display = 'none';
-document.getElementById('listBox').style.display = 'block';
-}
-function drawTfs() {
-const r = document.getElementById('tfRow'); r.innerHTML = "";
-TFS.forEach(t => {
-const b = document.createElement('button');
-b.className = 'tf-b mono' + (t === curTf ? ' act' : ''); b.innerText = t;
-b.onclick = () => { curTf = t; drawTfs(); getSig(); }; r.appendChild(b);
+function showStep(stepId) {
+['step-pairs', 'step-tf', 'step-result'].forEach(id => {
+document.getElementById(id).classList.toggle('hidden', id !== stepId);
 });
 }
-async function getSig() {
-if (!curP) return;
-document.getElementById('vTxt').innerText = "АНАЛІЗ...";
-document.getElementById('arr').className = "arrow wait";
-document.getElementById('arr').innerText = "⏳";
+function switchTab(tabName, btnEl) {
+['tab-signals', 'tab-profit', 'tab-lessons', 'tab-about'].forEach(id => {
+document.getElementById(id).classList.toggle('hidden', id !== 'tab-' + tabName);
+});
+document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+btnEl.classList.add('active');
+if (tabName === 'profit') renderTrades();
+}
+async function selectTimeframe(tf) {
+selectedTf = tf;
+showStep('step-result');
+document.getElementById('analysisLoader').classList.remove('hidden');
+document.getElementById('analysisContent').classList.add('hidden');
+const t = I18N[currentLang];
+const btn = document.getElementById('enterTradeBtn');
+btn.disabled = false;
+btn.textContent = t.enterBtn;
 try {
-const res = await fetch('/api/signal?pair=' + encodeURIComponent(curP) + '&tf=' + encodeURIComponent(curTf));
-const d = await res.json();
-if (d.error) { document.getElementById('vTxt').innerText = "ПОМИЛКА"; document.getElementById('vReas').innerText = d.error; return; }
-curDir = d.signal;
-const cf = d.confidence || (d.signal === 'WAIT' ? 48 : 84);
-const hc = document.getElementById('hCard'), ar = document.getElementById('arr'), fl = document.getElementById('cFill');
-hc.className = 'hero'; ar.className = 'arrow'; fl.className = 'fill';
-if (d.signal === 'CALL') {
-hc.classList.add('call'); ar.classList.add('call'); ar.innerText = '▲';
-document.getElementById('vTxt').innerText = 'ВХІД ВГОРУ (CALL)'; document.getElementById('vTxt').style.color = '#34D399';
-} else if (d.signal === 'PUT') {
-hc.classList.add('put'); ar.classList.add('put'); ar.innerText = '▼'; fl.classList.add('put');
-document.getElementById('vTxt').innerText = 'ВХІД ВНИЗ (PUT)'; document.getElementById('vTxt').style.color = '#F87171';
+const res = await fetch(/api/signal?symbol=${encodeURIComponent(selectedPair)}&tf=${tf});
+const data = await res.json();
+lastAnalysisData = data;
+document.getElementById('analysisLoader').classList.add('hidden');
+document.getElementById('analysisContent').classList.remove('hidden');
+document.getElementById('chartPairLabel').textContent = ${selectedPair} • ${tf} ${t.tfUnit};
+if (data.status === 'ok') {
+drawTradingViewChart(data.candles, data.direction);
+const dirEl = document.getElementById('signalDirection');
+const accEl = document.getElementById('signalAccuracy');
+if (data.direction === 'UP') {
+dirEl.className = 'direction-badge dir-up';
+dirEl.textContent = t.up;
+accEl.textContent = ${t.prob} ${data.accuracy}% (${data.strategy});
+btn.classList.remove('hidden');
+} else if (data.direction === 'DOWN') {
+dirEl.className = 'direction-badge dir-down';
+dirEl.textContent = t.down;
+accEl.textContent = ${t.prob} ${data.accuracy}% (${data.strategy});
+btn.classList.remove('hidden');
 } else {
-ar.classList.add('wait'); ar.innerText = '⏸';
-document.getElementById('vTxt').innerText = 'ОЧІКУВАННЯ'; document.getElementById('vTxt').style.color = '#FBBF24';
+dirEl.className = 'direction-badge dir-none';
+dirEl.textContent = t.none;
+accEl.textContent = ADX: ${data.adx} • RSI: ${data.rsi};
+btn.classList.add('hidden');
 }
-document.getElementById('vSub').innerText = 'Час: ' + curTf + ' • ' + d.strategy;
-document.getElementById('cPct').innerText = cf + '%'; fl.style.width = cf + '%';
-document.getElementById('vReas').innerText = d.reason;
-document.getElementById('pVal').innerText = d.price;
-document.getElementById('mRsi').innerText = d.rsi; document.getElementById('rTop').innerText = d.rsi;
-document.getElementById('mAdx').innerText = d.adx; document.getElementById('mWr').innerText = d.winrate50 + '%';
-document.getElementById('sTag').innerText = d.strategy;
-paintC(d.candles, d.signal, d.price); paintR(d.candles);
-} catch (e) { document.getElementById('vTxt').innerText = "OFFLINE"; }
+const reasons = data.reasons[currentLang] || data.reasons.ua;
+document.getElementById('signalReasons').innerHTML = reasons.map(r => • ${r}).join('
+');
+} else {
+document.getElementById('signalDirection').className = 'direction-badge dir-none';
+document.getElementById('signalDirection').textContent = '⚠️ API LIMIT';
+document.getElementById('signalReasons').textContent = data.message;
+btn.classList.add('hidden');
 }
-function paintC(cs, sig, ep) {
-const c = document.getElementById('cCan'), ctx = c.getContext('2d'), dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
-c.width = r.width * dpr; c.height = r.height * dpr; ctx.scale(dpr, dpr);
-const w = r.width, h = r.height; ctx.clearRect(0, 0, w, h);
-if (!cs || !cs.length) return;
-let mn = Infinity, mx = -Infinity;
-cs.forEach(x => { mn = Math.min(mn, x.l, x.bl || x.l); mx = Math.max(mx, x.h, x.bu || x.h); });
-const pd = (mx - mn) * 0.14 || 0.0001; mn -= pd; mx += pd;
-const Y = p => h - ((p - mn) / (mx - mn)) * (h - 20) - 10, sx = (w - 20) / cs.length;
-ctx.strokeStyle = "rgba(6,182,212,0.45)"; ctx.lineWidth = 1.2;
-['bu','bl'].forEach(k => {
+} catch (e) {
+document.getElementById('analysisLoader').textContent = '❌ Помилка зʼєднання із сервером';
+}
+}
+function drawTradingViewChart(candles, direction) {
+const canvas = document.getElementById('tvChart');
+const ctx = canvas.getContext('2d');
+const W = canvas.width;
+const H = canvas.height;
+ctx.clearRect(0, 0, W, H);
+if (!candles || candles.length === 0) return;
+const allHighs = candles.map(c => Math.max(c.h, c.bbu));
+const allLows = candles.map(c => Math.min(c.l, c.bbl));
+const maxP = Math.max(...allHighs);
+const minP = Math.min(...allLows);
+const range = (maxP - minP) || 0.0001;
+const padX = 14;
+const padY = 18;
+const plotW = W - padX * 2;
+const plotH = H - padY * 2;
+const getY = (price) => padY + plotH - ((price - minP) / range) * plotH;
+const stepX = plotW / candles.length;
+ctx.strokeStyle = 'rgba(186, 230, 253, 0.08)';
+ctx.lineWidth = 1;
+for (let i = 1; i <= 4; i++) {
+const y = (H / 5) * i;
 ctx.beginPath();
-cs.forEach((x, i) => { if (!x[k]) return; const px = 10 + i * sx + sx / 2; i === 0 ? ctx.moveTo(px, Y(x[k])) : ctx.lineTo(px, Y(x[k])); });
-ctx.stroke();
-});
-ctx.strokeStyle = "#F59E0B"; ctx.beginPath();
-cs.forEach((x, i) => { if (!x.ema) return; const px = 10 + i * sx + sx / 2; i === 0 ? ctx.moveTo(px, Y(x.ema)) : ctx.lineTo(px, Y(x.ema)); });
-ctx.stroke();
-cs.forEach((x, i) => {
-const px = 10 + i * sx + sx / 2, up = x.c >= x.o;
-ctx.strokeStyle = ctx.fillStyle = up ? "#10B981" : "#EF4444";
-ctx.beginPath(); ctx.moveTo(px, Y(x.h)); ctx.lineTo(px, Y(x.l)); ctx.stroke();
-const t = Y(Math.max(x.o, x.c)), b = Y(Math.min(x.o, x.c));
-ctx.fillRect(px - sx * 0.28, t, Math.max(3, sx * 0.56), Math.max(2, b - t));
-});
-const ey = Y(ep); ctx.setLineDash([4,4]); ctx.strokeStyle = sig === "CALL" ? "#10B981" : sig === "PUT" ? "#EF4444" : "#F59E0B";
-ctx.beginPath(); ctx.moveTo(8, ey); ctx.lineTo(w - 8, ey); ctx.stroke(); ctx.setLineDash([]);
-}
-function paintR(cs) {
-const c = document.getElementById('rCan'), ctx = c.getContext('2d'), dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
-c.width = r.width * dpr; c.height = r.height * dpr; ctx.scale(dpr, dpr);
-const w = r.width, h = r.height; ctx.clearRect(0, 0, w, h);
-if (!cs || !cs.length) return;
-const Y = v => h - (v / 100) * (h - 8) - 4, sx = (w - 20) / cs.length;
-ctx.strokeStyle = "rgba(239,68,68,0.4)"; ctx.beginPath(); ctx.moveTo(0, Y(70)); ctx.lineTo(w, Y(70)); ctx.stroke();
-ctx.strokeStyle = "rgba(16,185,129,0.4)"; ctx.beginPath(); ctx.moveTo(0, Y(30)); ctx.lineTo(w, Y(30)); ctx.stroke();
-ctx.strokeStyle = "#A78BFA"; ctx.lineWidth = 1.6; ctx.beginPath();
-cs.forEach((x, i) => { const px = 10 + i * sx + sx / 2; i === 0 ? ctx.moveTo(px, Y(x.rsi || 50)) : ctx.lineTo(px, Y(x.rsi || 50)); });
+ctx.moveTo(0, y);
+ctx.lineTo(W, y);
 ctx.stroke();
 }
-      async function upVis(e) {
-      const f = e.target.files.item(0);
-      if (!f) return;
-      sw(2);
-      document.getElementById('vEmpty').style.display = 'none';
-      const vb = document.getElementById('vBox');
-      vb.style.display = 'block';
-      vb.innerHTML = '<div style="text-align:center;padding:24px;"><div style="font-size:30px;margin-bottom:8px;">🔍</div><div style="font-weight:700;">AI Vision сканує графік...</div><div style="font-size:11px;color:#94A3B8;margin-top:4px;">Визначаю свічки, рівні та імпульс</div></div>';
+ctx.strokeStyle = 'rgba(167, 139, 250, 0.65)';
+ctx.lineWidth = 1.3;
+['bbu', 'bbl'].forEach(key => {
+ctx.beginPath();
+candles.forEach((c, idx) => {
+const x = padX + idx * stepX + stepX / 2;
+const y = getY(c[key]);
+if (idx === 0) ctx.moveTo(x, y);
+else ctx.lineTo(x, y);
+});
+ctx.stroke();
+});
+ctx.strokeStyle = '#38bdf8';
+ctx.lineWidth = 2;
+ctx.beginPath();
+candles.forEach((c, idx) => {
+const x = padX + idx * stepX + stepX / 2;
+const y = getY(c.ema);
+if (idx === 0) ctx.moveTo(x, y);
+else ctx.lineTo(x, y);
+});
+ctx.stroke();
+const lastCandle = candles[candles.length - 1];
+const levelY = getY(lastCandle.c);
+ctx.setLineDash([5, 5]);
+ctx.strokeStyle = direction === 'UP' ? '#34d399' : (direction === 'DOWN' ? '#fb7185' : '#94a3b8');
+ctx.beginPath();
+ctx.moveTo(padX, levelY);
+ctx.lineTo(W - padX, levelY);
+ctx.stroke();
+ctx.setLineDash([]);
+const candleW = Math.max(stepX * 0.58, 3);
+candles.forEach((c, idx) => {
+const x = padX + idx * stepX + stepX / 2;
+const isGreen = c.c >= c.o;
+ctx.strokeStyle = isGreen ? '#10b981' : '#f43f5e';
+ctx.fillStyle = isGreen ? '#10b981' : '#f43f5e';
+ctx.beginPath();
+ctx.moveTo(x, getY(c.h));
+ctx.lineTo(x, getY(c.l));
+ctx.stroke();
+const topY = getY(Math.max(c.o, c.c));
+const botY = getY(Math.min(c.o, c.c));
+const bodyH = Math.max(botY - topY, 2);
+ctx.fillRect(x - candleW / 2, topY, candleW, bodyH);
+});
+}
+function getTrades() {
+return JSON.parse(localStorage.getItem('aether_trades') || '[]');
+}
+function saveTrades(list) {
+localStorage.setItem('aether_trades', JSON.stringify(list));
+}
+function enterTrade() {
+if (!lastAnalysisData || lastAnalysisData.direction === 'NONE') return;
+const t = I18N[currentLang];
+const btn = document.getElementById('enterTradeBtn');
+btn.disabled = true;
+btn.textContent = t.enteredBtn;
+const now = new Date();
+const timeStr = now.toTimeString().slice(0, 5);
+const expireMs = selectedTf * 60 * 1000;
+const trade = {
+id: Date.now(),
+pair: lastAnalysisData.symbol,
+direction: lastAnalysisData.direction,
+tf: selectedTf,
+entryPrice: lastAnalysisData.price,
+time: timeStr,
+expireAt: Date.now() + expireMs,
+status: 'ACTIVE'
+};
+const trades = getTrades();
+trades.unshift(trade);
+saveTrades(trades);
+renderTrades();
+}
+async function checkPendingTrades() {
+const trades = getTrades();
+let updated = false;
+const now = Date.now();
+for (let tr of trades) {
+if (tr.status === 'ACTIVE' && now >= tr.expireAt) {
+try {
+const res = await fetch(/api/signal?symbol=${encodeURIComponent(tr.pair)}&tf=1);
+const data = await res.json();
+if (data.status === 'ok') {
+const closePrice = data.price;
+if (tr.direction === 'UP') {
+tr.status = closePrice > tr.entryPrice ? 'WIN' : 'LOSS';
+} else {
+tr.status = closePrice < tr.entryPrice ? 'WIN' : 'LOSS';
+}
+updated = true;
+}
+} catch (e) {}
+}
+}
+if (updated) {
+saveTrades(trades);
+renderTrades();
+}
+}
+setInterval(checkPendingTrades, 15000);
+function renderTrades() {
+const trades = getTrades();
+const t = I18N[currentLang];
+let wins = 0;
+let losses = 0;
+const listEl = document.getElementById('tradesHistoryList');
+listEl.innerHTML = '';
+if (trades.length === 0) {
+listEl.innerHTML = <div class="info-card glass" style="text-align:center;"><p>${t.noTrades}</p></div>;
+} else {
+trades.forEach(tr => {
+if (tr.status === 'WIN') wins++;
+if (tr.status === 'LOSS') losses++;
+let badgeHtml = <span class="badge-active">⏳ ${tr.tf}m</span>;
+if (tr.status === 'WIN') badgeHtml = <span class="badge-win">ПЛЮС (+)</span>;
+if (tr.status === 'LOSS') badgeHtml = <span class="badge-loss">МІНУС (-)</span>;
+const arrow = tr.direction === 'UP' ? '🟢 ⬆' : '🔴 ⬇';
+const div = document.createElement('div');
+div.className = 'trade-history-item glass';
+div.innerHTML = <div><strong>${tr.pair}</strong> ${arrow}<br><span style="font-size:11px; color:var(--text-muted);">🕒 ${tr.time} • ${tr.tf} ${t.tfUnit}</span></div><div>${badgeHtml}</div>;
+listEl.appendChild(div);
+});
+}
+const total = wins + losses;
+const wr = total > 0 ? Math.round((wins / total) * 100) : 0;
+document.getElementById('statWins').textContent = wins;
+document.getElementById('statLosses').textContent = losses;
+document.getElementById('statWinrate').textContent = ${wr}%;
+}
+function renderLessonsAndAbout() {
+const t = I18N[currentLang];
+document.getElementById('lessonsContainer').innerHTML = t.lessons.map(item => `
 
-      const rd = new FileReader();
-      rd.onload = async () => {
-        try {
-          const r = await fetch('/api/vision', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ image: rd.result })
-          });
-          const d = await r.json();
-          const isCall = d.direction === 'CALL';
-          const isPut = d.direction === 'PUT';
-          const cls = isCall ? 'call' : isPut ? 'put' : 'wait';
-          const sym = isCall ? '▲' : isPut ? '▼' : '⏸';
-          const title = isCall ? 'ВХІД ВГОРУ (CALL)' : isPut ? 'ВХІД ВНИЗ (PUT)' : 'ОЧІКУВАННЯ';
-          const col = isCall ? '#34D399' : isPut ? '#F87171' : '#FBBF24';
-          const conf = d.confidence || (d.direction === 'WAIT' ? 50 : 85);
+${item.title}
+${item.text}
+`).join('');
+document.getElementById('aboutContainer').innerHTML = t.about.map(item => `
 
-          vb.innerHTML =
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
-              '<button onclick="closeVis()" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);color:#fff;border-radius:8px;padding:5px 10px;font-size:12px;">← Усі пари</button>' +
-              '<span style="font-size:11px;font-weight:800;color:#A78BFA;">📸 AI VISION PRO</span>' +
-              '<button onclick="document.getElementById(\'vInp\').click()" style="background:rgba(139,92,246,0.25);border:1px solid #8B5CF6;color:#fff;border-radius:8px;padding:5px 9px;font-size:11px;">Нове фото</button>' +
-            '</div>' +
-            '<img src="' + rd.result + '" style="width:100%;max-height:150px;object-fit:cover;border-radius:11px;border:1px solid rgba(255,255,255,0.1);margin-bottom:10px;" />' +
-            '<div class="hero ' + cls + '" style="margin-bottom:0;">' +
-              '<div style="display:flex;align-items:center;gap:12px;">' +
-                '<div class="arrow ' + cls + '">' + sym + '</div>' +
-                '<div>' +
-                  '<div style="font-size:16px;font-weight:800;color:' + col + ';">' + title + '</div>' +
-                  '<div style="font-size:11px;color:#06B6D4;margin-top:2px;">Експірація: ' + (d.expiration || '3м') + '</div>' +
-                '</div>' +
-              '</div>' +
-              '<div style="margin-top:10px;">' +
-                '<div style="display:flex;justify-content:space-between;font-size:11px;"><span>Точність AI-аналізу</span><span class="mono" style="font-weight:800;">' + conf + '%</span></div>' +
-                '<div class="bar"><div class="fill ' + (isPut ? 'put' : '') + '" style="width:' + conf + '%;"></div></div>' +
-              '</div>' +
-              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;">' +
-                '<div class="m-item" style="text-align:left;"><div style="font-size:9px;color:#94A3B8;">ТРЕНД</div><div style="font-size:11px;font-weight:700;margin-top:2px;">' + (d.trend || 'Визначено за свічками') + '</div></div>' +
-                '<div class="m-item" style="text-align:left;"><div style="font-size:9px;color:#94A3B8;">РІВНІ / ПАТЕРН</div><div style="font-size:11px;font-weight:700;margin-top:2px;">' + (d.levels || 'Аналіз цінової дії') + '</div></div>' +
-              '</div>' +
-              '<div style="margin-top:8px;font-size:12px;color:#E2E8F0;background:rgba(0,0,0,0.32);padding:8px 10px;border-radius:8px;line-height:1.4;">' + d.reason + '</div>' +
-            '</div>';
-        } catch (err) {
-          vb.innerHTML = '<div style="padding:10px;">⚠️ Помилка AI Vision. <button onclick="closeVis()" style="margin-left:8px;padding:4px 8px;border-radius:6px;">Назад</button></div>';
-        }
-      };
-      rd.readAsDataURL(f);
-      e.target.value = '';
-    }
-
-    function closeVis() {
-      sw(1);
-    }
-
-    async function openTr() {
-      if (!curP || curDir === 'WAIT') { alert('Дочекайся сигналу CALL або PUT!'); return; }
-      const ep = parseFloat(document.getElementById('pVal').innerText);
-      const amt = parseFloat(document.getElementById('amt').value) || 10;
-      const pay = parseFloat(document.getElementById('pay').value) || 88;
-      if (!ep) return;
-      const btn = document.getElementById('goBtn'), tb = document.getElementById('tmBox'), tv = document.getElementById('tmVal');
-      btn.disabled = true; btn.style.opacity = '0.5'; tb.style.display = 'block';
-      const r = await fetch('/api/trades/open', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: UID, pair: curP, tf: curTf, direction: curDir, entry_price: ep, amount: amt, payout: pay })
-      });
-      const d = await r.json();
-      let left = d.seconds || 180;
-      if (tmr) clearInterval(tmr);
-      tmr = setInterval(() => {
-        left--;
-        tv.innerText = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
-        if (left <= 0) {
-          clearInterval(tmr);
-          tb.style.display = 'none';
-          btn.disabled = false;
-          btn.style.opacity = '1';
-          setTimeout(getTr, 1500);
-        }
-      }, 1000);
-    }
-
-    async function getTr() {
-      const r = await fetch('/api/trades?user_id=' + UID);
-      const d = await r.json();
-      const list = d.trades || new Array();
-      const w = list.filter(x => x.result === 'WIN').length, l = list.length - w;
-      const pr = list.reduce((a, x) => a + (parseFloat(x.profit) || 0), 0);
-      document.getElementById('sWr').innerText = (list.length ? Math.round((w / list.length) * 100) : 0) + '%';
-      document.getElementById('sSc').innerText = w + '/' + l;
-      const pe = document.getElementById('sPr');
-      pe.innerText = (pr >= 0 ? '+$' : '-$') + Math.abs(pr).toFixed(2);
-      pe.style.color = pr >= 0 ? '#10B981' : '#EF4444';
-      document.getElementById('tb').innerHTML = list.map(x => {
-        const p = parseFloat(x.profit) || 0;
-        const c = x.result === 'WIN' ? '#10B981' : '#EF4444';
-        return '<tr><td class="mono">' + x.time + '</td><td class="mono">' + x.pair + '</td><td>' + x.tf + '</td><td style="color:' + c + ';font-weight:700;">' + x.result + '</td><td class="mono" style="color:' + c + ';">' + (p >= 0 ? '+$' : '-$') + Math.abs(p).toFixed(2) + '</td></tr>';
-      }).join('');
-    }
-
-    async function clrTr() {
-      await fetch('/api/trades/clear', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: UID })
-      });
-      getTr();
-    }
-
-    drawPairs();
-    drawTfs();
-    getTr();
-  </script>
+${item.title}
+${item.text}
+`).join('');
+}
+renderPairs();
+renderLessonsAndAbout();
+renderTrades();
+</script>
 </body>
 </html>
