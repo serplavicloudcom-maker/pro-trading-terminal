@@ -205,4 +205,73 @@ def analyze_market(symbol, timeframe):
                 "bbu": float(row["bb_upper"]) if not np.isnan(row["bb_upper"]) else float(row["high"]),
                 "bbl": float(row["bb_lower"]) if not np.isnan(row["bb_lower"]) else float(row["low"])
             })
+                "bbl": float(row["bb_lower"]) if not np.isnan(row["bb_lower"]) else float(row["low"])
+            })
+
+        return {
+            "status": "ok",
+            "symbol": formatted_symbol,
+            "timeframe": timeframe,
+            "direction": direction,
+            "strategy": strategy_type,
+            "accuracy": accuracy,
+            "price": close_p,
+            "adx": adx_val,
+            "rsi": rsi_val,
+            "reasons": {"ua": reasons_ua, "ru": reasons_ru, "en": reasons_en},
+            "candles": candles
+        }
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+# --- TELEGRAM КОМАНДИ ---
+@bot.message_handler(commands=['start'])
+def send_welcome(message):
+    markup = InlineKeyboardMarkup()
+    web_app = WebAppInfo(url=WEBAPP_URL)
+    markup.add(InlineKeyboardButton(text="🚀 ВІДКРИТИ ТЕРМІНАЛ СИГНАЛІВ", web_app=web_app))
+    markup.add(InlineKeyboardButton(text="📊 Платформа Pocket Option", url="https://pocketoption.com"))
+
+    caption_text = (
+        "💎 <b>AETHER PRO — Інтелектуальний термінал аналізу Forex</b>\n\n"
+        "Ви знаходитесь у головному меню аналітичної системи. Бот сканує ринок за алгоритмом професійних трейдерів:\n"
+        "🔹 <b>Сценарій ВІДБІЙ:</b> Bollinger Bands + RSI + свічкові патерни у флеті.\n"
+        "🔹 <b>Сценарій ПРОБІЙ:</b> Канал Дончіана + EMA 50 + фільтр сили тренду ADX.\n\n"
+        "👇 <i>Натисніть кнопку нижче, щоб відкрити скляний термінал із живими графіками, уроками та статистикою прибутку:</i>"
+    )
+    try:
+        bot.send_photo(message.chat.id, START_IMAGE_URL, caption=caption_text, parse_mode="HTML", reply_markup=markup)
+    except Exception:
+        bot.send_message(message.chat.id, caption_text, parse_mode="HTML", reply_markup=markup)
+
+# --- ВЕБ-МАРШРУТИ FLASK ---
+@app.route('/')
+def serve_index():
+    return send_from_directory('.', 'index.html')
+
+@app.route('/ping')
+def ping():
+    return "Aether Bot is alive!", 200
+
+@app.route('/api/signal')
+def get_signal():
+    symbol = request.args.get('symbol', 'EUR/USD')
+    tf = request.args.get('tf', '1')
+    data = analyze_market(symbol, tf)
+    return jsonify(data)
+
+@app.route(f'/{BOT_TOKEN}', methods=['POST'])
+def webhook():
+    json_str = request.get_data().decode('UTF-8')
+    update = telebot.types.Update.de_json(json_str)
+    bot.process_new_updates([update])
+    return "!", 200
+
+if __name__ == "__main__":
+    if WEBAPP_URL.startswith("https://"):
+        bot.remove_webhook()
+        time.sleep(1)
+        bot.set_webhook(url=f"{WEBAPP_URL}/{BOT_TOKEN}")
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
 
