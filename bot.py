@@ -214,15 +214,8 @@ def send_welcome(message):
     markup.add(InlineKeyboardButton(text="🚀 ВІДКРИТИ ТЕРМІНАЛ СИГНАЛІВ", web_app=web_app))
     markup.add(InlineKeyboardButton(text="📊 Платформа Pocket Option", url="https://pocketoption.com"))
 
-    caption_text = (
-        "💎 <b>AETHER PRO — Інтелектуальний термінал аналізу Forex</b>\n\n"
-    caption_text = (
-        "💎 <b>AETHER PRO — Інтелектуальний термінал аналізу Forex</b>\n\n"
-        "Ви знаходитесь у головному меню аналітичної системи. Бот сканує ринок за алгоритмом професійних трейдерів:\n"
-        "🔹 <b>Сценарій ВІДБІЙ:</b> Bollinger Bands + RSI + свічкові патерни у флеті.\n"
-        "🔹 <b>Сценарій ПРОБІЙ:</b> Канал Дончіана + EMA 50 + фільтр сили тренду ADX.\n\n"
-        "👇 <i>Натисніть кнопку нижче, щоб відкрити скляний термінал із живими графіками, уроками та статистикою прибутку:</i>"
-    )
+    caption_text = "💎 <b>AETHER PRO — Інтелектуальний термінал аналізу Forex</b>\n\nВи знаходитесь у головному меню аналітичної системи. Бот сканує ринок за алгоритмом професійних трейдерів:\n🔹 <b>Сценарій ВІДБІЙ:</b> Bollinger Bands + RSI + свічкові патерни у флеті.\n🔹 <b>Сценарій ПРОБІЙ:</b> Канал Дончіана + EMA 50 + фільтр сили тренду ADX.\n\n👇 <i>Натисніть кнопку нижче, щоб відкрити скляний термінал із живими графіками, уроками та статистикою прибутку:</i>"
+
     try:
         bot.send_photo(message.chat.id, START_IMAGE_URL, caption=caption_text, parse_mode="HTML", reply_markup=markup)
     except Exception:
