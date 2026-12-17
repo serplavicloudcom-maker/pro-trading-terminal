@@ -88,7 +88,7 @@ def get_signal():
     base_url = "https://twelvedata.com" + "/time_series"
     url = f"{base_url}?symbol={pair}&interval={td_interval}&outputsize=60&apikey={TWELVEDATA_KEY}"
 
-    )
+    
     try:
         resp = requests.get(url, timeout=8).json()
     except Exception:
