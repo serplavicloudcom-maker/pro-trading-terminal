@@ -168,7 +168,7 @@ def check_trade():
     open_price = float(data.get("open_price", 0))
     direction = data.get("direction", "UP")
 
-        sub = "api"
+    sub = "api"
     api_host = f"https://{sub}.twelvedata.com"
     url = f"{api_host}/price?symbol={pair}&apikey={TWELVEDATA_KEY}"
 
