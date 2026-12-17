@@ -1,5 +1,6 @@
-pyTelegramBotAPI
 Flask
+pyTelegramBotAPI
 requests
 google-genai
 gunicorn
+yfinance
