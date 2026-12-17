@@ -9,7 +9,7 @@ from google import genai
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "YOUR_BOT_TOKEN")
 TWELVEDATA_KEY = os.environ.get("TWELVEDATA_KEY", "YOUR_TWELVEDATA_KEY")
 GEMINI_KEY = os.environ.get("GEMINI_KEY", "YOUR_GEMINI_KEY")
-WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://onrender.com")
+WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://pro-trading-terminal-syla.onrender.com")
 
 bot = telebot.TeleBot(BOT_TOKEN)
 app = Flask(__name__, static_folder=".")
@@ -85,8 +85,9 @@ def get_signal():
     }
     td_interval = interval_map.get(tf, "1min")
 
-    url = (
-        f"https://twelvedata.com"
+        base_url = "https://twelvedata.com" + "time_series"
+    url = f"{base_url}?symbol={pair}&interval={td_interval}&outputsize=60&apikey={TWELVEDATA_KEY}"
+
         f"?symbol={pair}&interval={td_interval}&outputsize=60&apikey={TWELVEDATA_KEY}"
     )
     try:
@@ -168,7 +169,10 @@ def check_trade():
     open_price = float(data.get("open_price", 0))
     direction = data.get("direction", "UP")
 
-    url = f"https://twelvedata.com{pair}&apikey={TWELVEDATA_KEY}"
+            base_url = "https://twelvedata.com" + "price"
+    url = f"{base_url}?symbol={pair}&apikey={TWELVEDATA_KEY}"
+
+
     try:
         resp = requests.get(url, timeout=6).json()
         close_price = float(resp.get("price", open_price))
