@@ -272,7 +272,8 @@
 
       lastSignal = res;
       if (res.status === "none") {
-        area.innerHTML = `<div class="card" style="text-align:center;border-color:var(--orange);"><div style="font-size:32px;">🎯</div><div style="font-weight:800;margin:6px 0;">НЕТ ЧЕТКОГО СИГНАЛА</div><div style="font-size:13px;color:var(--muted);">Рынок во флэте. Пропустите вход!</div></div>`;
+        area.innerHTML = `<div class="card" style="text-align:center;border-color:var(--orange);"><div style="font-size:32px;">🎯</div><div style="font-weight:800;margin:6px 0;">НЕТ ЧЕТКОГО СИГНАЛА</div><div style="font-size:13px;color:var(--muted);">${res.reason || 'Рынок во флэте. Пропустите вход!'}</div></div>`;
+
         return;
       }
 
