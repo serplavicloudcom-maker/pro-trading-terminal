@@ -85,9 +85,10 @@ def get_signal():
         "15m": "15min",
     }
     td_interval = interval_map.get(tf, "1min")
+    sub = "api"
+    api_host = f"https://{sub}.twelvedata.com"
+    url = f"{api_host}/price?symbol={pair}&apikey={TWELVEDATA_KEY}"
 
-    api_host = "https://" + "https://api.twelvedata.com"
-    url = f"{api_host}/time_series?symbol={pair}&interval={td_interval}&outputsize=60&apikey={TWELVEDATA_KEY}"
     try:
         resp = requests.get(url, timeout=8).json()
     except Exception:
@@ -167,8 +168,10 @@ def check_trade():
     open_price = float(data.get("open_price", 0))
     direction = data.get("direction", "UP")
 
-    api_host = "https://" + "https://api.twelvedata.com"
+        sub = "api"
+    api_host = f"https://{sub}.twelvedata.com"
     url = f"{api_host}/price?symbol={pair}&apikey={TWELVEDATA_KEY}"
+
     try:
         resp = requests.get(url, timeout=6).json()
         close_price = float(resp.get("price", open_price))
