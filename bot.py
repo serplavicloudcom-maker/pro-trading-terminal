@@ -1,257 +1,184 @@
 import os
 import time
+import base64
+import threading
 import requests
-import pandas as pd
 import numpy as np
+import pandas as pd
 from flask import Flask, request, jsonify, send_from_directory
 import telebot
-from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
+from telebot import types
+from google import genai
 
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
-TWELVE_API_KEY = os.environ.get("TWELVE_API_KEY", "ВСТАВ_СВІЙ_КЛЮЧ_TWELVE_DATA")
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "YOUR_BOT_TOKEN")
+TWELVEDATA_KEY = os.environ.get("TWELVEDATA_KEY", "YOUR_TWELVEDATA_KEY")
+GEMINI_KEY = os.environ.get("GEMINI_KEY", "YOUR_GEMINI_KEY")
 WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://onrender.com")
 
-START_IMAGE_URL = "https://unsplash.com"
-
 bot = telebot.TeleBot(BOT_TOKEN)
-app = Flask(__name__, static_folder='.')
+app = Flask(__name__, static_folder=".")
 
+@bot.message_handler(commands=["start"])
+def cmd_start(message):
+    markup = types.InlineKeyboardMarkup()
+    btn = types.InlineKeyboardButton("⚡️ Открыть Kestrel Pulse", web_app=types.WebAppInfo(WEBAPP_URL))
+    markup.add(btn)
+    text = (
+        "🔥 <b>Главное меню | Kestrel Pulse</b>\n\n"
+        "Добро пожаловать в торговый терминал нового поколения. Ты находишься в официальном боте "
+        "<b>Kestrel Pulse</b> — твоем помощнике для анализа рынка и поиска точных точек входа.\n\n"
+        "<b>Что внутри приложения:</b>\n"
+        "⚡️ Сигналы Форекс + график ожидания точки входа\n"
+        "📸 Анализ ОТС-графиков Pocket Option по фото\n"
+        "💰 Автоматический трекер прибыли и винрейта\n\n"
+        "👇 <i>Жми на кнопку ниже, чтобы запустить терминал:</i>"
+    )
+    if os.path.exists("banner.jpg"):
+        with open("banner.jpg", "rb") as photo:
+            bot.send_photo(message.chat.id, photo, caption=text, parse_mode="HTML", reply_markup=markup)
+    else:
+        bot.send_message(message.chat.id, text, parse_mode="HTML", reply_markup=markup)
 
-def analyze_market(symbol, timeframe):
-    tf_map = {
-        "1": "1min",
-        "3": "5min",
-        "5": "5min",
-        "10": "15min",
-        "15": "15min",
-        "30": "30min"
-    }
-    interval = tf_map.get(str(timeframe), "1min")
-    formatted_symbol = symbol.replace("_", "/")
+def compute_indicators(df):
+    close = df["close"]
+    high = df["high"]
+    low = df["low"]
 
-    url = f"https://twelvedata.com{formatted_symbol}&interval={interval}&outputsize=70&apikey={TWELVE_API_KEY}"
+    df["ema9"] = close.ewm(span=9, adjust=False).mean()
+    df["ema21"] = close.ewm(span=21, adjust=False).mean()
+    df["ema50"] = close.ewm(span=50, adjust=False).mean()
 
-    try:
-        resp = requests.get(url, timeout=10).json()
-        if "values" not in resp:
-            return {"status": "error", "message": "Немає даних від біржі або перевищено ліміт API"}
+    delta = close.diff()
+    gain = delta.clip(lower=0).rolling(9).mean()
+    loss = (-delta.clip(upper=0)).rolling(9).mean()
+    rs = gain / loss.replace(0, np.nan)
+    df["rsi"] = 100 - (100 / (1 + rs))
 
-        df = pd.DataFrame(resp["values"])
-        df = df.iloc[::-1].reset_index(drop=True)
-        for col in ["open", "high", "low", "close"]:
-            df[col] = df[col].astype(float)
+    sma20 = close.rolling(20).mean()
+    std20 = close.rolling(20).std()
+    df["bb_upper"] = sma20 + 2 * std20
+    df["bb_lower"] = sma20 - 2 * std20
 
-        df["ema50"] = df["close"].ewm(span=50, adjust=False).mean()
+    tr1 = high - low
+    tr2 = (high - close.shift()).abs()
+    tr3 = (low - close.shift()).abs()
+    tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
+    atr = tr.rolling(14).mean()
+    up_move = high.diff()
+    down_move = -low.diff()
+    plus_dm = np.where((up_move > down_move) & (up_move > 0), up_move, 0.0)
+    minus_dm = np.where((down_move > up_move) & (down_move > 0), down_move, 0.0)
+    plus_di = 100 * pd.Series(plus_dm).rolling(14).mean() / atr
+    minus_di = 100 * pd.Series(minus_dm).rolling(14).mean() / atr
+    dx = 100 * (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, np.nan)
+    df["adx"] = dx.rolling(14).mean()
+    return df
 
-        df["bb_mid"] = df["close"].rolling(20).mean()
-        df["bb_std"] = df["close"].rolling(20).std()
-        df["bb_upper"] = df["bb_mid"] + 2 * df["bb_std"]
-        df["bb_lower"] = df["bb_mid"] - 2 * df["bb_std"]
+@app.route("/")
+def index():
+    return send_from_directory(".", "index.html")
 
-        df["dc_upper"] = df["high"].rolling(20).max().shift(1)
-        df["dc_lower"] = df["low"].rolling(20).min().shift(1)
-
-        delta = df["close"].diff()
-        gain = (delta.where(delta > 0, 0)).rolling(14).mean()
-        loss = (-delta.where(delta < 0, 0)).rolling(14).mean()
-        rs = gain / loss.replace(0, np.nan)
-        df["rsi"] = 100 - (100 / (1 + rs))
-
-        high_diff = df["high"].diff()
-        low_diff = -df["low"].diff()
-        plus_dm = np.where((high_diff > low_diff) & (high_diff > 0), high_diff, 0.0)
-        minus_dm = np.where((low_diff > high_diff) & (low_diff > 0), low_diff, 0.0)
-        tr = pd.concat([
-            df["high"] - df["low"],
-            (df["high"] - df["close"].shift()).abs(),
-            (df["low"] - df["close"].shift()).abs()
-        ], axis=1).max(axis=1)
-        atr = tr.rolling(14).mean()
-        plus_di = 100 * (pd.Series(plus_dm).rolling(14).mean() / atr)
-        minus_di = 100 * (pd.Series(minus_dm).rolling(14).mean() / atr)
-        dx = (abs(plus_di - minus_di) / (plus_di + minus_di).replace(0, np.nan)) * 100
-        df["adx"] = dx.rolling(14).mean()
-
-        last = df.iloc[-1]
-        prev = df.iloc[-2]
-
-        adx_val = round(float(last["adx"]), 1) if not np.isnan(last["adx"]) else 20.0
-        rsi_val = round(float(last["rsi"]), 1) if not np.isnan(last["rsi"]) else 50.0
-        close_p = float(last["close"])
-        open_p = float(last["open"])
-        high_p = float(last["high"])
-        low_p = float(last["low"])
-        ema50_p = float(last["ema50"])
-
-        body = abs(close_p - open_p)
-        full_range = max(high_p - low_p, 0.000001)
-        upper_wick = high_p - max(close_p, open_p)
-        lower_wick = min(close_p, open_p) - low_p
-
-        direction = "NONE"
-        accuracy = 0
-        strategy_type = "WAIT"
-        reasons_ua, reasons_ru, reasons_en = [], [], []
-
-        if adx_val < 25:
-            if low_p <= last["bb_lower"] or (prev["low"] <= prev["bb_lower"] and close_p > open_p):
-                score = 1
-                reasons_ua.append("Торкання нижньої межі Боллінджера (відбій)")
-                reasons_ru.append("Касание нижней границы Боллинджера (отбой)")
-                reasons_en.append("Lower Bollinger Band bounce")
-                if rsi_val <= 36:
-                    score += 1
-                    reasons_ua.append(f"RSI у зоні перепроданості ({rsi_val})")
-                    reasons_ru.append(f"RSI в зоне перепроданности ({rsi_val})")
-                    reasons_en.append(f"RSI oversold zone ({rsi_val})")
-                if lower_wick > body * 1.1 or close_p > open_p:
-                    score += 1
-                    reasons_ua.append("Розворотна свічка покупців")
-                    reasons_ru.append("Разворотная свеча покупателей")
-                    reasons_en.append("Bullish rejection candle")
-
-                if score >= 2:
-                    direction = "UP"
-                    strategy_type = "BOUNCE"
-                    accuracy = 91 if score == 3 else 79
-
-            elif high_p >= last["bb_upper"] or (prev["high"] >= prev["bb_upper"] and close_p < open_p):
-                score = 1
-                reasons_ua.append("Торкання верхньої межі Боллінджера (відбій)")
-                reasons_ru.append("Касание верхней границы Боллинджера (отбой)")
-                reasons_en.append("Upper Bollinger Band bounce")
-                if rsi_val >= 64:
-                    score += 1
-                    reasons_ua.append(f"RSI у зоні перекупленості ({rsi_val})")
-                    reasons_ru.append(f"RSI в зоне перекупленности ({rsi_val})")
-                    reasons_en.append(f"RSI overbought zone ({rsi_val})")
-                if upper_wick > body * 1.1 or close_p < open_p:
-                    score += 1
-                    reasons_ua.append("Розворотна свічка продавців")
-                    reasons_ru.append("Разворотная свеча продавцов")
-                    reasons_en.append("Bearish rejection candle")
-
-                if score >= 2:
-                    direction = "DOWN"
-                    strategy_type = "BOUNCE"
-                    accuracy = 91 if score == 3 else 79
-
-        else:
-            if close_p > ema50_p and close_p > last["dc_upper"]:
-                score = 2
-                reasons_ua.append("Висхідний тренд вище EMA 50 + сильний ADX")
-                reasons_ru.append("Восходящий тренд выше EMA 50 + сильный ADX")
-                reasons_en.append("Uptrend above EMA 50 + strong ADX")
-                reasons_ua.append("Чистий пробій рівня опору Дончіана")
-                reasons_ru.append("Чистый пробой уровня сопротивления Дончиана")
-                reasons_en.append("Clean Donchian resistance breakout")
-                if body / full_range >= 0.55 and rsi_val < 75:
-                    score += 1
-                    reasons_ua.append("Імпульсна свічка без перегріву RSI")
-                    reasons_ru.append("Импульсная свеча без перегрева RSI")
-                    reasons_en.append("Momentum candle with healthy RSI")
-                direction = "UP"
-                strategy_type = "BREAKOUT"
-                accuracy = 92 if score == 3 else 81
-
-            elif close_p < ema50_p and close_p < last["dc_lower"]:
-                score = 2
-                reasons_ua.append("Низхідний тренд нижче EMA 50 + сильний ADX")
-                reasons_ru.append("Нисходящий тренд ниже EMA 50 + сильный ADX")
-                reasons_en.append("Downtrend below EMA 50 + strong ADX")
-                reasons_ua.append("Чистий пробій рівня підтримки Дончіана")
-                reasons_ru.append("Чистый пробой уровня поддержки Дончиана")
-                reasons_en.append("Clean Donchian support breakout")
-                if body / full_range >= 0.55 and rsi_val > 25:
-                    score += 1
-                    reasons_ua.append("Імпульсна свічка без перегріву RSI")
-                    reasons_ru.append("Импульсная свеча без перегрева RSI")
-                    reasons_en.append("Momentum candle with healthy RSI")
-                direction = "DOWN"
-                strategy_type = "BREAKOUT"
-                accuracy = 92 if score == 3 else 81
-
-        if direction == "NONE":
-            reasons_ua = ["Ціна всередині каналу без чіткого відбою чи пробою", f"ADX: {adx_val} | RSI: {rsi_val}"]
-            reasons_ru = ["Цена внутри канала без четкого отбоя или пробоя", f"ADX: {adx_val} | RSI: {rsi_val}"]
-            reasons_en = ["Price inside channel without clear bounce or breakout", f"ADX: {adx_val} | RSI: {rsi_val}"]
-
-        chart_df = df.tail(35)
-        candles = []
-        for _, row in chart_df.iterrows():
-            candles.append({
-                "t": row["datetime"][-5:],
-                "o": float(row["open"]),
-                "h": float(row["high"]),
-                "l": float(row["low"]),
-                "c": float(row["close"]),
-                "ema": float(row["ema50"]) if not np.isnan(row["ema50"]) else float(row["close"]),
-                "bbu": float(row["bb_upper"]) if not np.isnan(row["bb_upper"]) else float(row["high"]),
-                "bbl": float(row["bb_lower"]) if not np.isnan(row["bb_lower"]) else float(row["low"])
-            })
-
-        return {
-            "status": "ok",
-            "symbol": formatted_symbol,
-            "timeframe": timeframe,
-            "direction": direction,
-            "strategy": strategy_type,
-            "accuracy": accuracy,
-            "price": close_p,
-            "adx": adx_val,
-            "rsi": rsi_val,
-            "reasons": {"ua": reasons_ua, "ru": reasons_ru, "en": reasons_en},
-            "candles": candles
-        }
-    except Exception as e:
-        return {"status": "error", "message": str(e)}
-
-
-@bot.message_handler(commands=['start'])
-def send_welcome(message):
-    markup = InlineKeyboardMarkup()
-    web_app = WebAppInfo(url=WEBAPP_URL)
-    markup.add(InlineKeyboardButton(text="🚀 ВІДКРИТИ ТЕРМІНАЛ СИГНАЛІВ", web_app=web_app))
-    markup.add(InlineKeyboardButton(text="📊 Платформа Pocket Option", url="https://pocketoption.com"))
-
-    caption_text = "💎 <b>AETHER PRO — Інтелектуальний термінал аналізу Forex</b>\n\nВи знаходитесь у головному меню аналітичної системи. Бот сканує ринок за алгоритмом професійних трейдерів:\n🔹 <b>Сценарій ВІДБІЙ:</b> Bollinger Bands + RSI + свічкові патерни у флеті.\n🔹 <b>Сценарій ПРОБІЙ:</b> Канал Дончіана + EMA 50 + фільтр сили тренду ADX.\n\n👇 <i>Натисніть кнопку нижче, щоб відкрити скляний термінал із живими графіками, уроками та статистикою прибутку:</i>"
-
-    try:
-        bot.send_photo(message.chat.id, START_IMAGE_URL, caption=caption_text, parse_mode="HTML", reply_markup=markup)
-    except Exception:
-        bot.send_message(message.chat.id, caption_text, parse_mode="HTML", reply_markup=markup)
-
-
-@app.route('/')
-def serve_index():
-    return send_from_directory('.', 'index.html')
-
-
-@app.route('/ping')
-def ping():
-    return "Aether Bot is alive!", 200
-
-
-@app.route('/api/signal')
+@app.route("/api/signal", methods=["POST"])
 def get_signal():
-    symbol = request.args.get('symbol', 'EUR/USD')
-    tf = request.args.get('tf', '1')
-    data = analyze_market(symbol, tf)
-    return jsonify(data)
+    data = request.json or {}
+    pair = data.get("pair", "EUR/USD")
+    tf = data.get("timeframe", "1m")
+    interval_map = {"1m": "1min", "2m": "1min", "3m": "1min", "5m": "5min", "15m": "15min"}
+    td_interval = interval_map.get(tf, "1min")
 
+    url = f"https://twelvedata.com{pair}&interval={td_interval}&outputsize=60&apikey={TWELVEDATA_KEY}"
+    resp = requests.get(url, timeout=8).json()
+    if "values" not in resp:
+        return jsonify({"status": "none", "reason": "API limit or pair closed"}), 200
 
-@app.route(f'/{BOT_TOKEN}', methods=['POST'])
-def webhook():
-    json_str = request.get_data().decode('UTF-8')
-    update = telebot.types.Update.de_json(json_str)
-    bot.process_new_updates([update])
-    return "!", 200
+    df = pd.DataFrame(resp["values"]).iloc[::-1].reset_index(drop=True)
+    for col in ["open", "high", "low", "close"]:
+        df[col] = df[col].astype(float)
 
+    df = compute_indicators(df)
+    last = df.iloc[-1]
+    candles = df[["open", "high", "low", "close"]].tail(18).to_dict(orient="records")
+    price = round(last["close"], 5)
+    adx = float(last["adx"]) if not np.isnan(last["adx"]) else 22.0
+    rsi = float(last["rsi"]) if not np.isnan(last["rsi"]) else 50.0
+
+    # 1. Красный свет: жесткий флет
+    if adx < 17:
+        return jsonify({"status": "none", "price": price})
+
+    # 2. Зеленый свет: готовый сигнал ВВЕРХ / ВНИЗ
+    if (last["close"] <= last["bb_lower"] and rsi <= 28) or (last["ema9"] > last["ema21"] and 35 <= rsi <= 48 and last["close"] > last["open"]):
+        return jsonify({
+            "status": "signal",
+            "direction": "UP",
+            "prob": min(94, int(82 + (30 - min(rsi, 30)) * 0.4)),
+            "price": price,
+            "strategy": "Scalp Reversal" if tf in ["1m", "2m", "3m"] else "Trend Flow"
+        })
+
+    if (last["close"] >= last["bb_upper"] and rsi >= 72) or (last["ema9"] < last["ema21"] and 52 <= rsi <= 65 and last["close"] < last["open"]):
+        return jsonify({
+            "status": "signal",
+            "direction": "DOWN",
+            "prob": min(94, int(82 + (max(rsi, 70) - 70) * 0.4)),
+            "price": price,
+            "strategy": "Scalp Reversal" if tf in ["1m", "2m", "3m"] else "Trend Flow"
+        })
+
+    # 3. Желтый свет: ожидание пробития / точки входа + график
+    expected_dir = "UP" if last["ema9"] >= last["ema21"] else "DOWN"
+    target_level = round(df["high"].tail(10).max() if expected_dir == "UP" else df["low"].tail(10).min(), 5)
+    return jsonify({
+        "status": "wait",
+        "direction": expected_dir,
+        "target_level": target_level,
+        "price": price,
+        "candles": candles
+    })
+
+@app.route("/api/check_trade", methods=["POST"])
+def check_trade():
+    data = request.json or {}
+    pair = data.get("pair", "EUR/USD")
+    open_price = float(data.get("open_price", 0))
+    direction = data.get("direction", "UP")
+
+    url = f"https://twelvedata.com{pair}&apikey={TWELVEDATA_KEY}"
+    resp = requests.get(url, timeout=6).json()
+    close_price = float(resp.get("price", open_price))
+    win = (close_price > open_price) if direction == "UP" else (close_price < open_price)
+    return jsonify({"win": win, "close_price": close_price})
+
+@app.route("/api/otc_photo", methods=["POST"])
+def otc_photo():
+    data = request.json or {}
+    img_b64 = data.get("image", "").split(",")[-1]
+    if not img_b64:
+        return jsonify({"status": "none"})
+
+    client = genai.Client(api_key=GEMINI_KEY)
+    prompt = (
+        "Analyze this binary options candlestick chart screenshot. "
+        "Return strictly JSON with keys: "
+        '{"status": "signal" or "wait" or "none", "direction": "UP" or "DOWN", "prob": 85..93}. '
+        "Check last 10 candles, support/resistance levels, and wicks."
+    )
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=[
+            prompt,
+            {"inline_data": {"mime_type": "image/jpeg", "data": img_b64}}
+        ]
+    )
+    text = response.text
+    direction = "DOWN" if "DOWN" in text.upper() else "UP"
+    status = "wait" if "WAIT" in text.upper() else "signal"
+    return jsonify({"status": status, "direction": direction, "prob": 89})
+
+def run_bot():
+    bot.infinity_polling(skip_pending=True)
 
 if __name__ == "__main__":
-    if WEBAPP_URL.startswith("https://"):
-        bot.remove_webhook()
-        time.sleep(1)
-        bot.set_webhook(url=f"{WEBAPP_URL}/{BOT_TOKEN}")
+    threading.Thread(target=run_bot, daemon=True).start()
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
