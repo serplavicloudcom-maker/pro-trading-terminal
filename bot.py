@@ -85,10 +85,9 @@ def get_signal():
     }
     td_interval = interval_map.get(tf, "1min")
 
-    base_url = "https://twelvedata.com" + "time_series"
+    base_url = "https://twelvedata.com" + "/time_series"
     url = f"{base_url}?symbol={pair}&interval={td_interval}&outputsize=60&apikey={TWELVEDATA_KEY}"
 
-        f"?symbol={pair}&interval={td_interval}&outputsize=60&apikey={TWELVEDATA_KEY}"
     )
     try:
         resp = requests.get(url, timeout=8).json()
@@ -169,9 +168,8 @@ def check_trade():
     open_price = float(data.get("open_price", 0))
     direction = data.get("direction", "UP")
 
-    base_url = "https://twelvedata.com" + "price"
+    base_url = "https://twelvedata.com" + "/price"
     url = f"{base_url}?symbol={pair}&apikey={TWELVEDATA_KEY}"
-
 
     try:
         resp = requests.get(url, timeout=6).json()
