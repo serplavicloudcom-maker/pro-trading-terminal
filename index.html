@@ -277,56 +277,82 @@
         return;
       }
 
-      if (res.status === "wait") {
+          if (res.status === "wait") {
         const isUp = res.direction === "UP";
-        area.innerHTML = `<div class="card" style="border-color:var(--yellow);"><div style="text-align:center;"><span class="wait-badge">⏳ ОЖИДАНИЕ ПРОБИТИЯ УРОВНЯ</span></div><div style="text-align:center;margin-top:8px;font-weight:700;">Ожидается: <span class="${isUp ? 'up' : 'down'}">${isUp ? '↗️ ВВЕРХ' : '↘️ ВНИЗ'}</span></div><canvas id="wait-canvas" width="320" height="140"></canvas><div style="font-size:12px;color:var(--yellow);text-align:center;">⚠️ Вход после пробития <b>${res.target_level || ''}</b>. Если не пробьёт — не заходить!</div></div>`;
-        drawChart(res.candles || [], isUp);
+        area.innerHTML = `<div class="card" style="border-color:var(--yellow);"><div style="text-align:center;"><span class="wait-badge">⏳ ОЖИДАНИЕ ПРОБИТИЯ УРОВНЯ</span></div><div style="text-align:center;margin-top:8px;font-weight:700;">Ожидается: <span class="${isUp ? 'up' : 'down'}">${isUp ? '↗️ ВВЕРХ' : '↘️ ВНИЗ'}</span></div><canvas id="signal-canvas" width="320" height="160"></canvas><div style="font-size:12px;color:var(--yellow);margin-bottom:6px;">⚠️ Вход только после пробития <b>${res.target_level || ''}</b>. Если не пробьёт — не заходить!</div><div style="font-size:12px;color:var(--muted);line-height:1.4;border-top:1px solid var(--border);padding-top:6px;">📊 <b>Анализ:</b> ${res.reason || ''}</div></div>`;
+        drawChart(res, isUp, "#ffd600");
         return;
       }
 
       const isUp = res.direction === "UP";
       const amt = parseFloat(document.getElementById("trade-amt").value) || 10;
-      area.innerHTML = `<div class="card" style="border-color:${isUp ? 'var(--green)' : 'var(--red)'};"><div style="text-align:center;font-size:12px;color:var(--muted);">⚡️ СИГНАЛ СФОРМИРОВАН</div><div class="signal-dir ${isUp ? 'up' : 'down'}">${isUp ? '↗️ ВВЕРХ (BUY)' : '↘️ ВНИЗ (SELL)'}</div><div style="display:flex;justify-content:space-between;font-size:13px;margin-top:8px;"><span>Вероятность: <b style="color:var(--green);">${res.prob}%</b></span><span>Время: <b>${selectedTf}</b></span></div><button class="btn-enter ${isUp ? '' : 'red'}" id="btn-enter-trade" onclick="enterTrade()">👈 ВОЙТИ В СДЕЛКУ ($${amt})</button><div id="trade-timer" style="text-align:center;font-size:12px;color:var(--muted);margin-top:8px;"></div></div>`;
+      area.innerHTML = `<div class="card" style="border-color:${isUp ? 'var(--green)' : 'var(--red)'};"><div style="text-align:center;font-size:12px;color:var(--muted);">⚡️ СИГНАЛ СФОРМИРОВАН</div><div class="signal-dir ${isUp ? 'up' : 'down'}">${isUp ? '↗️ ВВЕРХ (BUY)' : '↘️ ВНИЗ (SELL)'}</div><canvas id="signal-canvas" width="320" height="160"></canvas><div style="display:flex;justify-content:space-between;font-size:13px;margin:8px 0;"><span>Вероятность: <b style="color:var(--green);">${res.prob}%</b></span><span>Время: <b>${selectedTf}</b></span></div><div style="font-size:12px;color:var(--muted);line-height:1.4;background:rgba(255,255,255,0.04);padding:8px 10px;border-radius:10px;margin-bottom:8px;">📊 <b>Почему этот вход:</b> ${res.reason || 'Подтверждено индикаторами EMA и RSI.'}</div><button class="btn-enter ${isUp ? '' : 'red'}" id="btn-enter-trade" onclick="enterTrade()">👈 ВОЙТИ В СДЕЛКУ ($${amt})</button><div id="trade-timer" style="text-align:center;font-size:12px;color:var(--muted);margin-top:8px;"></div></div>`;
+      drawChart(res, isUp, isUp ? "#00e676" : "#ff3d57");
     }
 
-    function drawChart(candles, isUp) {
-      const c = document.getElementById("wait-canvas");
+    function drawChart(res, isUp, vectorColor) {
+      const c = document.getElementById("signal-canvas");
+      const candles = res.candles || [];
       if (!c || !candles.length) return;
       const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
+
       const prices = candles.flatMap(x => [x.high, x.low]);
+      if (res.target_level) prices.push(res.target_level);
       const min = Math.min(...prices);
       const max = Math.max(...prices);
-      const scaleY = p => 120 - ((p - min) / (max - min || 1)) * 95;
-      const stepX = 240 / candles.length;
+      const scaleY = p => 140 - ((p - min) / (max - min || 1)) * 115;
+      const stepX = 250 / candles.length;
 
+      // Линии уровней поддержки и сопротивления
+      if (res.res_level) {
+        const yRes = scaleY(res.res_level);
+        ctx.strokeStyle = "rgba(255, 61, 87, 0.55)";
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(8, yRes); ctx.lineTo(312, yRes); ctx.stroke();
+        ctx.fillStyle = "#ff3d57"; ctx.font = "10px sans-serif";
+        ctx.fillText("R: " + res.res_level, 10, Math.max(12, yRes - 3));
+      }
+      if (res.sup_level) {
+        const ySup = scaleY(res.sup_level);
+        ctx.strokeStyle = "rgba(0, 230, 118, 0.55)";
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(8, ySup); ctx.lineTo(312, ySup); ctx.stroke();
+        ctx.fillStyle = "#00e676"; ctx.font = "10px sans-serif";
+        ctx.fillText("S: " + res.sup_level, 10, Math.min(155, ySup + 11));
+      }
+      ctx.setLineDash([]);
+
+      // 40 свечей
+      const candleW = Math.max(2.5, stepX - 2);
       candles.forEach((item, i) => {
-        const x = 14 + i * stepX;
+        const x = 10 + i * stepX;
         const bull = item.close >= item.open;
         ctx.strokeStyle = bull ? "#00e676" : "#ff3d57";
         ctx.fillStyle = ctx.strokeStyle;
         ctx.beginPath();
-        ctx.moveTo(x + 3, scaleY(item.high));
-        ctx.lineTo(x + 3, scaleY(item.low));
+        ctx.moveTo(x + candleW / 2, scaleY(item.high));
+        ctx.lineTo(x + candleW / 2, scaleY(item.low));
         ctx.stroke();
-        ctx.fillRect(x, scaleY(Math.max(item.open, item.close)), 6, Math.max(3, Math.abs(scaleY(item.open) - scaleY(item.close))));
+        const top = scaleY(Math.max(item.open, item.close));
+        const h = Math.max(2, Math.abs(scaleY(item.open) - scaleY(item.close)));
+        ctx.fillRect(x, top, candleW, h);
       });
 
-      const lastX = 14 + (candles.length - 1) * stepX + 10;
+      // Прогнозный вектор и точка цели
+      const lastX = 10 + (candles.length - 1) * stepX + candleW;
       const lastY = scaleY(candles[candles.length - 1].close);
-      const targetX = 285;
-      const targetY = isUp ? Math.max(20, lastY - 30) : Math.min(120, lastY + 30);
+      const targetX = 300;
+      const targetY = isUp ? Math.max(18, lastY - 28) : Math.min(142, lastY + 28);
 
-      ctx.strokeStyle = "#ffd600";
+      ctx.strokeStyle = vectorColor;
       ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(lastX, lastY);
-      ctx.lineTo(targetX, targetY);
-      ctx.stroke();
-      ctx.fillStyle = "#ffd600";
-      ctx.beginPath();
-      ctx.arc(targetX, targetY, 6, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.moveTo(lastX, lastY); ctx.lineTo(targetX, targetY); ctx.stroke();
+
+      ctx.fillStyle = vectorColor;
+      ctx.beginPath(); ctx.arc(targetX, targetY, 5, 0, Math.PI * 2); ctx.fill();
     }
+
 
     function enterTrade() {
       const btn = document.getElementById("btn-enter-trade");
