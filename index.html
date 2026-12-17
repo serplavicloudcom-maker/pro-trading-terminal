@@ -127,6 +127,10 @@
       display: block; width: 100%; text-align: center; text-decoration: none; padding: 14px; border-radius: 14px;
       background: rgba(0,230,118,0.15); border: 1px solid var(--green); color: var(--green); font-weight: 700; font-size: 15px;
     }
+    .top-row {
+      display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); cursor: pointer;
+    }
+    .top-row:last-child { border-bottom: none; padding-bottom: 0; }
   </style>
 </head>
 <body>
@@ -165,10 +169,8 @@
         </div>
       </div>
       <div class="card">
-        <div style="font-weight:700;margin-bottom:10px;" data-i18n="top">🔥 Топ активов сейчас</div>
-        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span>EUR/USD</span><span style="color:var(--green);font-weight:700;">92%</span></div>
-        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span>EUR/JPY</span><span style="color:var(--green);font-weight:700;">91%</span></div>
-        <div style="display:flex;justify-content:space-between;padding-top:6px;"><span>GBP/USD</span><span style="color:var(--green);font-weight:700;">90%</span></div>
+        <div style="font-weight:700;margin-bottom:6px;" data-i18n="top">🔥 Топ активов (нажми для входа)</div>
+        <div id="top-assets-list"></div>
       </div>
       <button class="btn-primary" onclick="goSignals()" data-i18n="go_sig">⚡️ Перейти к сигналам</button>
     </div>
@@ -186,7 +188,8 @@
       </div>
 
       <div id="otc-controls" class="card" style="display:none;text-align:center;border-style:dashed;">
-📷 Загрузить скрин графика (OTC)
+        <input type="file" id="otc-file" accept="image/*" style="display:none;" onchange="handlePhoto(event)" />
+        <button class="mode-btn active" style="width:100%;" onclick="document.getElementById('otc-file').click()" data-i18n="upload_btn">📷 Загрузить скрин графика (OTC)</button>
 Поддерживает скриншоты Pocket Option
 1m
 2m
@@ -253,7 +256,7 @@ let stats = JSON.parse(localStorage.getItem("kp_stats") || "null") || { profit: 
 const I18N = {
 ru: {
 hello: "Привет, Трейдер! 👋", sub: "AI-терминал для анализа рынка и поиска точных точек входа.",
-winrate: "Мой винрейт", issued: "Моих сделок", top: "🔥 Топ активов сейчас",
+winrate: "Мой винрейт", issued: "Моих сделок", top: "🔥 Топ активов (нажми для входа)",
 go_sig: "⚡️ Перейти к сигналам", mode_fx: "📊 Форекс", mode_otc: "📸 ОТС по фото",
 upload_btn: "📷 Загрузить скрин графика (OTC)", upload_hint: "Поддерживает скриншоты Pocket Option",
 trade_amt: "💰 Сумма сделки:", payout_lbl: "Доход при победе:", get_sig: "⚡️ Получить сигнал",
@@ -265,7 +268,7 @@ support_btn: "💬 Поддержка: @roboska", nav_home: "Главная", na
 },
 ua: {
 hello: "Привіт, Трейдере! 👋", sub: "AI-термінал для аналізу ринку та пошуку точних точок входу.",
-winrate: "Мій вінрейт", issued: "Моїх угод", top: "🔥 Топ активів зараз",
+winrate: "Мій вінрейт", issued: "Моїх угод", top: "🔥 Топ активів (натисни для входу)",
 go_sig: "⚡️ Перейти до сигналів", mode_fx: "📊 Форекс", mode_otc: "📸 ОТС по фото",
 upload_btn: "📷 Завантажити скрін графіка (OTC)", upload_hint: "Підтримує скріншоти Pocket Option",
 trade_amt: "💰 Сума угоди:", payout_lbl: "Дохід при перемозі:", get_sig: "⚡️ Отримати сигнал",
@@ -277,7 +280,7 @@ support_btn: "💬 Підтримка: @roboska", nav_home: "Головна", na
 },
 en: {
 hello: "Hello, Trader! 👋", sub: "AI terminal for market analysis and accurate entry points.",
-winrate: "My Winrate", issued: "My Trades", top: "🔥 Top Assets Now",
+winrate: "My Winrate", issued: "My Trades", top: "🔥 Top Assets (tap to open)",
 go_sig: "⚡️ Go to Signals", mode_fx: "📊 Forex", mode_otc: "📸 OTC by Photo",
 upload_btn: "📷 Upload Chart Screenshot (OTC)", upload_hint: "Supports Pocket Option screenshots",
 trade_amt: "💰 Trade Amount:", payout_lbl: "Payout on Win:", get_sig: "⚡️ Get Signal",
@@ -288,6 +291,22 @@ candle_tip: "💡 Pro Tip: Look for a signal right at the opening of a new candl
 support_btn: "💬 Support: @roboska", nav_home: "Home", nav_sig: "Signals", nav_prof: "Profit", nav_info: "About"
 }
 };
+function renderTopAssets() {
+const box = document.getElementById("top-assets-list");
+const sorted = PAIRS.slice().sort((a, b) => b.pct - a.pct).slice(0, 3);
+box.innerHTML = sorted.map(p =>
+<div class="top-row" onclick="selectTopPair('${p.name}')"> <span>${p.name}</span> <span style="color:var(--green);font-weight:700;">${p.pct}% ➔</span> </div>
+).join("");
+}
+function selectTopPair(name) {
+const found = PAIRS.find(p => p.name === name);
+if (found) {
+selectedPair = found;
+filterPairs();
+updatePayout();
+}
+goSignals();
+}
 function setLang(lang, btn) {
 document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
 btn.classList.add("active");
@@ -476,9 +495,10 @@ stats = { profit: 0, wins: 0, losses: 0, history: new Array() };
 localStorage.setItem("kp_stats", JSON.stringify(stats));
 renderStats();
 }
+renderTopAssets();
 filterPairs();
 updatePayout();
 renderStats();
-	</script>
+	 </script>
 </body>
 </html>
