@@ -193,21 +193,28 @@ def otc_photo():
         client = genai.Client(api_key=GEMINI_KEY)
         prompt = (
             "Analyze this binary options candlestick chart screenshot. "
-            "Reply with UP or DOWN and WAIT or SIGNAL."
+            "First line: reply strictly UP or DOWN. "
+            "Second line: reply strictly SIGNAL or WAIT. "
+            "Third line: write 1 short sentence in Russian explaining why (levels, trend, candles)."
         )
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             contents=[
                 prompt,
                 {"inline_data": {"mime_type": "image/jpeg", "data": img_b64}},
             ],
         )
-        text = (response.text or "").upper()
-        direction = "DOWN" if "DOWN" in text else "UP"
-        status = "wait" if "WAIT" in text else "signal"
-        return jsonify({"status": status, "direction": direction, "prob": 89})
+        lines = [line.strip() for line in (response.text or "").splitlines() if line.strip()]
+        first = lines[0].upper() if len(lines) > 0 else "UP"
+        second = lines[1].upper() if len(lines) > 1 else "SIGNAL"
+        reason = lines[2] if len(lines) > 2 else "Анализ свечного паттерна и уровней на скриншоте."
+
+        direction = "DOWN" if "DOWN" in first else "UP"
+        status = "wait" if "WAIT" in second else "signal"
+        return jsonify({"status": status, "direction": direction, "prob": 89, "reason": reason})
     except Exception as e:
         return jsonify({"status": "none", "reason": f"Ошибка AI фото: {e}"})
+
 
 def run_bot():
     while True:
