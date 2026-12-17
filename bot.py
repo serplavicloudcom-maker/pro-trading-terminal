@@ -1,4 +1,5 @@
 import os
+import time
 import threading
 import requests
 from flask import Flask, request, jsonify, send_from_directory
@@ -6,10 +7,10 @@ import telebot
 from telebot import types
 from google import genai
 
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "YOUR_BOT_TOKEN")
-TWELVEDATA_KEY = os.environ.get("TWELVEDATA_KEY", "YOUR_TWELVEDATA_KEY")
-GEMINI_KEY = os.environ.get("GEMINI_KEY", "YOUR_GEMINI_KEY")
-WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://pro-trading-terminal-syla.onrender.com")
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
+TWELVEDATA_KEY = os.environ.get("TWELVEDATA_KEY", "").strip()
+GEMINI_KEY = os.environ.get("GEMINI_KEY", "").strip()
+WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://onrender.com").strip()
 
 bot = telebot.TeleBot(BOT_TOKEN)
 app = Flask(__name__, static_folder=".")
@@ -85,10 +86,8 @@ def get_signal():
     }
     td_interval = interval_map.get(tf, "1min")
 
-    base_url = "https://twelvedata.com" + "/time_series"
-    url = f"{base_url}?symbol={pair}&interval={td_interval}&outputsize=60&apikey={TWELVEDATA_KEY}"
-
-    
+    api_host = "https://" + "https://twelvedata.com"
+    url = f"{api_host}/time_series?symbol={pair}&interval={td_interval}&outputsize=60&apikey={TWELVEDATA_KEY}"
     try:
         resp = requests.get(url, timeout=8).json()
     except Exception:
@@ -168,9 +167,8 @@ def check_trade():
     open_price = float(data.get("open_price", 0))
     direction = data.get("direction", "UP")
 
-    base_url = "https://twelvedata.com" + "/price"
-    url = f"{base_url}?symbol={pair}&apikey={TWELVEDATA_KEY}"
-
+    api_host = "https://" + "https://twelvedata.com"
+    url = f"{api_host}/price?symbol={pair}&apikey={TWELVEDATA_KEY}"
     try:
         resp = requests.get(url, timeout=6).json()
         close_price = float(resp.get("price", open_price))
@@ -210,7 +208,14 @@ def otc_photo():
         return jsonify({"status": "none"})
 
 def run_bot():
-    bot.infinity_polling(skip_pending=True)
+    while True:
+        try:
+            bot.remove_webhook()
+            time.sleep(1)
+            bot.infinity_polling(skip_pending=True, timeout=20, long_polling_timeout=20)
+        except Exception as e:
+            print("Bot polling error:", e)
+            time.sleep(3)
 
 if __name__ == "__main__":
     threading.Thread(target=run_bot, daemon=True).start()
