@@ -186,109 +186,152 @@
         <input type="text" class="search-box" id="pair-search" placeholder="🔍 Поиск пары (например, EUR/USD)..." oninput="filterPairs()" />
         <div class="pairs-chips" id="pairs-list"></div>
       </div>
-
       <div id="otc-controls" class="card" style="display:none;text-align:center;border-style:dashed;">
         <input type="file" id="otc-file" accept="image/*" style="display:none;" onchange="handlePhoto(event)" />
         <button class="mode-btn active" style="width:100%;" onclick="document.getElementById('otc-file').click()" data-i18n="upload_btn">📷 Загрузить скрин графика (OTC)</button>
-Поддерживает скриншоты Pocket Option
-1m
-2m
-3m
-5m
-15m
-💰 Сумма сделки:
+        <div id="photo-status" style="font-size:12px;color:var(--muted);margin-top:8px;" data-i18n="upload_hint">Поддерживает скриншоты Pocket Option</div>
+      </div>
 
--
+      <div class="tf-row">
+        <button class="tf-btn active" onclick="setTf('1m', this)">1m</button>
+        <button class="tf-btn" onclick="setTf('2m', this)">2m</button>
+        <button class="tf-btn" onclick="setTf('3m', this)">3m</button>
+        <button class="tf-btn" onclick="setTf('5m', this)">5m</button>
+        <button class="tf-btn" onclick="setTf('15m', this)">15m</button>
+      </div>
 
-+
+      <div class="card">
+        <div class="amount-row">
+          <span style="font-size:14px;font-weight:700;" data-i18n="trade_amt">💰 Сумма сделки:</span>
+          <div class="amount-controls">
+            <button class="amt-btn" onclick="changeAmt(-5)">-</button>
+            <input type="number" class="amt-input" id="trade-amt" value="10" min="1" oninput="updatePayout()" />
+            <button class="amt-btn" onclick="changeAmt(5)">+</button>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:8px;text-align:right;">
+          <span data-i18n="payout_lbl">Доход при победе:</span> <b style="color:var(--green);" id="payout-val">+$19.20 (92%)</b>
+        </div>
+      </div>
 
+      <button class="btn-primary" style="margin-bottom:12px;" onclick="requestSignal()" data-i18n="get_sig">⚡️ Получить сигнал</button>
 
+      <div id="result-area"></div>
+    </div>
 
-Доход при победе: +$19.20 (92%)
+    <!-- TAB 3: PROFIT -->
+    <div id="tab-profit" class="tab">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:13px;color:var(--muted);" data-i18n="net_profit">Чистая прибыль</span>
+          <button onclick="resetProfit()" style="background:none;border:1px solid var(--border);color:var(--muted);padding:4px 10px;border-radius:8px;font-size:12px;cursor:pointer;" data-i18n="reset">🔄 Сбросить</button>
+        </div>
+        <div id="total-profit" style="font-size:34px;font-weight:800;color:var(--green);margin-top:6px;">$0.00</div>
+      </div>
 
-⚡️ Получить сигнал
-Чистая прибыль
-🔄 Сбросить
+      <div class="grid-2">
+        <div class="card" style="margin:0;text-align:center;">
+          <div style="font-size:12px;color:var(--muted);" data-i18n="wins_lbl">Плюсов (Win)</div>
+          <div id="win-count" style="font-size:24px;font-weight:800;color:var(--green);margin-top:4px;">0</div>
+        </div>
+        <div class="card" style="margin:0;text-align:center;">
+          <div style="font-size:12px;color:var(--muted);" data-i18n="losses_lbl">Минусов (Loss)</div>
+          <div id="loss-count" style="font-size:24px;font-weight:800;color:var(--red);margin-top:4px;">0</div>
+        </div>
+      </div>
 
-$0.00
-Плюсов (Win)
-0
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px;" data-i18n="history_lbl">История сделок</div>
+        <div id="history-list" style="font-size:13px;color:var(--muted);">Пока нет закрытых сделок</div>
+      </div>
+    </div>
 
+    <!-- TAB 4: INFO -->
+    <div id="tab-info" class="tab">
+      <div class="card">
+        <h3 style="margin-bottom:8px;" data-i18n="how_title">🤖 Как работает Kestrel Pulse</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.5;" data-i18n="how_text">
+          Алгоритм анализирует технические индикаторы (EMA, RSI, Bollinger Bands, ADX). Для коротких интервалов (1m–3m) работает стратегия скальпинга на отскок, для 5m–15m — трендовый анализ. Если рынок ещё не дошёл до уровня, бот покажет график с точкой пробития.
+        </p>
+        <div class="tip-box" data-i18n="candle_tip">
+          💡 <b>Важный совет:</b> Сигнал желательно искать с открытия новой свечи — так точка входа будет максимально точной.
+        </div>
+      </div>
 
-Минусов (Loss)
-0
+      <a href="https://t.me" target="_blank" class="support-btn" data-i18n="support_btn">💬 Поддержка: @roboska</a>
+    </div>
+  </div>
 
-История сделок
-Пока нет закрытых сделок
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="nav">
+    <button class="nav-item active" id="nav-home" onclick="switchTab('home', this)"><span>🏠</span><span data-i18n="nav_home">Главная</span></button>
+    <button class="nav-item" id="nav-signals" onclick="switchTab('signals', this)"><span>⚡️</span><span data-i18n="nav_sig">Сигналы</span></button>
+    <button class="nav-item" id="nav-profit" onclick="switchTab('profit', this)"><span>💰</span><span data-i18n="nav_prof">Прибыль</span></button>
+    <button class="nav-item" id="nav-info" onclick="switchTab('info', this)"><span>ℹ️</span><span data-i18n="nav_info">О боте</span></button>
+  </nav>
 
-🤖 Как работает Kestrel Pulse
-Алгоритм анализирует технические индикаторы (EMA, RSI, Bollinger Bands, ADX). Для коротких интервалов (1m–3m) работает стратегия скальпинга на отскок, для 5m–15m — трендовый анализ. Если рынок ещё не дошёл до уровня, бот покажет график с точкой пробития.
-💡 Важный совет: Сигнал желательно искать с открытия новой свечи — так точка входа будет максимально точной.
+  <script>
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
 
-💬 Поддержка: @roboska
+    const PAIRS = new Array(
+      { name: "EUR/USD", pct: 92 }, { name: "GBP/USD", pct: 90 }, { name: "USD/JPY", pct: 91 },
+      { name: "USD/CHF", pct: 88 }, { name: "AUD/USD", pct: 89 }, { name: "USD/CAD", pct: 89 },
+      { name: "NZD/USD", pct: 87 }, { name: "EUR/GBP", pct: 88 }, { name: "EUR/JPY", pct: 91 },
+      { name: "EUR/AUD", pct: 87 }, { name: "EUR/CAD", pct: 86 }, { name: "EUR/CHF", pct: 85 },
+      { name: "EUR/NZD", pct: 85 }, { name: "GBP/JPY", pct: 90 }, { name: "GBP/AUD", pct: 88 },
+      { name: "GBP/CAD", pct: 87 }, { name: "GBP/CHF", pct: 86 }, { name: "GBP/NZD", pct: 85 },
+      { name: "AUD/JPY", pct: 89 }, { name: "AUD/CAD", pct: 88 }, { name: "AUD/CHF", pct: 86 },
+      { name: "AUD/NZD", pct: 85 }, { name: "CAD/JPY", pct: 88 }, { name: "CAD/CHF", pct: 85 },
+      { name: "CHF/JPY", pct: 87 }, { name: "NZD/JPY", pct: 87 }, { name: "NZD/CAD", pct: 85 },
+      { name: "NZD/CHF", pct: 84 }
+    );
 
-🏠Главная
-⚡️Сигналы
-💰Прибыль
-ℹ️О боте
-if (window.Telegram && window.Telegram.WebApp) {
-window.Telegram.WebApp.ready();
-window.Telegram.WebApp.expand();
-}
-const PAIRS = new Array(
-{ name: "EUR/USD", pct: 92 }, { name: "GBP/USD", pct: 90 }, { name: "USD/JPY", pct: 91 },
-{ name: "USD/CHF", pct: 88 }, { name: "AUD/USD", pct: 89 }, { name: "USD/CAD", pct: 89 },
-{ name: "NZD/USD", pct: 87 }, { name: "EUR/GBP", pct: 88 }, { name: "EUR/JPY", pct: 91 },
-{ name: "EUR/AUD", pct: 87 }, { name: "EUR/CAD", pct: 86 }, { name: "EUR/CHF", pct: 85 },
-{ name: "EUR/NZD", pct: 85 }, { name: "GBP/JPY", pct: 90 }, { name: "GBP/AUD", pct: 88 },
-{ name: "GBP/CAD", pct: 87 }, { name: "GBP/CHF", pct: 86 }, { name: "GBP/NZD", pct: 85 },
-{ name: "AUD/JPY", pct: 89 }, { name: "AUD/CAD", pct: 88 }, { name: "AUD/CHF", pct: 86 },
-{ name: "AUD/NZD", pct: 85 }, { name: "CAD/JPY", pct: 88 }, { name: "CAD/CHF", pct: 85 },
-{ name: "CHF/JPY", pct: 87 }, { name: "NZD/JPY", pct: 87 }, { name: "NZD/CAD", pct: 85 },
-{ name: "NZD/CHF", pct: 84 }
-);
-let selectedPair = PAIRS[0];
-let selectedTf = "1m";
-let mode = "fx";
-let otcImage = null;
-let lastSignal = null;
-let stats = JSON.parse(localStorage.getItem("kp_stats") || "null") || { profit: 0, wins: 0, losses: 0, history: new Array() };
-const I18N = {
-ru: {
-hello: "Привет, Трейдер! 👋", sub: "AI-терминал для анализа рынка и поиска точных точек входа.",
-winrate: "Мой винрейт", issued: "Моих сделок", top: "🔥 Топ активов (нажми для входа)",
-go_sig: "⚡️ Перейти к сигналам", mode_fx: "📊 Форекс", mode_otc: "📸 ОТС по фото",
-upload_btn: "📷 Загрузить скрин графика (OTC)", upload_hint: "Поддерживает скриншоты Pocket Option",
-trade_amt: "💰 Сумма сделки:", payout_lbl: "Доход при победе:", get_sig: "⚡️ Получить сигнал",
-net_profit: "Чистая прибыль", reset: "🔄 Сбросить", wins_lbl: "Плюсов (Win)", losses_lbl: "Минусов (Loss)",
-history_lbl: "История сделок", how_title: "🤖 Как работает Kestrel Pulse",
-how_text: "Алгоритм анализирует технические индикаторы (EMA, RSI, Bollinger Bands, ADX). Для коротких интервалов (1m–3m) работает стратегия скальпинга на отскок, для 5m–15m — трендовый анализ. Если рынок ещё не дошёл до уровня, бот покажет график с точкой пробития.",
-candle_tip: "💡 Важный совет: Сигнал желательно искать с открытия новой свечи — так точка входа будет максимально точной.",
-support_btn: "💬 Поддержка: @roboska", nav_home: "Главная", nav_sig: "Сигналы", nav_prof: "Прибыль", nav_info: "О боте"
-},
-ua: {
-hello: "Привіт, Трейдере! 👋", sub: "AI-термінал для аналізу ринку та пошуку точних точок входу.",
-winrate: "Мій вінрейт", issued: "Моїх угод", top: "🔥 Топ активів (натисни для входу)",
-go_sig: "⚡️ Перейти до сигналів", mode_fx: "📊 Форекс", mode_otc: "📸 ОТС по фото",
-upload_btn: "📷 Завантажити скрін графіка (OTC)", upload_hint: "Підтримує скріншоти Pocket Option",
-trade_amt: "💰 Сума угоди:", payout_lbl: "Дохід при перемозі:", get_sig: "⚡️ Отримати сигнал",
-net_profit: "Чистий прибуток", reset: "🔄 Скинути", wins_lbl: "Плюсів (Win)", losses_lbl: "Мінусів (Loss)",
-history_lbl: "Історія угод", how_title: "🤖 Як працює Kestrel Pulse",
-how_text: "Алгоритм аналізує технічні індикатори (EMA, RSI, Bollinger Bands, ADX). Для коротких інтервалів (1m–3m) працює стратегія скальпінгу на відскок, для 5m–15m — трендовий аналіз. Якщо ринок ще не дійшов до рівня, бот покаже графік із точкою пробиття.",
-candle_tip: "💡 Важлива порада: Сигнал бажано шукати з відкриття нової свічки — так точка входу буде максимально точною.",
-support_btn: "💬 Підтримка: @roboska", nav_home: "Головна", nav_sig: "Сигнали", nav_prof: "Прибуток", nav_info: "Про бота"
-},
-en: {
-hello: "Hello, Trader! 👋", sub: "AI terminal for market analysis and accurate entry points.",
-winrate: "My Winrate", issued: "My Trades", top: "🔥 Top Assets (tap to open)",
-go_sig: "⚡️ Go to Signals", mode_fx: "📊 Forex", mode_otc: "📸 OTC by Photo",
-upload_btn: "📷 Upload Chart Screenshot (OTC)", upload_hint: "Supports Pocket Option screenshots",
-trade_amt: "💰 Trade Amount:", payout_lbl: "Payout on Win:", get_sig: "⚡️ Get Signal",
-net_profit: "Net Profit", reset: "🔄 Reset", wins_lbl: "Wins", losses_lbl: "Losses",
-history_lbl: "Trade History", how_title: "🤖 How Kestrel Pulse Works",
-how_text: "The algorithm analyzes technical indicators (EMA, RSI, Bollinger Bands, ADX). Short timeframes (1m–3m) use rebound scalping, while 5m–15m use trend analysis. If price hasn't reached the level yet, a breakout chart is shown.",
-candle_tip: "💡 Pro Tip: Look for a signal right at the opening of a new candle for the best entry point.",
-support_btn: "💬 Support: @roboska", nav_home: "Home", nav_sig: "Signals", nav_prof: "Profit", nav_info: "About"
+    let selectedPair = PAIRS.at(0);
+    let selectedTf = "1m";
+    let mode = "fx";
+    let otcImage = null;
+    let lastSignal = null;
+    let stats = JSON.parse(localStorage.getItem("kp_stats") || "null") || { profit: 0, wins: 0, losses: 0, history: new Array() };
+
+    const I18N = {
+      ru: {
+        hello: "Привет, Трейдер! 👋", sub: "AI-терминал для анализа рынка и поиска точных точек входа.",
+        winrate: "Мой винрейт", issued: "Моих сделок", top: "🔥 Топ активов (нажми для входа)",
+        go_sig: "⚡️ Перейти к сигналам", mode_fx: "📊 Форекс", mode_otc: "📸 ОТС по фото",
+        upload_btn: "📷 Загрузить скрин графика (OTC)", upload_hint: "Поддерживает скриншоты Pocket Option",
+        trade_amt: "💰 Сумма сделки:", payout_lbl: "Доход при победе:", get_sig: "⚡️ Получить сигнал",
+        net_profit: "Чистая прибыль", reset: "🔄 Сбросить", wins_lbl: "Плюсов (Win)", losses_lbl: "Минусов (Loss)",
+        history_lbl: "История сделок", how_title: "🤖 Как работает Kestrel Pulse",
+        how_text: "Алгоритм анализирует технические индикаторы (EMA, RSI, Bollinger Bands, ADX). Для коротких интервалов (1m–3m) работает стратегия скальпинга на отскок, для 5m–15m — трендовый анализ. Если рынок ещё не дошёл до уровня, бот покажет график с точкой пробития.",
+        candle_tip: "💡 Важный совет: Сигнал желательно искать с открытия новой свечи — так точка входа будет максимально точной.",
+        support_btn: "💬 Поддержка: @roboska", nav_home: "Главная", nav_sig: "Сигналы", nav_prof: "Прибыль", nav_info: "О боте"
+      },
+      ua: {
+        hello: "Привіт, Трейдере! 👋", sub: "AI-термінал для аналізу ринку та пошуку точних точок входу.",
+        winrate: "Мій вінрейт", issued: "Моїх угод", top: "🔥 Топ активів (натисни для входу)",
+        go_sig: "⚡️ Перейти до сигналів", mode_fx: "📊 Форекс", mode_otc: "📸 ОТС по фото",
+        upload_btn: "📷 Завантажити скрін графіка (OTC)", upload_hint: "Підтримує скріншоти Pocket Option",
+        trade_amt: "💰 Сума угоди:", payout_lbl: "Дохід при перемозі:", get_sig: "⚡️ Отримати сигнал",
+        net_profit: "Чистий прибуток", reset: "🔄 Скинути", wins_lbl: "Плюсів (Win)", losses_lbl: "Мінусів (Loss)",
+        history_lbl: "Історія угод", how_title: "🤖 Як працює Kestrel Pulse",
+        how_text: "Алгоритм аналізує технічні індикатори (EMA, RSI, Bollinger Bands, ADX). Для коротких інтервалів (1m–3m) працює стратегія скальпінгу на відскок, для 5m–15m — трендовий аналіз. Якщо ринок ще не дійшов до рівня, бот покаже графік із точкою пробиття.",
+        candle_tip: "💡 Важлива порада: Сигнал бажано шукати з відкриття нової свічки — так точка входу буде максимально точною.",
+        support_btn: "💬 Підтримка: @roboska", nav_home: "Головна", nav_sig: "Сигнали", nav_prof: "Прибуток", nav_info: "Про бота"
+      },
+      en: {
+        hello: "Hello, Trader! 👋", sub: "AI terminal for market analysis and accurate entry points.",
+        winrate: "My Winrate", issued: "My Trades", top: "🔥 Top Assets (tap to open)",
+        go_sig: "⚡️ Go to Signals", mode_fx: "📊 Forex", mode_otc: "📸 OTC by Photo",
+        upload_btn: "📷 Upload Chart Screenshot (OTC)", upload_hint: "Supports Pocket Option screenshots",
+        trade_amt: "💰 Trade Amount:", payout_lbl: "Payout on Win:", get_sig: "⚡️ Get Signal",
+        net_profit: "Net Profit", reset: "🔄 Reset", wins_lbl: "Wins", losses_lbl: "Losses",
+        history_lbl: "Trade History", how_title: "🤖 How Kestrel Pulse Works",
+        how_text: "The algorithm analyzes technical indicators (EMA, RSI, Bollinger Bands, ADX). Short timeframes (1m–3m) use rebound scalping, while 5m–15m use trend analysis. If price hasn't reached the level yet, a breakout chart is shown.",
+        candle_tip: "💡 Pro Tip: Look for a signal right at the opening of a new candle for the best entry point.",
+        support_btn: "💬 Support: @roboska", nav_home: "Home", nav_sig: "Signals", nav_prof: "Profit", nav_info: "About"
 }
 };
 function renderTopAssets() {
@@ -363,7 +406,7 @@ const total = (amt + (amt * pct / 100)).toFixed(2);
 document.getElementById("payout-val").innerText = +$${total} (${pct}%);
 }
 function handlePhoto(e) {
-const file = e.target.files[0];
+const file = e.target.files.item(0);
 if (!file) return;
 const reader = new FileReader();
 reader.onload = () => {
@@ -432,7 +475,7 @@ const h = Math.max(3, Math.abs(scaleY(item.open) - scaleY(item.close)));
 ctx.fillRect(x, top, 6, h);
 });
 const lastX = 14 + (candles.length - 1) * stepX + 10;
-const lastY = scaleY(candles[candles.length - 1].close);
+const lastY = scaleY(candles.at(-1).close);
 const targetX = 285, targetY = isUp ? Math.max(20, lastY - 30) : Math.min(120, lastY + 30);
 ctx.strokeStyle = "#ffd600"; ctx.lineWidth = 2.5;
 ctx.beginPath(); ctx.moveTo(lastX, lastY); ctx.lineTo(targetX, targetY); ctx.stroke();
@@ -499,6 +542,7 @@ renderTopAssets();
 filterPairs();
 updatePayout();
 renderStats();
-	 </script>
+	  </script>
 </body>
-</html>
+</html>  
+	  
