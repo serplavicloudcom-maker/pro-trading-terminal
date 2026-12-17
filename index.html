@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Kestrel Pulse</title>
   <script src="https://telegram.org"></script>
   <style>
     :root {
       --bg: #0b0f14;
-      --glass: rgba(22, 29, 38, 0.78);
-      --border: rgba(255, 255, 255, 0.1);
+      --glass: rgba(22, 29, 38, 0.85);
+      --border: rgba(255, 255, 255, 0.12);
       --green: #00e676;
       --red: #ff3d57;
       --orange: #ff8c00;
@@ -18,18 +18,21 @@
       --muted: #8b9bb0;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    html, body {
+      width: 100%; height: 100%; background-color: var(--bg); color: var(--text); overflow-x: hidden;
+    }
     body {
       background: radial-gradient(circle at 15% 20%, rgba(255,140,0,0.14), transparent 40%),
                   radial-gradient(circle at 85% 80%, rgba(0,230,118,0.14), transparent 45%), var(--bg);
-      color: var(--text); min-height: 100vh; padding-bottom: 84px; overflow-x: hidden;
+      padding-bottom: calc(90px + env(safe-area-inset-bottom));
     }
     .bg-candles {
-      position: fixed; inset: 0; z-index: -1; opacity: 0.16; pointer-events: none;
+      position: fixed; inset: 0; z-index: 0; opacity: 0.16; pointer-events: none;
       background-image: repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 40px),
                         repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 40px);
     }
     .header {
-      display: flex; justify-content: space-between; align-items: center; padding: 14px 16px;
+      position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 14px 16px;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .avatar {
@@ -41,7 +44,7 @@
     .lang-btn { background: none; border: none; color: var(--muted); padding: 6px 9px; font-size: 12px; font-weight: 700; cursor: pointer; }
     .lang-btn.active { background: rgba(0,230,118,0.2); color: var(--green); }
 
-    .container { padding: 0 16px; }
+    .container { position: relative; z-index: 2; padding: 0 16px 20px 16px; }
     .tab { display: none; animation: fadeIn 0.2s ease; }
     .tab.active { display: block; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
@@ -100,14 +103,26 @@
     .btn-enter:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .nav {
-      position: fixed; bottom: 0; left: 0; right: 0; height: 70px; background: rgba(13,18,25,0.95);
-      backdrop-filter: blur(16px); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 50;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
+      height: calc(68px + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: #0d1219;
+      border-top: 1px solid rgba(255,255,255,0.15);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 9999;
     }
     .nav-item {
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-      color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; border: none; background: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; border: none; background: transparent;
     }
+    .nav-item span:first-child { font-size: 18px; }
     .nav-item.active { color: var(--green); }
+
     .tip-box {
       border-left: 3px solid var(--orange); background: rgba(255,140,0,0.1); padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-top: 10px; line-height: 1.4;
     }
@@ -144,12 +159,12 @@
       </div>
       <div class="grid-2">
         <div class="card" style="margin:0;">
-          <div style="font-size:12px;color:var(--muted);" data-i18n="winrate">Винрейт сегодня</div>
-          <div style="font-size:26px;font-weight:800;color:var(--green);margin-top:4px;">88.4%</div>
+          <div style="font-size:12px;color:var(--muted);" data-i18n="winrate">Мой винрейт</div>
+          <div style="font-size:26px;font-weight:800;color:var(--green);margin-top:4px;" id="home-wr">0%</div>
         </div>
         <div class="card" style="margin:0;">
-          <div style="font-size:12px;color:var(--muted);" data-i18n="issued">Сигналов выдано</div>
-          <div style="font-size:26px;font-weight:800;color:var(--orange);margin-top:4px;">142</div>
+          <div style="font-size:12px;color:var(--muted);" data-i18n="issued">Моих сделок</div>
+          <div style="font-size:26px;font-weight:800;color:var(--orange);margin-top:4px;" id="home-trades">0</div>
         </div>
       </div>
       <div class="card">
@@ -158,7 +173,7 @@
         <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span>EUR/JPY</span><span style="color:var(--green);font-weight:700;">91%</span></div>
         <div style="display:flex;justify-content:space-between;padding-top:6px;"><span>GBP/USD</span><span style="color:var(--green);font-weight:700;">90%</span></div>
       </div>
-      <button class="btn-primary" onclick="switchTab('signals', document.querySelectorAll('.nav-item')[1])" data-i18n="go_sig">⚡️ Перейти к сигналам</button>
+      <button class="btn-primary" onclick="switchTab('signals', document.getElementById('nav-signals'))" data-i18n="go_sig">⚡️ Перейти к сигналам</button>
     </div>
 
     <!-- TAB 2: SIGNALS -->
@@ -167,13 +182,6 @@
         <button class="mode-btn active" id="mode-fx" onclick="setMode('fx')" data-i18n="mode_fx">📊 Форекс</button>
         <button class="mode-btn" id="mode-otc" onclick="setMode('otc')" data-i18n="mode_otc">📸 ОТС по фото</button>
       </div>
-
-      <div id="fx-controls">
-        <input type="text" class="search-box" id="pair-search" placeholder="🔍 Поиск пары (например, EUR/USD)..." oninput="filterPairs()" />
-        <div class="pairs-chips" id="pairs-list"></div>
-      </div>
-
-      <div id="otc-controls" class="card" style="display:none;text-align:center;border-style:dashed;">
 📷 Загрузить скрин графика (OTC)
 Поддерживает скриншоты Pocket Option
 1m
@@ -217,7 +225,7 @@ $0.00
 💰Прибыль
 ℹ️О боте
 const tg = window.Telegram?.WebApp;
-if (tg) { tg.expand(); }
+if (tg) { tg.ready(); tg.expand(); }
 const PAIRS = [
 { name: "EUR/USD", pct: 92 }, { name: "GBP/USD", pct: 90 }, { name: "USD/JPY", pct: 91 },
 { name: "USD/CHF", pct: 88 }, { name: "AUD/USD", pct: 89 }, { name: "USD/CAD", pct: 89 },
@@ -239,7 +247,7 @@ let stats = JSON.parse(localStorage.getItem("kp_stats") || '{"profit":0,"wins":0
 const I18N = {
 ru: {
 hello: "Привет, Трейдер! 👋", sub: "AI-терминал для анализа рынка и поиска точных точек входа.",
-winrate: "Винрейт сегодня", issued: "Сигналов выдано", top: "🔥 Топ активов сейчас",
+winrate: "Мой винрейт", issued: "Моих сделок", top: "🔥 Топ активов сейчас",
 go_sig: "⚡️ Перейти к сигналам", mode_fx: "📊 Форекс", mode_otc: "📸 ОТС по фото",
 upload_btn: "📷 Загрузить скрин графика (OTC)", upload_hint: "Поддерживает скриншоты Pocket Option",
 trade_amt: "💰 Сумма сделки:", payout_lbl: "Доход при победе:", get_sig: "⚡️ Получить сигнал",
@@ -251,7 +259,7 @@ support_btn: "💬 Поддержка: @roboska", nav_home: "Главная", na
 },
 ua: {
 hello: "Привіт, Трейдере! 👋", sub: "AI-термінал для аналізу ринку та пошуку точних точок входу.",
-winrate: "Вінрейт сьогодні", issued: "Сигналів видано", top: "🔥 Топ активів зараз",
+winrate: "Мій вінрейт", issued: "Моїх угод", top: "🔥 Топ активів зараз",
 go_sig: "⚡️ Перейти до сигналів", mode_fx: "📊 Форекс", mode_otc: "📸 ОТС по фото",
 upload_btn: "📷 Завантажити скрін графіка (OTC)", upload_hint: "Підтримує скріншоти Pocket Option",
 trade_amt: "💰 Сума угоди:", payout_lbl: "Дохід при перемозі:", get_sig: "⚡️ Отримати сигнал",
@@ -263,7 +271,7 @@ support_btn: "💬 Підтримка: @roboska", nav_home: "Головна", na
 },
 en: {
 hello: "Hello, Trader! 👋", sub: "AI terminal for market analysis and accurate entry points.",
-winrate: "Today's Winrate", issued: "Signals Issued", top: "🔥 Top Assets Now",
+winrate: "My Winrate", issued: "My Trades", top: "🔥 Top Assets Now",
 go_sig: "⚡️ Go to Signals", mode_fx: "📊 Forex", mode_otc: "📸 OTC by Photo",
 upload_btn: "📷 Upload Chart Screenshot (OTC)", upload_hint: "Supports Pocket Option screenshots",
 trade_amt: "💰 Trade Amount:", payout_lbl: "Payout on Win:", get_sig: "⚡️ Get Signal",
@@ -440,6 +448,10 @@ renderStats();
 }, 1000);
 }
 function renderStats() {
+const totalTrades = stats.wins + stats.losses;
+const wr = totalTrades > 0 ? ((stats.wins / totalTrades) * 100).toFixed(1) + "%" : "0%";
+document.getElementById("home-wr").innerText = wr;
+document.getElementById("home-trades").innerText = totalTrades;
 document.getElementById("total-profit").innerText = (stats.profit >= 0 ? "+$" : "-$") + Math.abs(stats.profit).toFixed(2);
 document.getElementById("total-profit").style.color = stats.profit >= 0 ? "var(--green)" : "var(--red)";
 document.getElementById("win-count").innerText = stats.wins;
@@ -458,6 +470,6 @@ renderStats();
 filterPairs();
 updatePayout();
 renderStats();
-	</script>
+	 </script>
 </body>
 </html>
