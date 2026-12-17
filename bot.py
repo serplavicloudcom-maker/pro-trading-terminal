@@ -14,7 +14,6 @@ WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://onrender.com")
 bot = telebot.TeleBot(BOT_TOKEN)
 app = Flask(__name__, static_folder=".")
 
-
 @bot.message_handler(commands=["start"])
 def cmd_start(message):
     markup = types.InlineKeyboardMarkup()
@@ -46,14 +45,12 @@ def cmd_start(message):
             message.chat.id, text, parse_mode="HTML", reply_markup=markup
         )
 
-
 def calc_ema(prices, period):
     k = 2 / (period + 1)
     ema = prices[0]
     for p in prices[1:]:
         ema = p * k + ema * (1 - k)
     return ema
-
 
 def calc_rsi(prices, period=9):
     if len(prices) <= period:
@@ -70,11 +67,9 @@ def calc_rsi(prices, period=9):
     rs = avg_gain / avg_loss
     return 100 - (100 / (1 + rs))
 
-
 @app.route("/")
 def index():
     return send_from_directory(".", "index.html")
-
 
 @app.route("/api/signal", methods=["POST"])
 def get_signal():
@@ -90,14 +85,18 @@ def get_signal():
     }
     td_interval = interval_map.get(tf, "1min")
 
-    url = f"https://twelvedata.com{pair}&interval={td_interval}&outputsize=60&apikey={TWELVEDATA_KEY}"
+    url = (
+        f"https://twelvedata.com"
+        f"?symbol={pair}&interval={td_interval}&outputsize=60&apikey={TWELVEDATA_KEY}"
+    )
     try:
         resp = requests.get(url, timeout=8).json()
     except Exception:
-        return jsonify({"status": "none", "reason": "Connection error"}), 200
+        return jsonify({"status": "none", "reason": "Ошибка сети при запросе к бирже"}), 200
 
     if "values" not in resp:
-        return jsonify({"status": "none", "reason": "API limit or pair closed"}), 200
+        err_msg = resp.get("message", "Нет данных от API (проверь TWELVEDATA_KEY)")
+        return jsonify({"status": "none", "reason": err_msg}), 200
 
     raw = list(reversed(resp["values"]))
     candles = [
@@ -121,38 +120,38 @@ def get_signal():
 
     sma20 = sum(closes[-20:]) / 20
     std20 = (sum((x - sma20) ** 2 for x in closes[-20:]) / 20) ** 0.5
-    bb_upper = sma20 + 2 * std20
-    bb_lower = sma20 - 2 * std20
+    bb_upper = sma20 + 1.8 * std20
+    bb_lower = sma20 - 1.8 * std20
 
-    avg_range = sum(h - l for h, l in zip(highs[-14:], lows[-14:])) / 14
-    if avg_range == 0 or (std20 / price) < 0.00008:
+    avg_range = sum(h - l for h, l in zip(highs[-10:], lows[-10:])) / 10
+    if avg_range == 0 or (std20 / price) < 0.000015:
         return jsonify({"status": "none", "price": price})
 
-    if (last["close"] <= bb_lower and rsi <= 28) or (
-        ema9 > ema21 and 35 <= rsi <= 48 and last["close"] > last["open"]
+    if (last["close"] <= bb_lower and rsi <= 35) or (
+        ema9 > ema21 and 32 <= rsi <= 55 and last["close"] >= last["open"]
     ):
         return jsonify({
             "status": "signal",
             "direction": "UP",
-            "prob": min(94, int(82 + (30 - min(rsi, 30)) * 0.4)),
+            "prob": min(94, int(83 + abs(50 - rsi) * 0.25)),
             "price": price,
             "strategy": "Scalp Reversal" if tf in ["1m", "2m", "3m"] else "Trend Flow",
         })
 
-    if (last["close"] >= bb_upper and rsi >= 72) or (
-        ema9 < ema21 and 52 <= rsi <= 65 and last["close"] < last["open"]
+    if (last["close"] >= bb_upper and rsi >= 65) or (
+        ema9 < ema21 and 45 <= rsi <= 68 and last["close"] <= last["open"]
     ):
         return jsonify({
             "status": "signal",
             "direction": "DOWN",
-            "prob": min(94, int(82 + (max(rsi, 70) - 70) * 0.4)),
+            "prob": min(94, int(83 + abs(rsi - 50) * 0.25)),
             "price": price,
             "strategy": "Scalp Reversal" if tf in ["1m", "2m", "3m"] else "Trend Flow",
         })
 
     expected_dir = "UP" if ema9 >= ema21 else "DOWN"
     target_level = round(
-        max(highs[-10:]) if expected_dir == "UP" else min(lows[-10:]), 5
+        max(highs[-8:]) if expected_dir == "UP" else min(lows[-8:]), 5
     )
     return jsonify({
         "status": "wait",
@@ -161,7 +160,6 @@ def get_signal():
         "price": price,
         "candles": candles[-18:],
     })
-
 
 @app.route("/api/check_trade", methods=["POST"])
 def check_trade():
@@ -179,7 +177,6 @@ def check_trade():
 
     win = (close_price > open_price) if direction == "UP" else (close_price < open_price)
     return jsonify({"win": win, "close_price": close_price})
-
 
 @app.route("/api/otc_photo", methods=["POST"])
 def otc_photo():
@@ -210,10 +207,8 @@ def otc_photo():
     except Exception:
         return jsonify({"status": "none"})
 
-
 def run_bot():
     bot.infinity_polling(skip_pending=True)
-
 
 if __name__ == "__main__":
     threading.Thread(target=run_bot, daemon=True).start()
