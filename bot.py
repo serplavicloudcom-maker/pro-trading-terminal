@@ -1,14 +1,13 @@
 import os
 import time
 import threading
-import requests
+import yfinance as yf
 from flask import Flask, request, jsonify, send_from_directory
 import telebot
 from telebot import types
 from google import genai
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
-TWELVEDATA_KEY = os.environ.get("TWELVEDATA_KEY", "").strip()
 GEMINI_KEY = os.environ.get("GEMINI_KEY", "").strip()
 WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://onrender.com").strip()
 
@@ -34,17 +33,9 @@ def cmd_start(message):
     )
     if os.path.exists("banner.jpg"):
         with open("banner.jpg", "rb") as photo:
-            bot.send_photo(
-                message.chat.id,
-                photo,
-                caption=text,
-                parse_mode="HTML",
-                reply_markup=markup,
-            )
+            bot.send_photo(message.chat.id, photo, caption=text, parse_mode="HTML", reply_markup=markup)
     else:
-        bot.send_message(
-            message.chat.id, text, parse_mode="HTML", reply_markup=markup
-        )
+        bot.send_message(message.chat.id, text, parse_mode="HTML", reply_markup=markup)
 
 def calc_ema(prices, period):
     k = 2 / (period + 1)
@@ -77,37 +68,26 @@ def get_signal():
     data = request.json or {}
     pair = data.get("pair", "EUR/USD")
     tf = data.get("timeframe", "1m")
-    interval_map = {
-        "1m": "1min",
-        "2m": "1min",
-        "3m": "1min",
-        "5m": "5min",
-        "15m": "15min",
-    }
-    td_interval = interval_map.get(tf, "1min")
-    sub = "api"
-    api_host = f"https://{sub}.twelvedata.com"
-    url = f"{api_host}/price?symbol={pair}&apikey={TWELVEDATA_KEY}"
+
+    yf_symbol = pair.replace("/", "") + "=X"
+    yf_interval = "5m" if tf in ["5m", "15m"] else "1m"
 
     try:
-        resp = requests.get(url, timeout=8).json()
-    except Exception:
-        return jsonify({"status": "none", "reason": "Ошибка сети при запросе к бирже"}), 200
+        df = yf.download(tickers=yf_symbol, period="1d", interval=yf_interval, progress=False)
+    except Exception as e:
+        return jsonify({"status": "none", "reason": f"Ошибка котировок: {e}"}), 200
 
-    if "values" not in resp:
-        err_msg = resp.get("message", "Нет данных от API (проверь TWELVEDATA_KEY)")
-        return jsonify({"status": "none", "reason": err_msg}), 200
+    if df is None or df.empty or len(df) < 25:
+        return jsonify({"status": "none", "reason": "Биржа сейчас закрыта или нет свечей по этой паре"}), 200
 
-    raw = list(reversed(resp["values"]))
-    candles = [
-        {
-            "open": float(x["open"]),
-            "high": float(x["high"]),
-            "low": float(x["low"]),
-            "close": float(x["close"]),
-        }
-        for x in raw
-    ]
+    candles = []
+    for _, row in df.tail(60).iterrows():
+        o = float(row["Open"].iloc[0]) if hasattr(row["Open"], "iloc") else float(row["Open"])
+        h = float(row["High"].iloc[0]) if hasattr(row["High"], "iloc") else float(row["High"])
+        l = float(row["Low"].iloc[0]) if hasattr(row["Low"], "iloc") else float(row["Low"])
+        c = float(row["Close"].iloc[0]) if hasattr(row["Close"], "iloc") else float(row["Close"])
+        candles.append({"open": o, "high": h, "low": l, "close": c})
+
     closes = [c["close"] for c in candles]
     highs = [c["high"] for c in candles]
     lows = [c["low"] for c in candles]
@@ -124,35 +104,33 @@ def get_signal():
     bb_lower = sma20 - 1.8 * std20
 
     avg_range = sum(h - l for h, l in zip(highs[-10:], lows[-10:])) / 10
-    if avg_range == 0 or (std20 / price) < 0.000015:
-        return jsonify({"status": "none", "price": price})
+    if avg_range == 0 or (std20 / price) < 0.00001:
+        return jsonify({"status": "none", "price": price, "reason": "Рынок во флэте. Пропустите вход!"})
 
-    if (last["close"] <= bb_lower and rsi <= 35) or (
-        ema9 > ema21 and 32 <= rsi <= 55 and last["close"] >= last["open"]
+    if (last["close"] <= bb_lower and rsi <= 36) or (
+        ema9 > ema21 and 30 <= rsi <= 58 and last["close"] >= last["open"]
     ):
         return jsonify({
             "status": "signal",
             "direction": "UP",
-            "prob": min(94, int(83 + abs(50 - rsi) * 0.25)),
+            "prob": min(94, int(84 + abs(50 - rsi) * 0.25)),
             "price": price,
             "strategy": "Scalp Reversal" if tf in ["1m", "2m", "3m"] else "Trend Flow",
         })
 
-    if (last["close"] >= bb_upper and rsi >= 65) or (
-        ema9 < ema21 and 45 <= rsi <= 68 and last["close"] <= last["open"]
+    if (last["close"] >= bb_upper and rsi >= 64) or (
+        ema9 < ema21 and 42 <= rsi <= 70 and last["close"] <= last["open"]
     ):
         return jsonify({
             "status": "signal",
             "direction": "DOWN",
-            "prob": min(94, int(83 + abs(rsi - 50) * 0.25)),
+            "prob": min(94, int(84 + abs(rsi - 50) * 0.25)),
             "price": price,
             "strategy": "Scalp Reversal" if tf in ["1m", "2m", "3m"] else "Trend Flow",
         })
 
     expected_dir = "UP" if ema9 >= ema21 else "DOWN"
-    target_level = round(
-        max(highs[-8:]) if expected_dir == "UP" else min(lows[-8:]), 5
-    )
+    target_level = round(max(highs[-8:]) if expected_dir == "UP" else min(lows[-8:]), 5)
     return jsonify({
         "status": "wait",
         "direction": expected_dir,
@@ -168,13 +146,11 @@ def check_trade():
     open_price = float(data.get("open_price", 0))
     direction = data.get("direction", "UP")
 
-    sub = "api"
-    api_host = f"https://{sub}.twelvedata.com"
-    url = f"{api_host}/price?symbol={pair}&apikey={TWELVEDATA_KEY}"
-
+    yf_symbol = pair.replace("/", "") + "=X"
     try:
-        resp = requests.get(url, timeout=6).json()
-        close_price = float(resp.get("price", open_price))
+        df = yf.download(tickers=yf_symbol, period="1d", interval="1m", progress=False)
+        last_close = df["Close"].iloc[-1]
+        close_price = float(last_close.iloc[0]) if hasattr(last_close, "iloc") else float(last_close)
     except Exception:
         close_price = open_price
 
@@ -186,15 +162,13 @@ def otc_photo():
     data = request.json or {}
     img_b64 = data.get("image", "").split(",")[-1]
     if not img_b64:
-        return jsonify({"status": "none"})
+        return jsonify({"status": "none", "reason": "Фото не передано"})
 
     try:
         client = genai.Client(api_key=GEMINI_KEY)
         prompt = (
             "Analyze this binary options candlestick chart screenshot. "
-            "Return strictly JSON with keys: "
-            '{"status": "signal" or "wait" or "none", "direction": "UP" or "DOWN", "prob": 85..93}. '
-            "Check last 10 candles, support/resistance levels, and wicks."
+            "Reply with UP or DOWN and WAIT or SIGNAL."
         )
         response = client.models.generate_content(
             model="gemini-2.5-flash",
@@ -203,12 +177,12 @@ def otc_photo():
                 {"inline_data": {"mime_type": "image/jpeg", "data": img_b64}},
             ],
         )
-        text = response.text or ""
-        direction = "DOWN" if "DOWN" in text.upper() else "UP"
-        status = "wait" if "WAIT" in text.upper() else "signal"
+        text = (response.text or "").upper()
+        direction = "DOWN" if "DOWN" in text else "UP"
+        status = "wait" if "WAIT" in text else "signal"
         return jsonify({"status": status, "direction": direction, "prob": 89})
-    except Exception:
-        return jsonify({"status": "none"})
+    except Exception as e:
+        return jsonify({"status": "none", "reason": f"Ошибка AI фото: {e}"})
 
 def run_bot():
     while True:
