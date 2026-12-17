@@ -247,7 +247,7 @@ const PAIRS = new Array(
 { name: "CHF/JPY", pct: 87 }, { name: "NZD/JPY", pct: 87 }, { name: "NZD/CAD", pct: 85 },
 { name: "NZD/CHF", pct: 84 }
 );
-let selectedPair = PAIRS.at(0);
+let selectedPair = PAIRS[0];
 let selectedTf = "1m";
 let mode = "fx";
 let otcImage = null;
@@ -295,7 +295,7 @@ function renderTopAssets() {
 const box = document.getElementById("top-assets-list");
 const sorted = PAIRS.slice().sort((a, b) => b.pct - a.pct).slice(0, 3);
 box.innerHTML = sorted.map(p =>
-<div class="top-row" onclick="selectTopPair('${p.name}')"> <span>${p.name}</span> <span style="color:var(--green);font-weight:700;">${p.pct}% ➔</span> </div>
+<div class="top-row" onclick="selectTopPair('${p.name}')"><span>${p.name}</span><span style="color:var(--green);font-weight:700;">${p.pct}% ➔</span></div>
 ).join("");
 }
 function selectTopPair(name) {
@@ -363,7 +363,7 @@ const total = (amt + (amt * pct / 100)).toFixed(2);
 document.getElementById("payout-val").innerText = +$${total} (${pct}%);
 }
 function handlePhoto(e) {
-const file = e.target.files.item(0);
+const file = e.target.files[0];
 if (!file) return;
 const reader = new FileReader();
 reader.onload = () => {
@@ -400,18 +400,18 @@ return;
 }
 lastSignal = res;
 if (res.status === "none") {
-area.innerHTML =  <div class="card" style="text-align:center;border-color:var(--orange);"> <div style="font-size:32px;">🎯</div> <div style="font-weight:800;margin:6px 0;">НЕТ ЧЕТКОГО СИГНАЛА</div> <div style="font-size:13px;color:var(--muted);">Рынок во флэте или низкая волатильность. Рекомендуем пропустить вход!</div> </div>;
+area.innerHTML = <div class="card" style="text-align:center;border-color:var(--orange);"><div style="font-size:32px;">🎯</div><div style="font-weight:800;margin:6px 0;">НЕТ ЧЕТКОГО СИГНАЛА</div><div style="font-size:13px;color:var(--muted);">Рынок во флэте или низкая волатильность. Рекомендуем пропустить вход!</div></div>;
 return;
 }
 if (res.status === "wait") {
 const isUp = res.direction === "UP";
-area.innerHTML =  <div class="card" style="border-color:var(--yellow);"> <div style="text-align:center;"><span class="wait-badge">⏳ ОЖИДАНИЕ ПРОБИТИЯ УРОВНЯ</span></div> <div style="text-align:center;margin-top:8px;font-weight:700;"> Ожидается: <span class="${isUp ? 'up' : 'down'}">${isUp ? '↗️ ВВЕРХ' : '↘️ ВНИЗ'}</span> </div> <canvas id="wait-canvas" width="320" height="140"></canvas> <div style="font-size:12px;color:var(--yellow);text-align:center;"> ⚠️ Вход только после пробития <b>${res.target_level || ''}</b>. Если не пробьёт — не заходить! </div> </div>;
+area.innerHTML = <div class="card" style="border-color:var(--yellow);"><div style="text-align:center;"><span class="wait-badge">⏳ ОЖИДАНИЕ ПРОБИТИЯ УРОВНЯ</span></div><div style="text-align:center;margin-top:8px;font-weight:700;">Ожидается: <span class="${isUp ? 'up' : 'down'}">${isUp ? '↗️ ВВЕРХ' : '↘️ ВНИЗ'}</span></div><canvas id="wait-canvas" width="320" height="140"></canvas><div style="font-size:12px;color:var(--yellow);text-align:center;">⚠️ Вход только после пробития <b>${res.target_level || ''}</b>. Если не пробьёт — не заходить!</div></div>;
 drawChart(res.candles || new Array(), isUp);
 return;
 }
 const isUp = res.direction === "UP";
 const amt = parseFloat(document.getElementById("trade-amt").value) || 10;
-area.innerHTML =  <div class="card" style="border-color:${isUp ? 'var(--green)' : 'var(--red)'};"> <div style="text-align:center;font-size:12px;color:var(--muted);">⚡️ СИГНАЛ СФОРМИРОВАН</div> <div class="signal-dir ${isUp ? 'up' : 'down'}">${isUp ? '↗️ ВВЕРХ (BUY)' : '↘️ ВНИЗ (SELL)'}</div> <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:8px;"> <span>Вероятность: <b style="color:var(--green);">${res.prob}%</b></span> <span>Время: <b>${selectedTf}</b></span> </div> <button class="btn-enter ${isUp ? '' : 'red'}" id="btn-enter-trade" onclick="enterTrade()"> 👈 ВОЙТИ В СДЕЛКУ ($${amt}) </button> <div id="trade-timer" style="text-align:center;font-size:12px;color:var(--muted);margin-top:8px;"></div> </div>;
+area.innerHTML = <div class="card" style="border-color:${isUp ? 'var(--green)' : 'var(--red)'};"><div style="text-align:center;font-size:12px;color:var(--muted);">⚡️ СИГНАЛ СФОРМИРОВАН</div><div class="signal-dir ${isUp ? 'up' : 'down'}">${isUp ? '↗️ ВВЕРХ (BUY)' : '↘️ ВНИЗ (SELL)'}</div><div style="display:flex;justify-content:space-between;font-size:13px;margin-top:8px;"><span>Вероятность: <b style="color:var(--green);">${res.prob}%</b></span><span>Время: <b>${selectedTf}</b></span></div><button class="btn-enter ${isUp ? '' : 'red'}" id="btn-enter-trade" onclick="enterTrade()">👈 ВОЙТИ В СДЕЛКУ ($${amt})</button><div id="trade-timer" style="text-align:center;font-size:12px;color:var(--muted);margin-top:8px;"></div></div>;
 }
 function drawChart(candles, isUp) {
 const c = document.getElementById("wait-canvas");
@@ -432,7 +432,7 @@ const h = Math.max(3, Math.abs(scaleY(item.open) - scaleY(item.close)));
 ctx.fillRect(x, top, 6, h);
 });
 const lastX = 14 + (candles.length - 1) * stepX + 10;
-const lastY = scaleY(candles.at(-1).close);
+const lastY = scaleY(candles[candles.length - 1].close);
 const targetX = 285, targetY = isUp ? Math.max(20, lastY - 30) : Math.min(120, lastY + 30);
 ctx.strokeStyle = "#ffd600"; ctx.lineWidth = 2.5;
 ctx.beginPath(); ctx.moveTo(lastX, lastY); ctx.lineTo(targetX, targetY); ctx.stroke();
@@ -487,7 +487,7 @@ document.getElementById("loss-count").innerText = stats.losses;
 const list = document.getElementById("history-list");
 if (!stats.history.length) { list.innerText = "Пока нет закрытых сделок"; return; }
 list.innerHTML = stats.history.slice(0, 15).map(h =>
-<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);color:#fff;"> <span>${h.pair} (${h.dir === 'UP' ? '⬆️' : '⬇️'})</span> <b style="color:${h.win ? 'var(--green)' : 'var(--red)'};">${h.win ? '+$' + h.delta + ' ✅' : '-$' + Math.abs(h.delta) + ' ❌'}</b> </div>
+<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);color:#fff;"><span>${h.pair} (${h.dir === 'UP' ? '⬆️' : '⬇️'})</span><b style="color:${h.win ? 'var(--green)' : 'var(--red)'};">${h.win ? '+$' + h.delta + ' ✅' : '-$' + Math.abs(h.delta) + ' ❌'}</b></div>
 ).join("");
 }
 function resetProfit() {
