@@ -57,7 +57,6 @@
       align-items: center;
     }
 
-    /* Pair & TF Selector */
     .pair-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .pair-select-wrap {
       position: relative;
@@ -118,7 +117,6 @@
       border-radius: 20px;
     }
 
-    /* News Guard Banner */
     .news-bar {
       background: rgba(0, 210, 184, 0.08);
       border: 1px solid rgba(0, 210, 184, 0.35);
@@ -134,7 +132,6 @@
     }
     .news-bar span.hl { color: var(--green); font-weight: 800; }
 
-    /* Chart Canvas */
     .chart-box {
       background: #0b1218;
       border: 1px solid var(--border);
@@ -145,7 +142,6 @@
     }
     canvas { width: 100%; height: 195px; display: block; border-radius: 8px; }
 
-    /* Confidence Ring */
     .conf-grid { display: flex; align-items: center; gap: 14px; }
     .ring-wrap {
       width: 82px; height: 82px;
@@ -173,7 +169,6 @@
     }
     .acc-line { font-size: 11px; color: var(--muted); margin-top: 8px; }
 
-    /* Recommendation Card */
     .rec-title { font-size: 13px; font-weight: 800; margin-bottom: 7px; }
     .rec-title .up { color: var(--green); }
     .rec-title .down { color: var(--red); }
@@ -219,7 +214,6 @@
       cursor: pointer;
     }
 
-    /* TAB 2: OTC SCANNER */
     .scan-status-bar {
       display: flex;
       justify-content: space-between;
@@ -291,7 +285,6 @@
       box-shadow: 0 0 20px rgba(0, 224, 142, 0.25);
     }
 
-    /* TAB 3: STATS */
     .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 11px; }
     .kpi-card {
       background: var(--card);
@@ -317,10 +310,11 @@
       border-radius: 6px;
       margin-left: 5px;
     }
-.bar-track { width: 100%; height: 7px; background: #142029; border-radius: 6px; overflow: hidden; }
-.bar-fill { height: 100%; background: linear-gradient(90deg, #00e08e, #00d2b8); border-radius: 6px; transition: width .3s; }
-.hist-item {
-background: var(--card-inner);
+    .bar-track { width: 100%; height: 7px; background: #142029; border-radius: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #00e08e, #00d2b8); border-radius: 6px; transition: width .3s; }
+
+    .hist-item {
+      background: var(--card-inner);
 border: 1px solid var(--border);
 border-radius: 11px;
 padding: 10px 11px;
@@ -357,7 +351,6 @@ cursor: pointer;
 }
 .res-act.win { border-color: var(--green); color: var(--green); }
 .res-act.loss { border-color: var(--red); color: var(--red); }
-/* TAB 4: INDICATORS */
 .mode-group { display: flex; gap: 7px; margin-bottom: 8px; }
 .mode-btn {
 flex: 1;
@@ -409,7 +402,6 @@ color: #a8bccb;
 width: fit-content;
 }
 .engine-note { text-align: center; font-size: 10.5px; color: var(--muted); margin-top: 6px; }
-/* Bottom Navigation */
 .bottom-nav {
 position: fixed;
 bottom: 0; left: 0; right: 0;
@@ -476,7 +468,8 @@ CHF/JPY OTC
 
 ● РЫНОК: LIVE
 
-🗓 ЭКОН. ФОН: СПОКОЙНЫЙ • НЕТ ВАЖНЫХ НОВОСТЕЙ (EUR/USD)
+🗓
+ЭКОН. ФОН: СПОКОЙНЫЙ • НЕТ ВАЖНЫХ НОВОСТЕЙ (EUR/USD)
 AI ИНДЕКС УВЕРЕННОСТИ
 
 
@@ -492,11 +485,10 @@ RSI (34.2) • ПЕРЕПРОДАН
 MACD • БЫЧИЙ КРОСС
 ОБЪЕМ • ВЫСОКИЙ
 
-Точность сессии: 0.0% • Сделок: 0
+Реальный винрейт: 0.0% • Сделок: 0
 
 
 РЕКОМЕНДАЦИЯ: ВВЕРХ (CALL) • ЭКСПИРАЦИЯ: 10 МИН
-
 ПАТТЕРН: ПРОБОЙ СОПРОТИВЛЕНИЯ • ТРЕНД UP
 Вход: 1.08450 - 1.08455 • Цель: 1.08485
 
@@ -553,9 +545,7 @@ AI Vision Engine v2.4 • Анализ ОТС по фото и скриншот�
 Сбалансированный
 Агрессивный
 
-
 Повышенная точность: только при совпадении 4+ индикаторов
-
 АКТИВНЫЕ ИНДИКАТОРЫ (CONFLUENCE)
 〰
 Тренд: EMA 50/200 + ADX > 22
@@ -619,7 +609,7 @@ let lastSignalData = null;
 function getHistory() {
 try {
 return JSON.parse(localStorage.getItem("ai_term_history") || "[]");
-} catch {
+} catch (e) {
 return [];
 }
 }
@@ -644,7 +634,7 @@ saveHistory(hist);
 alert("Сигнал добавлен в реальную статистику! Отметь + или - во вкладке «Статистика» после закрытия сделки.");
 }
 function setTradeResult(id, status) {
-const hist = getHistory().map(item => item.id === id ? { ...item, status } : item);
+const hist = getHistory().map(item => item.id === id ? { ...item, status: status } : item);
 saveHistory(hist);
 }
 function clearHistory() {
@@ -666,11 +656,10 @@ else break;
 }
 document.getElementById("statTotal").innerText = total;
 document.getElementById("statWinrate").innerText = winrate + "%";
-document.getElementById("statClosedSub").innerText = закрытых: ${closed.length};
-document.getElementById("statStreak").innerText = ${streak} 🔥;
-document.getElementById("accLine").innerText = Реальный винрейт: ${winrate}% • Сделок: ${total};
-document.getElementById("statsFooterPill").innerText = Обновлено: только что • Реальных сделок: ${total} (${wins}+/${losses}-);
-// Pair Rating calculated strictly from real trades
+document.getElementById("statClosedSub").innerText = "закрытых: " + closed.length;
+document.getElementById("statStreak").innerText = streak + " 🔥";
+document.getElementById("accLine").innerText = "Реальный винрейт: " + winrate + "% • Сделок: " + total;
+document.getElementById("statsFooterPill").innerText = "Обновлено: только что • Реальных сделок: " + total + " (" + wins + "+/" + losses + "-)";
 const basePairs = [
 { pair: "EUR/USD", tag: "Пробой" },
 { pair: "GBP/USD", tag: "Отбой" },
@@ -682,25 +671,47 @@ ratingEl.innerHTML = basePairs.map(bp => {
 const pTrades = closed.filter(x => x.pair.startsWith(bp.pair));
 const pWins = pTrades.filter(x => x.status === "WIN").length;
 const pct = pTrades.length > 0 ? ((pWins / pTrades.length) * 100).toFixed(1) : "0.0";
-return <div class="pair-bar-item"> <div class="pair-bar-top"> <div>${bp.pair} • ${pct}% <span class="mini-chip">${bp.tag} (${pTrades.length})</span></div> <div style="color:var(--green);">${pct}%</div> </div> <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div> </div>;
+return '' +
+'' +
+'' + bp.pair + ' • ' + pct + '% ' + bp.tag + ' (' + pTrades.length + ')' +
+'' + pct + '%' +
+'' +
+'' +
+'';
 }).join("");
-// History List
 const histEl = document.getElementById("historyList");
 if (hist.length === 0) {
-histEl.innerHTML = <div style="font-size:12px;color:var(--muted);text-align:center;padding:12px 0;">Пока 0 сигналов. Нажми «➕ Взять сигнал» в Терминале или загрузи фото в ОТС Скан.</div>;
+histEl.innerHTML = 'Пока 0 сигналов. Нажми «➕ Взять сигнал» в Терминале или загрузи фото в ОТС Скан.';
 return;
 }
 histEl.innerHTML = hist.map(item => {
 const isUp = item.dir === "CALL" || item.dir === "ВВЕРХ";
 let rightHtml = "";
 if (item.status === "WIN") {
-rightHtml = <span class="badge-plus">✔ ПЛЮС</span>;
+rightHtml = '✔ ПЛЮС';
 } else if (item.status === "LOSS") {
-rightHtml = <span class="badge-minus">✖ МИНУС</span>;
+rightHtml = '✖ МИНУС';
 } else {
-rightHtml = <div style="display:flex;gap:4px;"> <button class="res-act win" onclick="setTradeResult(${item.id}, 'WIN')">+ Плюс</button> <button class="res-act loss" onclick="setTradeResult(${item.id}, 'LOSS')">- Минус</button> </div>;
+rightHtml = '' +
+'+ Плюс' +
+'- Минус' +
+'';
 }
-return <div class="hist-item"> <div> <div style="font-size:13px;font-weight:800;">${item.pair} • ${item.tf}</div> <div style="margin-top:4px;display:flex;gap:5px;align-items:center;"> <span style="font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;background:${isUp ? 'rgba(0,224,142,0.14)' : 'rgba(255,77,94,0.14)'};color:${isUp ? '#00e08e' : '#ff4d5e'};"> ${isUp ? 'ВВЕРХ (CALL)' : 'ВНИЗ (PUT)'} </span> <span class="mini-chip">${item.pattern}</span> </div> </div> <div style="text-align:right;"> ${rightHtml} <div style="font-size:11px;color:var(--muted);margin-top:5px;">${item.entry} → ${item.target}</div> </div> </div>;
+return '' +
+'' +
+'' + item.pair + ' • ' + item.tf + '' +
+'' +
+'' +
+(isUp ? 'ВВЕРХ (CALL)' : 'ВНИЗ (PUT)') +
+'' +
+'' + item.pattern + '' +
+'' +
+'' +
+'' +
+rightHtml +
+'' + item.entry + ' → ' + item.target + '' +
+'' +
+'';
 }).join("");
 }
 function switchTab(tab, el) {
@@ -744,8 +755,9 @@ saveConfig();
 function saveConfig() {
 document.getElementById("cfgPill").innerText = "Конфигурация сохранена • AI ядро активно";
 }
-function drawCandles(canvasId, data, isScan = false) {
+function drawCandles(canvasId, data, isScan) {
 const canvas = document.getElementById(canvasId);
+if (!canvas) return;
 const ctx = canvas.getContext("2d");
 const w = canvas.width;
 const h = canvas.height;
@@ -797,8 +809,7 @@ ctx.fillRect(x, top, 6, Math.max(2, bot - top));
 if (data.ema9 && data.ema21) {
 [
 { arr: data.ema9, color: "#00d2b8" },
-{ arr: data.ema21, color: "#a85
-5f7" }
+{ arr: data.ema21, color: "#a855f7" }
 ].forEach(line => {
 ctx.beginPath();
 ctx.strokeStyle = line.color;
@@ -843,29 +854,33 @@ ctx.fillText(data.price, w - 60, curY + 3);
 async function loadTerminal() {
 const pair = document.getElementById("pairSelect").value;
 document.getElementById("newsPair").innerText = pair.replace(" OTC", "");
-const res = await fetch(/api/analyze?pair=${encodeURIComponent(pair)}&tf=${encodeURIComponent(currentTf)}&mode=${currentMode});
+try {
+const res = await fetch("/api/analyze?pair=" + encodeURIComponent(pair) + "&tf=" + encodeURIComponent(currentTf) + "&mode=" + currentMode);
 const d = await res.json();
 lastSignalData = d;
 document.getElementById("livePrice").innerText = d.price;
 const chgEl = document.getElementById("liveChange");
 chgEl.innerText = d.change;
 chgEl.style.color = d.is_up ? "#00e08e" : "#ff4d5e";
-document.getElementById("marketBadge").innerText = ● РЫНОК: ${d.market};
+document.getElementById("marketBadge").innerText = "● РЫНОК: " + d.market;
 document.getElementById("confNum").innerText = d.confidence + "%";
 const offset = 213.6 - (213.6 * d.confidence) / 100;
 document.getElementById("confCircle").setAttribute("stroke-dashoffset", offset);
 document.getElementById("confLabel").innerText = d.direction === "CALL" ? "УВЕРЕННЫЙ РОСТ" : "УВЕРЕННОЕ ПАДЕНИЕ";
-document.getElementById("rsiTag").innerText = RSI (${d.rsi}) • ${d.rsi_state};
-document.getElementById("macdTag").innerText = MACD • ${d.macd_state};
-document.getElementById("volTag").innerText = ADX (${d.adx}) • ${d.volume_state};
+document.getElementById("rsiTag").innerText = "RSI (" + d.rsi + ") • " + d.rsi_state;
+document.getElementById("macdTag").innerText = "MACD • " + d.macd_state;
+document.getElementById("volTag").innerText = "ADX (" + d.adx + ") • " + d.volume_state;
 const isUp = d.direction === "CALL";
 document.getElementById("recTitle").innerHTML =
-РЕКОМЕНДАЦИЯ: <span class="${isUp ? 'up' : 'down'}">${isUp ? 'ВВЕРХ (CALL)' : 'ВНИЗ (PUT)'}</span> • ЭКСПИРАЦИЯ: ${d.exp};
-document.getElementById("recPattern").innerText = ПАТТЕРН: ${d.pattern};
-document.getElementById("recLevels").innerText = Вход: ${d.entry} • Цель: ${d.target};
-document.getElementById("engineNote").innerText = Разработано на базе AI Quant Engine • Источник: ${d.source};
+'РЕКОМЕНДАЦИЯ: ' + (isUp ? 'ВВЕРХ (CALL)' : 'ВНИЗ (PUT)') + ' • ЭКСПИРАЦИЯ: ' + d.exp;
+document.getElementById("recPattern").innerText = "ПАТТЕРН: " + d.pattern;
+document.getElementById("recLevels").innerText = "Вход: " + d.entry + " • Цель: " + d.target;
+document.getElementById("engineNote").innerText = "Разработано на базе AI Quant Engine • Источник: " + d.source;
 drawCandles("liveChart", d, false);
 drawCandles("scanCanvas", d, true);
+} catch (err) {
+console.error(err);
+}
 renderRealStats();
 }
 async function handleImageUpload(e) {
@@ -891,14 +906,13 @@ body: JSON.stringify({ image: base64Img })
 });
 const r = await resp.json();
 const sec = ((performance.now() - t0) / 1000).toFixed(1);
-document.getElementById("scanStatusText").innerText = ✔ ЗАГРУЖЕНО ФОТО ГРАФИКА • АНАЛИЗ: ${sec} СЕК;
-document.getElementById("scanDirPill").innerText = ↑ СТАТУС: ЗАХОДИТЬ (${r.direction} • ${r.exp});
+document.getElementById("scanStatusText").innerText = "✔ ЗАГРУЖЕНО ФОТО ГРАФИКА • АНАЛИЗ: " + sec + " СЕК";
+document.getElementById("scanDirPill").innerText = "↑ СТАТУС: ЗАХОДИТЬ (" + r.direction + " • " + r.exp + ")";
 document.getElementById("scanConfBadge").innerText = r.confidence + "%";
-document.getElementById("scanConfTitle").innerText = ${r.confidence}% УВЕРЕННЫЙ СИГНАЛ;
-document.getElementById("scanMatchSub").innerText = Совпадение паттерна: ${r.match};
-document.getElementById("scanPatternTag").innerText = ПАТТЕРН: ${r.pattern};
-document.getElementById("scanTrendTag").innerText = ТРЕНД: ${r.trend};
-// Automatically log scanned signal into real statistics
+document.getElementById("scanConfTitle").innerText = r.confidence + "% УВЕРЕННЫЙ СИГНАЛ";
+document.getElementById("scanMatchSub").innerText = "Совпадение паттерна: " + r.match;
+document.getElementById("scanPatternTag").innerText = "ПАТТЕРН: " + r.pattern;
+document.getElementById("scanTrendTag").innerText = "ТРЕНД: " + r.trend;
 const hist = getHistory();
 hist.unshift({
 id: Date.now(),
@@ -915,6 +929,6 @@ saveHistory(hist);
 reader.readAsDataURL(file);
 }
 loadTerminal();
-	</script>
+    </script>
 </body>
 </html>
