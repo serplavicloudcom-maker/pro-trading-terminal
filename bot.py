@@ -250,7 +250,7 @@ def scan_chart():
         try:
             img_bytes = base64.b64decode(img_b64)
             pil_img = Image.open(io.BytesIO(img_bytes))
-            pil_img.thumbnail((600, 600))
+            pil_img.thumbnail((512, 512))
             prompt = (
                 "Ты профессиональный трейдер Smart Money & Price Action (Pocket Option, таймфрейм свечей M1 / 1 минута). "
                 "Проанализируй скриншот графика объективно и сбалансированно: "
@@ -276,10 +276,13 @@ def scan_chart():
             )
             
             resp = gemini_client.models.generate_content(
-                    model="gemini-3.5-flash",
-                    contents=[pil_img, prompt],
-                    config={"response_mime_type": "application/json"}
-                )
+                model="gemini-2.5-flash-lite",
+                contents=[pil_img, prompt],
+                config={
+                    "response_mime_type": "application/json",
+                    "thinking_config": {"thinking_budget": 0}
+                }
+            )
 
             raw = resp.text.strip()
             s_idx = raw.find("{")
