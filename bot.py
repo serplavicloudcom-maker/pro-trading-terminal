@@ -1046,7 +1046,7 @@ async function handleImageUpload(e) {
   const file = e.target.files[0];
   if (!file) return;
   const t0 = performance.now();
-  document.getElementById("scanStatusText").innerText = "⚡ AI VISION АНАЛИЗИРУЕТ ГРАФИК...";
+  document.getElementById("scanStatusText").innerText = "⚡ AI VISION СКАНИРУЕТ ТОЧКУ ВХОДА...";
 
   const reader = new FileReader();
   reader.onload = () => {
@@ -1073,7 +1073,7 @@ async function handleImageUpload(e) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ image: fastBase64 })
         });
-        if (!resp.ok) throw new Error("Ошибка сервера " + resp.status);
+        if (!resp.ok) throw new Error("Сервер " + resp.status);
         r = await resp.json();
       } catch (err) {
         document.getElementById("scanStatusText").innerText = "❌ " + err.message;
@@ -1086,84 +1086,160 @@ async function handleImageUpload(e) {
       ctx.clearRect(0, 0, w, h);
       ctx.drawImage(img, 0, 0, w, h);
 
-      const toX = pct => (Math.max(4, Math.min(86, pct || 50)) / 100) * w;
-      const toY = pct => (Math.max(8, Math.min(90, pct || 50)) / 100) * h;
+      // Soft dark vignette for crisp AI HUD contrast
+      ctx.fillStyle = "rgba(6, 11, 16, 0.24)";
+      ctx.fillRect(0, 0, w, h);
 
-      const ry1 = toY(r.res_y1 || 18);
-      const ry2 = Math.max(ry1 + 9, toY(r.res_y2 || 23));
-      ctx.fillStyle = "rgba(255, 77, 94, 0.20)";
-      ctx.fillRect(10, ry1, w - 62, ry2 - ry1);
+      const toX = pct => (Math.max(5, Math.min(94, pct || 50)) / 100) * w;
+      const toY = pct => (Math.max(8, Math.min(92, pct || 50)) / 100) * h;
+
+      // 1. Top Resistance Rectangle (Above Candles)
+      const ry1 = toY(r.res_y1 || 15);
+      const ry2 = Math.max(ry1 + 11, toY(r.res_y2 || 22));
+      ctx.fillStyle = "rgba(255, 77, 94, 0.22)";
+      ctx.fillRect(10, ry1, w - 58, ry2 - ry1);
       ctx.strokeStyle = "#ff4d5e";
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(10, ry1, w - 62, ry2 - ry1);
-      ctx.fillStyle = "#ff6b7a";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(10, ry1, w - 58, ry2 - ry1);
+      ctx.fillStyle = "#ff8592";
       ctx.font = "bold 9.5px sans-serif";
-      ctx.fillText("СОПРОТИВЛЕНИЕ (MAX)", 15, Math.max(11, ry1 - 3));
+      ctx.fillText("ЗОНА СОПРОТИВЛЕНИЯ (MAX)", 16, Math.max(12, ry1 - 3));
 
+      // 2. Bottom Support Rectangle (Below Candles)
       const sy1 = toY(r.sup_y1 || 74);
-      const sy2 = Math.max(sy1 + 9, toY(r.sup_y2 || 79));
-      ctx.fillStyle = "rgba(0, 210, 184, 0.20)";
-      ctx.fillRect(10, sy1, w - 62, sy2 - sy1);
+      const sy2 = Math.max(sy1 + 11, toY(r.sup_y2 || 81));
+      ctx.fillStyle = "rgba(0, 210, 184, 0.22)";
+      ctx.fillRect(10, sy1, w - 58, sy2 - sy1);
       ctx.strokeStyle = "#00d2b8";
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(10, sy1, w - 62, sy2 - sy1);
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(10, sy1, w - 58, sy2 - sy1);
       ctx.fillStyle = "#5eead4";
-      ctx.fillText("ПОДДЕРЖКА (MIN)", 15, Math.min(h - 4, sy2 + 11));
+      ctx.fillText("ЗОНА ПОДДЕРЖКИ (MIN)", 16, Math.min(h - 4, sy2 + 11));
 
-      const tx1 = toX(r.trend_x1 || 12);
-      const ty1 = toY(r.trend_y1 || 75);
-      const tx2 = toX(r.trend_x2 || 80);
-      const ty2 = toY(r.trend_y2 || 36);
-      ctx.save();
-      ctx.setLineDash([5, 4]);
-      ctx.strokeStyle = "#facc15";
+      const isWait = r.status === "ЖДАТЬ" || (r.confidence || 0) < 72;
+      const isUp = r.direction === "ВВЕРХ";
+      const mainColor = isWait ? "#facc15" : (isUp ? "#00e08e" : "#ff4d5e");
+
+      const ex = toX(r.entry_x || 75);
+      const ey = toY(r.entry_y || 52);
+      const tx = toX(r.target_x || 91);
+      const ty = toY(r.target_y || (isUp ? 25 : 75));
+
+      // 3. Forecast Ghost Candles + Trajectory Arrows (if valid entry)
+      if (!isWait) {
+        const steps = 3;
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          const cx = ex + (tx - ex) * t;
+          const cy = ey + (ty - ey) * t;
+          const prevY = ey + (ty - ey) * ((i - 1) / steps);
+
+          // Ghost candle wick & body
+          ctx.strokeStyle = isUp ? "rgba(0, 224, 142, 0.65)" : "rgba(255, 77, 94, 0.65)";
+          ctx.fillStyle = isUp ? "rgba(0, 224, 142, 0.35)" : "rgba(255, 77, 94, 0.35)";
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(cx, Math.min(cy, prevY) - 6);
+          ctx.lineTo(cx, Math.max(cy, prevY) + 6);
+          ctx.stroke();
+
+          const bodyTop = Math.min(cy, prevY);
+          const bodyH = Math.max(6, Math.abs(cy - prevY));
+          ctx.fillRect(cx - 3.5, bodyTop, 7, bodyH);
+          ctx.strokeRect(cx - 3.5, bodyTop, 7, bodyH);
+        }
+
+        // Dashed trajectory arrow to target
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = mainColor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+        ctx.restore();
+
+        // Arrowhead at target
+        ctx.fillStyle = mainColor;
+        ctx.beginPath();
+        if (isUp) {
+          ctx.moveTo(tx, ty - 6); ctx.lineTo(tx - 5, ty + 4); ctx.lineTo(tx + 5, ty + 4);
+        } else {
+          ctx.moveTo(tx, ty + 6); ctx.lineTo(tx - 5, ty - 4); ctx.lineTo(tx + 5, ty - 4);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 4. Sniper Reticle / Glowing Target Circle at Entry Point
+      ctx.strokeStyle = mainColor;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(tx1, ty1);
-      ctx.lineTo(tx2, ty2);
+      ctx.arc(ex, ey, 11, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.restore();
-
-      ctx.fillStyle = "#facc15";
-      ctx.font = "bold 9px sans-serif";
-      ctx.fillText("ЛИНИЯ ТРЕНДА", (tx1 + tx2) / 2 - 32, (ty1 + ty2) / 2 - 6);
-
-      const ex = toX(r.entry_x || 80);
-      const ey = toY(r.entry_y || 38);
-      const isUp = r.direction === "ВВЕРХ";
-      ctx.fillStyle = isUp ? "#00e08e" : "#ff4d5e";
-      ctx.beginPath();
-      ctx.arc(ex, ey, 4.5, 0, Math.PI * 2);
-      ctx.fill();
 
       ctx.beginPath();
-      if (isUp) {
-        ctx.moveTo(ex, ey - 22);
-        ctx.lineTo(ex - 7, ey - 9);
-        ctx.lineTo(ex + 7, ey - 9);
-      } else {
-        ctx.moveTo(ex, ey + 22);
-        ctx.lineTo(ex - 7, ey + 9);
-        ctx.lineTo(ex + 7, ey + 9);
-      }
-      ctx.closePath();
+      ctx.moveTo(ex - 16, ey); ctx.lineTo(ex - 6, ey);
+      ctx.moveTo(ex + 6, ey); ctx.lineTo(ex + 16, ey);
+      ctx.moveTo(ex, ey - 16); ctx.lineTo(ex, ey - 6);
+      ctx.moveTo(ex, ey + 6); ctx.lineTo(ex, ey + 16);
+      ctx.stroke();
+
+      ctx.fillStyle = mainColor;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 3.5, 0, Math.PI * 2);
       ctx.fill();
 
-      const labelX = Math.max(12, Math.min(w - 135, ex - 65));
-      const labelY = isUp ? Math.max(18, ey - 40) : Math.min(h - 20, ey + 25);
-      ctx.fillStyle = "rgba(8, 13, 17, 0.88)";
-      ctx.fillRect(labelX, labelY, 122, 16);
-      ctx.fillStyle = isUp ? "#00e08e" : "#ff4d5e";
+      // 5. Floating Direction Badge Above Reticle
+      const badgeW = isWait ? 132 : 124;
+      const bx = Math.max(12, Math.min(w - badgeW - 8, ex - badgeW / 2));
+      const by = Math.max(14, ey - 38);
+      ctx.fillStyle = "rgba(8, 13, 18, 0.92)";
+      ctx.fillRect(bx, by, badgeW, 18);
+      ctx.strokeStyle = mainColor;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(bx, by, badgeW, 18);
+
+      ctx.fillStyle = mainColor;
       ctx.font = "bold 9.5px sans-serif";
-      ctx.fillText((isUp ? "▲ ВХОД ВВЕРХ " : "▼ ВХОД ВНИЗ ") + (r.exp || "10 МИН"), labelX + 5, labelY + 11);
+      const badgeText = isWait
+        ? "🕒 ЖДАТЬ • ФЛЭТ"
+        : ((isUp ? "▲ ВВЕРХ " : "▼ ВНИЗ ") + (r.exp || "10 МИН"));
+      ctx.fillText(badgeText, bx + 8, by + 12.5);
 
-      document.getElementById("scanStatusText").innerText = "✔ РАЗМЕТКА ЗАВЕРШЕНА • АНАЛИЗ: " + sec + " СЕК";
-      document.getElementById("scanDirPill").innerText = (isUp ? "↑" : "↓") + " СТАТУС: ЗАХОДИТЬ (" + r.direction + " • " + (r.exp || "10 МИН") + ")";
-      document.getElementById("scanConfBadge").innerText = r.confidence + "%";
-      document.getElementById("scanConfTitle").innerText = r.confidence + "% УВЕРЕННЫЙ СИГНАЛ";
-      document.getElementById("scanMatchSub").innerText = "Совпадение паттерна: " + r.match;
-      document.getElementById("scanPatternTag").innerText = "ПАТТЕРН: " + r.pattern;
-      document.getElementById("scanTrendTag").innerText = "ТРЕНД: " + r.trend;
+      // Update UI Cards
+      const goPill = document.getElementById("scanDirPill");
+      const waitPill = goPill.nextElementSibling;
+      if (isWait) {
+        document.getElementById("scanStatusText").innerText = "⚠️ НЕТ ХОРОШЕЙ ТОЧКИ ВХОДА • АНАЛИЗ: " + sec + " СЕК";
+        goPill.style.opacity = "0.45";
+        goPill.innerText = "↑ ЗАХОДИТЬ";
+        if (waitPill) {
+          waitPill.style.borderColor = "#facc15";
+          waitPill.style.color = "#facc15";
+          waitPill.style.background = "rgba(250, 204, 21, 0.14)";
+          waitPill.innerText = "🕒 СТАТУС: ЖДАТЬ (НЕТ ТОЧКИ)";
+        }
+      } else {
+        document.getElementById("scanStatusText").innerText = "✔ ТОЧКА ВХОДА НАЙДЕНА • АНАЛИЗ: " + sec + " СЕК";
+        goPill.style.opacity = "1";
+        goPill.innerText = (isUp ? "↑" : "↓") + " СТАТУС: ЗАХОДИТЬ (" + r.direction + " • " + (r.exp || "10 МИН") + ")";
+        if (waitPill) {
+          waitPill.style.borderColor = "var(--border)";
+          waitPill.style.color = "var(--muted)";
+          waitPill.style.background = "var(--card-inner)";
+          waitPill.innerText = "🕒 ЖДАТЬ";
+        }
+      }
+
+      document.getElementById("scanConfBadge").innerText = (r.confidence || 0) + "%";
+      document.getElementById("scanConfBadge").style.borderColor = mainColor;
+      document.getElementById("scanConfBadge").style.color = mainColor;
+      document.getElementById("scanConfTitle").innerText = (r.confidence || 0) + "% " + (isWait ? "СЛАБЫЙ СИГНАЛ (ПРОПУСК)" : "УВЕРЕННЫЙ СИГНАЛ");
+      document.getElementById("scanMatchSub").innerText = "Совпадение паттерна: " + (r.match || "Среднее");
+      document.getElementById("scanPatternTag").innerText = "ПАТТЕРН: " + (r.pattern || "АНАЛИЗ");
+      document.getElementById("scanTrendTag").innerText = "ТРЕНД: " + (r.trend || "РЫНОК");
 
       let reasonBox = document.getElementById("scanReasonBox");
       if (!reasonBox) {
@@ -1172,20 +1248,22 @@ async function handleImageUpload(e) {
         reasonBox.style.cssText = "margin-top:10px;padding:9px 11px;border-radius:10px;background:#0b1218;border:1px solid #1d2c38;font-size:11.5px;line-height:1.45;color:#c7d5e0;";
         document.getElementById("scanTrendTag").parentElement.parentElement.appendChild(reasonBox);
       }
-      reasonBox.innerHTML = "🧠 <b>Почему " + r.direction + " (" + (r.exp || "10 МИН") + "):</b> " + (r.reason || "Цена отбилась от уровня с подтверждением тренда.");
+      reasonBox.innerHTML = "🧠 <b>Логика AI:</b> " + (r.reason || "Анализ завершен.");
 
-      const hist = getHistory();
-      hist.unshift({
-        id: Date.now(),
-        pair: r.pair || "OTC SCAN",
-        tf: (r.exp || "10 МИН").toLowerCase().replace(" мин", "м"),
-        dir: isUp ? "CALL" : "PUT",
-        pattern: "ОТС Скан • " + (r.pattern || "Паттерн"),
-        entry: r.entry || "1.08450",
-        target: r.target || "1.08485",
-        status: "OPEN"
-      });
-      saveHistory(hist);
+      if (!isWait) {
+        const hist = getHistory();
+        hist.unshift({
+          id: Date.now(),
+          pair: r.pair || "OTC SCAN",
+          tf: (r.exp || "10 МИН").toLowerCase().replace(" мин", "м"),
+          dir: isUp ? "CALL" : "PUT",
+          pattern: "ОТС Скан • " + (r.pattern || "Паттерн"),
+          entry: r.entry || "1.08450",
+          target: r.target || "1.08485",
+          status: "OPEN"
+        });
+        saveHistory(hist);
+      }
     };
     img.src = reader.result;
   };
@@ -1416,56 +1494,74 @@ def scan_chart():
     if "," in img_b64:
         img_b64 = img_b64.split(",", 1)[1]
 
-    if gemini_client and img_b64:
+    if not gemini_client:
+        return jsonify({
+            "pair": "NO KEY", "status": "ЖДАТЬ", "direction": "НЕТ ВХОДА", "exp": "10 МИН",
+            "confidence": 0, "match": "Нет ключа", "pattern": "ДОБАВЬ GEMINI_API_KEY",
+            "trend": "ОШИБКА ENV", "entry": "-", "target": "-",
+            "reason": "На Render в Environment не добавлен GEMINI_API_KEY."
+        })
+
+    if img_b64:
         try:
             img_bytes = base64.b64decode(img_b64)
             pil_img = Image.open(io.BytesIO(img_bytes))
             pil_img.thumbnail((900, 900))
             prompt = (
-                "Ты профессиональный трейдер Price Action (Pocket Option, таймфрейм свечей M1 / 1 минута). "
-                "Проанализируй график и верни СТРОГО валидный JSON без markdown. "
-                "ВАЖНО по координатам (строго от 0 до 100 внутри области свечей, не залезая на правую шкалу цен x>86): "
-                "- res_y1, res_y2: точная узкая зона (высота 4-6%) по самым верхним теням/максимумам свечей (Сопротивление MAX). "
-                "- sup_y1, sup_y2: точная узкая зона (высота 4-6%) по самым нижним теням/минимумам свечей (Поддержка MIN). "
-                "- trend_x1, trend_y1, trend_x2, trend_y2: прямая линия тренда строго по минимумам (при росте) или максимумам (при падении) свечей, от x=10 до x=82. "
-                "- entry_x, entry_y: точные координаты кончика последней текущей свечи (x около 78-84). "
-                "- exp: оптимальная экспирация строго из списка ['5 МИН', '7 МИН', '10 МИН', '15 МИН', '20 МИН']. "
-                "Формат JSON: "
-                '{"pair": "пару со скрина или EUR/USD OTC", "direction": "ВВЕРХ" или "ВНИЗ", '
-                '"exp": "7 МИН", "confidence": 88, "match": "Высокое", '
-                '"pattern": "ПРОБОЙ + ОТКАТ" или "ОТБОЙ ОТ УРОВНЯ" или "ТРЕНДОВЫЙ ИМПУЛЬС", '
-                '"trend": "ВОСХОДЯЩИЙ" или "НИСХОДЯЩИЙ", '
-                '"entry": "текущая цена", "target": "целевая цена", '
-                '"reason": "Четко в 2 предложениях: почему вход ВВЕРХ/ВНИЗ, от какого уровня отбилась/пробила цена и нужно ли ждать легкого отката к желтой линии тренда или заходить сразу.", '
-                '"res_y1": 18, "res_y2": 23, "sup_y1": 74, "sup_y2": 79, '
-                '"trend_x1": 12, "trend_y1": 75, "trend_x2": 80, "trend_y2": 36, '
-                '"entry_x": 80, "entry_y": 38}'
+                "Ты элитный трейдер-аналитик Smart Money & Price Action (Pocket Option, таймфрейм свечей M1 / 1 минута). "
+                "Проанализируй скриншот графика максимально честно и строго. "
+                "ПРАВИЛА ФИЛЬТРАЦИИ: "
+                "- Если на графике узкий флэт, хаотичные тени, цена зажата в середине диапазона или нет четкого подтверждения от уровня — ставь status: 'ЖДАТЬ' и confidence ниже 68! "
+                "- Ставь status: 'ЗАХОДИТЬ' ТОЛЬКО если есть явный отбой от сильного уровня, пробой с ретестом или четкий импульс по тренду (confidence 80-96). "
+                "КООРДИНАТЫ (строго от 0 до 100 внутри области свечей, x не больше 82): "
+                "- res_y1, res_y2: горизонтальная зона сопротивления НАД верхними тенями свечей (высота 5-7%). "
+                "- sup_y1, sup_y2: горизонтальная зона поддержки ПОД нижними тенями свечей (высота 5-7%). "
+                "- entry_x, entry_y: точные координаты кончика последней свечи (точка прицела, x от 72 до 80). "
+                "- target_x, target_y: куда придет цена через время экспирации (x от 86 до 94, y выше при ВВЕРХ или ниже при ВНИЗ). "
+                "- exp: оптимальная экспирация строго из ['5 МИН', '7 МИН', '10 МИН', '15 МИН', '20 МИН']. "
+                "Верни ТОЛЬКО чистый JSON: "
+                '{"pair": "пара со скрина или EUR/USD OTC", '
+                '"status": "ЗАХОДИТЬ" или "ЖДАТЬ", '
+                '"direction": "ВВЕРХ" или "ВНИЗ", '
+                '"exp": "7 МИН", "confidence": 89, "match": "Высокое" или "Низкое", '
+                '"pattern": "ПРОБОЙ + РЕТЕСТ" или "ОТБОЙ ОТ ПОДДЕРЖКИ" или "ФЛЭТ / НЕТ ТОЧКИ", '
+                '"trend": "ВОСХОДЯЩИЙ" или "НИСХОДЯЩИЙ" или "БОКОВИК", '
+                '"entry": "цена входа", "target": "целевая цена", '
+                '"reason": "Четко в 2 предложениях: почему сейчас ЗАХОДИТЬ или ЖДАТЬ, как цена реагирует на прямоугольную зону поддержки/сопротивления и куда ожидается движение.", '
+                '"res_y1": 16, "res_y2": 22, "sup_y1": 74, "sup_y2": 80, '
+                '"entry_x": 76, "entry_y": 52, "target_x": 91, "target_y": 26}'
             )
-            resp = gemini_client.models.generate_content(
-                model="gemini-2.5-flash",
-                contents=[pil_img, prompt]
-            )
-            raw = resp.text.strip().replace("```json", "").replace("```", "").strip()
+            try:
+                resp = gemini_client.models.generate_content(
+                    model="gemini-2.5-flash",
+                    contents=[pil_img, prompt],
+                    config={"response_mime_type": "application/json"}
+                )
+            except Exception:
+                resp = gemini_client.models.generate_content(
+                    model="gemini-2.0-flash",
+                    contents=[pil_img, prompt],
+                    config={"response_mime_type": "application/json"}
+                )
+
+            raw = resp.text.strip()
+            s_idx = raw.find("{")
+            e_idx = raw.rfind("}")
+            if s_idx != -1 and e_idx != -1:
+                raw = raw[s_idx:e_idx + 1]
             parsed = json.loads(raw)
             return jsonify(parsed)
         except Exception as e:
-            print("Gemini Vision error:", e)
+            err_msg = str(e)
+            print("Gemini Vision error:", err_msg)
+            return jsonify({
+                "pair": "API ERROR", "status": "ЖДАТЬ", "direction": "ВВЕРХ", "exp": "10 МИН",
+                "confidence": 0, "match": "Ошибка API", "pattern": "ОШИБКА GEMINI API",
+                "trend": "ПРОВЕРЬ КЛЮЧ", "entry": "-", "target": "-",
+                "reason": f"Сбой API: {err_msg}"
+            })
 
-    return jsonify({
-        "pair": "EUR/USD OTC",
-        "direction": "ВВЕРХ",
-        "exp": "10 МИН",
-        "confidence": 91,
-        "match": "Высокое",
-        "pattern": "ПРОБОЙ + ОТКАТ",
-        "trend": "ВОСХОДЯЩИЙ",
-        "entry": "1.08450",
-        "target": "1.08485",
-        "reason": "Цена движется вдоль восходящей трендовой линии после отбоя от нижней зоны поддержки. Рекомендуется вход на повышение после касания желтой линии тренда.",
-        "res_y1": 18, "res_y2": 23, "sup_y1": 74, "sup_y2": 79,
-        "trend_x1": 12, "trend_y1": 75, "trend_x2": 80, "trend_y2": 36,
-        "entry_x": 80, "entry_y": 38
-    })
+    return jsonify({"error": "Нет изображения"}), 400
 
 if bot:
     @bot.message_handler(commands=["start"])
