@@ -1064,6 +1064,16 @@ HTML_PAGE = r"""<!DOCTYPE html>
         document.getElementById("recPattern").innerText = "ПАТТЕРН: " + d.pattern;
         document.getElementById("recLevels").innerText = "Вход: " + d.entry + " • Цель: " + d.target;
         document.getElementById("engineNote").innerText = "Разработано на базе AI Quant Engine • Источник: " + d.source;
+        const nb = document.getElementById("newsBanner");
+        if (d.news_blocked) {
+          nb.style.borderColor = "#ff4d5e";
+          nb.style.background = "rgba(255, 77, 94, 0.12)";
+          nb.innerHTML = '<span>⚠️</span><div>ЭКОН. ФОН: <span style="color:#ff4d5e;font-weight:800;">' + d.news_text + '</span></div>';
+        } else {
+          nb.style.borderColor = "rgba(0, 210, 184, 0.35)";
+          nb.style.background = "rgba(0, 210, 184, 0.08)";
+          nb.innerHTML = '<span>🗓</span><div>ЭКОН. ФОН: <span class="hl">' + d.news_text + '</span></div>';
+        }
 
         drawCandles("liveChart", d, false);
         drawCandles("scanCanvas", d, true);
@@ -1129,6 +1139,37 @@ HTML_PAGE = r"""<!DOCTYPE html>
 </html>
 """
 TF_MAP = {"1м": "1min", "3м": "5min", "5м": "5min", "10м": "15min", "15м": "15min"}
+from datetime import datetime, timezone
+
+NEWS_CACHE = {"ts": 0, "events": []}
+
+def check_news_guard(pair):
+    if "OTC" in pair:
+        return {"blocked": False, "text": f"СПОКОЙНЫЙ • OTC РЫНОК НЕ ЗАВИСИТ ОТ НОВОСТЕЙ ({pair})"}
+    now = time.time()
+    if now - NEWS_CACHE["ts"] > 1800:
+        try:
+            r = requests.get("https://faireconomy.media", timeout=5).json()
+            NEWS_CACHE["events"] = r
+            NEWS_CACHE["ts"] = now
+        except Exception:
+            pass
+
+    currencies = pair.split("/")
+    now_dt = datetime.now(timezone.utc)
+    for ev in NEWS_CACHE["events"]:
+        if ev.get("impact") == "High" and ev.get("country") in currencies:
+            try:
+                ev_dt = datetime.fromisoformat(ev["date"]).astimezone(timezone.utc)
+                diff_min = abs((ev_dt - now_dt).total_seconds()) / 60.0
+                if diff_min <= 15:
+                    return {
+                        "blocked": True,
+                        "text": f"ОСТОРОЖНО! ЧЕРЕЗ {int(diff_min)} МИН: {ev['title']} ({ev['country']})"
+                    }
+            except Exception:
+                continue
+    return {"blocked": False, "text": f"СПОКОЙНЫЙ • НЕТ ВАЖНЫХ НОВОСТЕЙ ({pair})"}
 
 def calc_rsi(closes, period=14):
     if len(closes) < period + 1:
