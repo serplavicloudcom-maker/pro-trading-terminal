@@ -7,7 +7,7 @@ import hashlib
 import base64
 import threading
 import requests
-import telebotа
+import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 from flask import Flask, request, jsonify, Response
 from PIL import Image
