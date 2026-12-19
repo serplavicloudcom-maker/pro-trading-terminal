@@ -778,25 +778,8 @@ HTML_PAGE = r"""<!DOCTYPE html>
 
     function recordSignal() {
       if (!lastSignalData) return;
-      const hist = getHistory();
-      hist.unshift({
-        id: Date.now(),
-        pair: lastSignalData.pair,
-        tf: currentTf,
-        dir: lastSignalData.direction,
-        pattern: lastSignalData.direction === "CALL" ? "Пробой уровня" : "Отбой от уровня",
-        entry: lastSignalData.price,
-        target: lastSignalData.target,
-        status: "OPEN"
-      });
-      saveHistory(hist);
-      alert("Сигнал добавлен в реальную статистику! Отметь + или - во вкладке «Статистика» после закрытия сделки.");
-    }
-
-    function setTradeResult(id, status) {
-      const hist = getHistory().map(item => item.id === id ? Object.assign({}, item, { status: status }) : item);
-      saveHistory(hist);
-    }
+      
+      
 
     function clearHistory() {
       if (confirm("Очистить всю реальную статистику сделок?")) {
@@ -1112,14 +1095,23 @@ HTML_PAGE = r"""<!DOCTYPE html>
           ctx.clearRect(0, 0, w, h);
           ctx.drawImage(img, 0, 0, w, h);
 
-          const resp = await fetch("/api/scan", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ image: fastBase64 })
-          });
-          const r = await resp.json();
-
-          const r = await resp.json();
+          let r;
+          try {
+            const resp = await fetch("/api/scan", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ image: fastBase64 })
+            });
+            if (!resp.ok) throw new Error("Сервер " + resp.status);
+            r = await resp.json();
+          } catch (err) {
+            document.getElementById("scanStatusText").innerText = "❌ " + err.message;
+            e.target.value = "";
+            return;
+          }
+          e.target.value = "";
+ 
+          
           const sec = ((performance.now() - t0) / 1000).toFixed(1);
 
           ctx.clearRect(0, 0, w, h);
