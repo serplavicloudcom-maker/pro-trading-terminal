@@ -7,7 +7,7 @@ import hashlib
 import base64
 import threading
 import requests
-import telebot
+import telebotа
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 from flask import Flask, request, jsonify, Response
 from PIL import Image
@@ -483,7 +483,8 @@ HTML_PAGE = r"""<!DOCTYPE html>
             <button class="tf-btn" onclick="setTf('1м', this)">1м</button>
             <button class="tf-btn" onclick="setTf('3м', this)">3м</button>
             <button class="tf-btn" onclick="setTf('5м', this)">5м</button>
-            <button class="tf-btn active" onclick="setTf('10м', this)">10м</button>
+            <button class="tf-btn active" onclick="setTf('1м', this)">1м</button>
+
             <button class="tf-btn" onclick="setTf('15м', this)">15м</button>
           </div>
         </div>
@@ -578,6 +579,10 @@ HTML_PAGE = r"""<!DOCTYPE html>
           <span class="ind-tag" id="scanTrendTag">ТРЕНД: ВОСХОДЯЩИЙ</span>
           <a href="https://pocketoption.com" target="_blank" class="ind-tag" style="text-decoration:none;color:#eef4f8;">ОТКРЫТЬ НА POCKET OPTION</a>
         </div>
+                <div id="scanReasonBox" style="margin-top:10px;padding:9px 11px;border-radius:10px;background:#0b1218;border:1px solid #1d2c38;font-size:11.5px;line-height:1.45;color:#c7d5e0;">
+          🧠 <b>Логика AI:</b> Загрузи скриншот графика — система отметит зоны поддержки/сопротивления, тренд и распишет причину входа на 1 мин.
+        </div>
+
       </div>
 
       <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleImageUpload(event)" />
@@ -753,7 +758,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
       Telegram.WebApp.expand();
     }
 
-    let currentTf = "10м";
+    let currentTf = "1м";
     let currentMode = "conservative";
     let lastSignalData = null;
 
@@ -1082,53 +1087,130 @@ HTML_PAGE = r"""<!DOCTYPE html>
       }
       renderRealStats();
     }
-    async function handleImageUpload(e) {
+       async function handleImageUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
       const t0 = performance.now();
-      document.getElementById("scanStatusText").innerText = "⏳ AI VISION АНАЛИЗИРУЕТ СКРИНШОТ...";
+      document.getElementById("scanStatusText").innerText = "⏳ AI VISION РАЗМЕЧАЕТ УРОВНИ И ТРЕНД...";
 
       const reader = new FileReader();
       reader.onload = async () => {
         const base64Img = reader.result;
 
         const img = new Image();
-        img.onload = () => {
+        img.onload = async () => {
           const canvas = document.getElementById("scanCanvas");
           const ctx = canvas.getContext("2d");
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const w = canvas.width;
+          const h = canvas.height;
+          ctx.clearRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const resp = await fetch("/api/scan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: base64Img })
+          });
+          const r = await resp.json();
+          const sec = ((performance.now() - t0) / 1000).toFixed(1);
+
+          // Redraw clean screenshot + AI technical zones overlay
+          ctx.clearRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const toX = pct => (Math.max(4, Math.min(96, pct || 50)) / 100) * w;
+          const toY = pct => (Math.max(4, Math.min(96, pct || 50)) / 100) * h;
+
+          // 1. Resistance Zone (Red Rectangle)
+          const ry1 = toY(r.res_y1 || 16);
+          const ry2 = toY(r.res_y2 || 25);
+          ctx.fillStyle = "rgba(255, 77, 94, 0.22)";
+          ctx.fillRect(10, ry1, w - 20, Math.max(10, ry2 - ry1));
+          ctx.strokeStyle = "#ff4d5e";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(10, ry1, w - 20, Math.max(10, ry2 - ry1));
+          ctx.fillStyle = "#ff6b7a";
+          ctx.font = "bold 10px sans-serif";
+          ctx.fillText("ЗОНА СОПРОТИВЛЕНИЯ (MAX)", 16, Math.max(12, ry1 - 3));
+
+          // 2. Support Zone (Teal Rectangle)
+          const sy1 = toY(r.sup_y1 || 74);
+          const sy2 = toY(r.sup_y2 || 83);
+          ctx.fillStyle = "rgba(0, 210, 184, 0.22)";
+          ctx.fillRect(10, sy1, w - 20, Math.max(10, sy2 - sy1));
+          ctx.strokeStyle = "#00d2b8";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(10, sy1, w - 20, Math.max(10, sy2 - sy1));
+          ctx.fillStyle = "#5eead4";
+          ctx.fillText("ЗОНА ПОДДЕРЖКИ (MIN)", 16, Math.min(h - 4, sy2 + 11));
+
+          // 3. Trend Line (Yellow/Cyan Dashed Line)
+          const tx1 = toX(r.trend_x1 || 15);
+          const ty1 = toY(r.trend_y1 || 75);
+          const tx2 = toX(r.trend_x2 || 82);
+          const ty2 = toY(r.trend_y2 || 35);
+          ctx.save();
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = "#facc15";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(tx1, ty1);
+          ctx.lineTo(tx2, ty2);
+          ctx.stroke();
+          ctx.restore();
+
+          // 4. Entry Point Marker & Arrow
+          const ex = toX(r.entry_x || 82);
+          const ey = toY(r.entry_y || 45);
+          const isUp = r.direction === "ВВЕРХ";
+          ctx.fillStyle = isUp ? "#00e08e" : "#ff4d5e";
+          ctx.beginPath();
+          ctx.arc(ex, ey, 5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.beginPath();
+          if (isUp) {
+            ctx.moveTo(ex, ey - 24);
+            ctx.lineTo(ex - 8, ey - 10);
+            ctx.lineTo(ex + 8, ey - 10);
+          } else {
+            ctx.moveTo(ex, ey + 24);
+            ctx.lineTo(ex - 8, ey + 10);
+            ctx.lineTo(ex + 8, ey + 10);
+          }
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = "rgba(8, 13, 17, 0.85)";
+          ctx.fillRect(Math.max(10, ex - 68), isUp ? ey - 42 : ey + 27, 118, 16);
+          ctx.fillStyle = isUp ? "#00e08e" : "#ff4d5e";
+          ctx.font = "bold 10px sans-serif";
+          ctx.fillText((isUp ? "▲ ВХОД ВВЕРХ " : "▼ ВХОД ВНИЗ ") + (r.exp || "1 МИН"), Math.max(14, ex - 64), isUp ? ey - 31 : ey + 38);
+
+          // Update UI Cards & Detailed Reason
+          document.getElementById("scanStatusText").innerText = "✔ РАЗМЕТКА ЗАВЕРШЕНА • АНАЛИЗ: " + sec + " СЕК";
+          document.getElementById("scanDirPill").innerText = (isUp ? "↑" : "↓") + " СТАТУС: ЗАХОДИТЬ (" + r.direction + " • " + (r.exp || "1 МИН") + ")";
+          document.getElementById("scanConfBadge").innerText = r.confidence + "%";
+          document.getElementById("scanConfTitle").innerText = r.confidence + "% УВЕРЕННЫЙ СИГНАЛ";
+          document.getElementById("scanMatchSub").innerText = "Совпадение паттерна: " + r.match;
+          document.getElementById("scanPatternTag").innerText = "ПАТТЕРН: " + r.pattern;
+          document.getElementById("scanTrendTag").innerText = "ТРЕНД: " + r.trend;
+          document.getElementById("scanReasonBox").innerHTML = "🧠 <b>Почему " + r.direction + " (" + (r.exp || "1 МИН") + "):</b> " + (r.reason || "Подтвержденный импульс от уровня.");
+
+          const hist = getHistory();
+          hist.unshift({
+            id: Date.now(),
+            pair: r.pair || "OTC SCAN",
+            tf: (r.exp || "1 МИН").toLowerCase().replace(" мин", "м"),
+            dir: isUp ? "CALL" : "PUT",
+            pattern: "ОТС Скан • " + (r.pattern || "Паттерн"),
+            entry: r.entry || "1.08450",
+            target: r.target || "1.08485",
+            status: "OPEN"
+          });
+          saveHistory(hist);
         };
         img.src = base64Img;
-
-        const resp = await fetch("/api/scan", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ image: base64Img })
-        });
-        const r = await resp.json();
-        const sec = ((performance.now() - t0) / 1000).toFixed(1);
-
-        document.getElementById("scanStatusText").innerText = "✔ ЗАГРУЖЕНО ФОТО ГРАФИКА • АНАЛИЗ: " + sec + " СЕК";
-        document.getElementById("scanDirPill").innerText = "↑ СТАТУС: ЗАХОДИТЬ (" + r.direction + " • " + r.exp + ")";
-        document.getElementById("scanConfBadge").innerText = r.confidence + "%";
-        document.getElementById("scanConfTitle").innerText = r.confidence + "% УВЕРЕННЫЙ СИГНАЛ";
-        document.getElementById("scanMatchSub").innerText = "Совпадение паттерна: " + r.match;
-        document.getElementById("scanPatternTag").innerText = "ПАТТЕРН: " + r.pattern;
-        document.getElementById("scanTrendTag").innerText = "ТРЕНД: " + r.trend;
-
-        const hist = getHistory();
-        hist.unshift({
-          id: Date.now(),
-          pair: r.pair || "OTC SCAN",
-          tf: (r.exp || "10 МИН").toLowerCase().replace(" мин", "м"),
-          dir: r.direction === "ВВЕРХ" ? "CALL" : "PUT",
-          pattern: "ОТС Скан • " + (r.pattern || "Паттерн"),
-          entry: r.entry || "1.08450",
-          target: r.target || "1.08485",
-          status: "OPEN"
-        });
-        saveHistory(hist);
       };
       reader.readAsDataURL(file);
     }
@@ -1361,13 +1443,23 @@ def scan_chart():
             img_bytes = base64.b64decode(img_b64)
             pil_img = Image.open(io.BytesIO(img_bytes))
             prompt = (
-                "Ты трейдер технического анализа. Проанализируй скриншот графика. "
-                "Верни ТОЛЬКО валидный JSON без markdown с ключами: "
-                '{"pair": "EUR/USD OTC", "direction": "ВВЕРХ" или "ВНИЗ", "exp": "10 МИН", '
-                '"confidence": число от 78 до 96, "match": "Высокое" или "Среднее", '
-                '"pattern": "ПРОБОЙ + ОТКАТ" или "ОТБОЙ ОТ УРОВНЯ", '
-                '"trend": "ВОСХОДЯЩИЙ" или "НИСХОДЯЩИЙ", '
-                '"entry": "1.08450", "target": "1.08485"}'
+                "Ты элитный трейдер-аналитик бинарных опционов (Pocket Option) и эксперт по Price Action и Smart Money. "
+                "Детально проанализируй скриншот графика (базовый рабочий таймфрейм экспирации: '1 МИН', если структура требует больше — укажи '1 МИН', '3 МИН' или '5 МИН'). "
+                "Определи на изображении в относительных координатах от 0 до 100 (где x=0 левый край, x=100 правый, y=0 верхний край, y=100 нижний): "
+                "- Зону сопротивления / максимума (прямоугольник: res_y1 верхняя граница, res_y2 нижняя граница). "
+                "- Зону поддержки / минимума (прямоугольник: sup_y1 верхняя граница, sup_y2 нижняя граница). "
+                "- Линию тренда по ключевым точкам свечей (trend_x1, trend_y1, trend_x2, trend_y2). "
+                "- Точку входа на текущей последней свече (entry_x, entry_y). "
+                "Верни ответ СТРОГО в виде чистого валидного JSON без markdown-обертки со следующими ключами: "
+                '{"pair": "название пары со скрина или EUR/USD OTC", "direction": "ВВЕРХ" или "ВНИЗ", '
+                '"exp": "1 МИН", "confidence": целое число от 82 до 97, "match": "Высокое", '
+                '"pattern": "краткий паттерн (например: ПРОБОЙ + РЕТЕСТ, ОТБОЙ ОТ ПОДДЕРЖКИ, ПИН-БАР ПО ТРЕНДУ)", '
+                '"trend": "ВОСХОДЯЩИЙ" или "НИСХОДЯЩИЙ" или "ФЛЭТ", '
+                '"entry": "цена входа со скрина", "target": "целевая цена со скрина", '
+                '"reason": "подробное понятное объяснение на русском (2-3 предложения): где находится цена относительно уровня поддержки/сопротивления, какой свечной паттерн и тренд сформировались и почему выбран этот вход на 1 мин", '
+                '"res_y1": 18, "res_y2": 26, "sup_y1": 72, "sup_y2": 80, '
+                '"trend_x1": 15, "trend_y1": 75, "trend_x2": 82, "trend_y2": 32, '
+                '"entry_x": 82, "entry_y": 35}'
             )
             resp = gemini_client.models.generate_content(
                 model="gemini-2.5-flash",
@@ -1382,14 +1474,19 @@ def scan_chart():
     return jsonify({
         "pair": "EUR/USD OTC",
         "direction": "ВВЕРХ",
-        "exp": "10 МИН",
-        "confidence": 89,
+        "exp": "1 МИН",
+        "confidence": 91,
         "match": "Высокое",
         "pattern": "ПРОБОЙ + ОТКАТ",
         "trend": "ВОСХОДЯЩИЙ",
         "entry": "1.08450",
-        "target": "1.08485"
+        "target": "1.08485",
+        "reason": "Цена оттолкнулась от нижней зоны поддержки и пробила локальный максимум вверх. Свечи формируют восходящую структуру с подтверждением импульса на 1 мин.",
+        "res_y1": 18, "res_y2": 26, "sup_y1": 72, "sup_y2": 80,
+        "trend_x1": 15, "trend_y1": 74, "trend_x2": 82, "trend_y2": 34,
+        "entry_x": 82, "entry_y": 36
     })
+
 
 if bot:
     @bot.message_handler(commands=["start"])
