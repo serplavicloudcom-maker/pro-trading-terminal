@@ -1118,6 +1118,8 @@ HTML_PAGE = r"""<!DOCTYPE html>
             body: JSON.stringify({ image: fastBase64 })
           });
           const r = await resp.json();
+
+          const r = await resp.json();
           const sec = ((performance.now() - t0) / 1000).toFixed(1);
 
           ctx.clearRect(0, 0, w, h);
