@@ -1279,8 +1279,11 @@ def analyze():
     entry_low = round(last_price - spread, digits)
     entry_high = round(last_price + spread, digits)
     target = round(last_price + (spread * 3.5 if is_bullish else -spread * 3.5), digits)
-
+    news_info = check_news_guard(pair)
     return jsonify({
+        "news_blocked": news_info["blocked"],
+        "news_text": news_info["text"],
+ 
         "pair": pair,
         "source": source,
         "market": "OTC" if "OTC" in pair else "LIVE",
