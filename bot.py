@@ -1483,7 +1483,7 @@ def scan_chart():
                 '"entry_x": 80, "entry_y": 38}'
             )
             resp = gemini_client.models.generate_content(
-                model="gemini-2.5-flash",
+                model="gemini-3.5-flash",
                 contents=[pil_img, prompt]
             )
             raw = resp.text.strip().replace("```json", "").replace("```", "").strip()
