@@ -1128,7 +1128,6 @@ HTML_PAGE = r"""<!DOCTYPE html>
 </body>
 </html>
 """
-
 TF_MAP = {"1м": "1min", "3м": "5min", "5м": "5min", "10м": "15min", "15м": "15min"}
 
 def calc_rsi(closes, period=14):
@@ -1306,89 +1305,6 @@ def analyze():
         "ema21": [round(x, digits) for x in ema21[-32:]]
     })
 
-        except Exception as e:
-            print("TwelveData error:", e)
-
-    if not candles:
-        source = "FALLBACK"
-        base = 1.08452 if "EUR/USD" in pair else (1.26420 if "GBP/USD" in pair else (152.40 if "JPY" in pair else 0.6540))
-        step = 0.00016 if base < 10 else 0.035
-        cur = base - step * 10
-        for i in range(45):
-            o = cur
-            delta = step * (1.15 if i % 3 != 0 else -0.8)
-            c = round(o + delta, 5 if base < 10 else 2)
-            h = round(max(o, c) + step * 0.4, 5 if base < 10 else 2)
-            l = round(min(o, c) - step * 0.4, 5 if base < 10 else 2)
-            candles.append({"open": o, "high": h, "low": l, "close": c})
-            cur = c
-
-    closes = [c["close"] for c in candles]
-    highs = [c["high"] for c in candles]
-    lows = [c["low"] for c in candles]
-
-    last_price = closes[-1]
-    prev_price = closes[-2] if len(closes) > 1 else closes[0]
-    pct_change = round(((last_price - prev_price) / prev_price) * 100, 2)
-    digits = 5 if last_price < 10 else 2
-
-    resistance = round(max(highs[-20:]), digits)
-    support = round(min(lows[-20:]), digits)
-    rsi = calc_rsi(closes, 14)
-    adx = calc_adx(candles, 14)
-    ema9 = calc_ema(closes, 9)
-    ema21 = calc_ema(closes, 21)
-
-    macd_val = round(ema9[-1] - ema21[-1], digits + 1)
-    is_bullish = ema9[-1] >= ema21[-1]
-    direction = "CALL" if is_bullish else "PUT"
-
-    score = 72
-    if is_bullish and rsi < 62:
-        score += 9
-    elif not is_bullish and rsi > 38:
-        score += 9
-    if adx > 22:
-        score += 7
-    if (is_bullish and macd_val > 0) or (not is_bullish and macd_val < 0):
-        score += 5
-    if mode == "conservative":
-        score = min(96, max(78, score))
-    elif mode == "balanced":
-        score = min(93, max(74, score - 2))
-    else:
-        score = min(89, max(70, score - 5))
-
-    spread = round(max(abs(resistance - support) * 0.08, (0.00005 if digits == 5 else 0.02)), digits)
-    entry_low = round(last_price - spread, digits)
-    entry_high = round(last_price + spread, digits)
-    target = round(last_price + (spread * 3.5 if is_bullish else -spread * 3.5), digits)
-
-    return jsonify({
-        "pair": pair,
-        "source": source,
-        "market": "OTC" if "OTC" in pair else "LIVE",
-        "price": f"{last_price:.{digits}f}",
-        "change": f"{'+' if pct_change >= 0 else ''}{pct_change:.2f}%",
-        "is_up": pct_change >= 0,
-        "resistance": f"{resistance:.{digits}f}",
-        "support": f"{support:.{digits}f}",
-        "rsi": rsi,
-        "adx": adx,
-        "rsi_state": "ПЕРЕПРОДАН" if rsi < 40 else ("ПЕРЕКУПЛЕН" if rsi > 65 else "НОРМА"),
-        "macd_state": "БЫЧИЙ КРОСС" if macd_val >= 0 else "МЕДВЕЖИЙ КРОСС",
-        "volume_state": "ВЫСОКИЙ" if adx >= 22 else "СРЕДНИЙ",
-        "confidence": score,
-        "direction": direction,
-        "exp": tf_label.upper().replace("М", " МИН"),
-        "pattern": "ПРОБОЙ СОПРОТИВЛЕНИЯ • ТРЕНД UP" if is_bullish else "ОТБОЙ ОТ УРОВНЯ • ТРЕНД DOWN",
-        "entry": f"{entry_low:.{digits}f} - {entry_high:.{digits}f}",
-        "target": f"{target:.{digits}f}",
-        "candles": candles[-32:],
-        "ema9": [round(x, digits) for x in ema9[-32:]],
-        "ema21": [round(x, digits) for x in ema21[-32:]]
-    })
-
 @app.route("/api/scan", methods=["POST"])
 def scan_chart():
     data = request.get_json(silent=True) or {}
@@ -1449,13 +1365,19 @@ if bot:
         )
 
 def run_bot():
-    if bot:
-        bot.remove_webhook()
-        bot.infinity_polling(skip_pending=True)
+    if not bot:
+        return
+    time.sleep(3)
+    while True:
+        try:
+            bot.remove_webhook()
+            bot.infinity_polling(skip_pending=True, timeout=20, long_polling_timeout=20)
+        except Exception as e:
+            print("Polling retry:", e)
+            time.sleep(5)
 
 if __name__ == "__main__":
     if bot:
         threading.Thread(target=run_bot, daemon=True).start()
     port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port)
-
