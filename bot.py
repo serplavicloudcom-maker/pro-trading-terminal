@@ -278,11 +278,9 @@ def scan_chart():
             resp = gemini_client.models.generate_content(
                 model="gemini-2.5-flash-lite",
                 contents=[pil_img, prompt],
-                config={
-                    "response_mime_type": "application/json",
-                    "thinking_config": {"thinking_budget": 0}
-                }
+                config={"response_mime_type": "application/json"}
             )
+ 
 
             raw = resp.text.strip()
             s_idx = raw.find("{")
