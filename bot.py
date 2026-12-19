@@ -1227,7 +1227,8 @@ HTML_PAGE = r"""<!DOCTYPE html>
       };
       reader.readAsDataURL(file);
     }
-
+  }
+  
     loadTerminal();
   </script>
 </body>
