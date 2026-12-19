@@ -275,7 +275,7 @@ def scan_chart():
                 '"entry_x": 76, "entry_y": 52, "target_x": 91, "target_y": 26}'
             )
             
-                resp = gemini_client.models.generate_content(
+            resp = gemini_client.models.generate_content(
                     model="gemini-2.5-flash",
                     contents=[pil_img, prompt],
                     config={"response_mime_type": "application/json"}
