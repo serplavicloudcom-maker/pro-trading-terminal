@@ -1,6 +1,6 @@
-Flask
+flask
+gunicorn
 pyTelegramBotAPI
 requests
 google-genai
-gunicorn
-yfinance
+pillow
