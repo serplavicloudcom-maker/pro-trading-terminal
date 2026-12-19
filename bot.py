@@ -5,7 +5,7 @@ import time
 import random
 import hashlib
 import base64
-import threadingа
+import threading
 import requests
 import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
