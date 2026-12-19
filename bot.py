@@ -751,485 +751,449 @@ HTML_PAGE = r"""<!DOCTYPE html>
       <span>Индикаторы</span>
     </div>
   </div>
+<script>
+  if (window.Telegram && Telegram.WebApp) {
+    Telegram.WebApp.ready();
+    Telegram.WebApp.expand();
+  }
 
-  <script>
-    if (window.Telegram && Telegram.WebApp) {
-      Telegram.WebApp.ready();
-      Telegram.WebApp.expand();
+  let currentTf = "1м";
+  let currentMode = "conservative";
+  let lastSignalData = null;
+
+  function getHistory() {
+    try {
+      const raw = localStorage.getItem("ai_term_history");
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveHistory(arr) {
+    localStorage.setItem("ai_term_history", JSON.stringify(arr));
+    renderRealStats();
+  }
+
+  function recordSignal() {
+    if (!lastSignalData) return;
+    const hist = getHistory();
+    hist.unshift({
+      id: Date.now(),
+      pair: lastSignalData.pair,
+      tf: currentTf,
+      dir: lastSignalData.direction,
+      pattern: lastSignalData.direction === "CALL" ? "Пробой уровня" : "Отбой от уровня",
+      entry: lastSignalData.price,
+      target: lastSignalData.target,
+      status: "OPEN"
+    });
+    saveHistory(hist);
+    alert("Сигнал добавлен в реальную статистику!");
+  }
+
+  function setTradeResult(id, status) {
+    const hist = getHistory().map(item => item.id === id ? Object.assign({}, item, { status: status }) : item);
+    saveHistory(hist);
+  }
+
+  function clearHistory() {
+    if (confirm("Очистить всю реальную статистику сделок?")) {
+      saveHistory([]);
+    }
+  }
+
+  function renderRealStats() {
+    const hist = getHistory();
+    const total = hist.length;
+    const closed = hist.filter(x => x.status === "WIN" || x.status === "LOSS");
+    const wins = hist.filter(x => x.status === "WIN").length;
+    const losses = hist.filter(x => x.status === "LOSS").length;
+    const winrate = closed.length > 0 ? ((wins / closed.length) * 100).toFixed(1) : "0.0";
+
+    let streak = 0;
+    for (let i = 0; i < closed.length; i++) {
+      if (closed[i].status === "WIN") streak++;
+      else break;
     }
 
-    let currentTf = "1м";
-    let currentMode = "conservative";
-    let lastSignalData = null;
+    document.getElementById("statTotal").innerText = total;
+    document.getElementById("statWinrate").innerText = winrate + "%";
+    document.getElementById("statClosedSub").innerText = "закрытых: " + closed.length;
+    document.getElementById("statStreak").innerText = streak + " 🔥";
+    document.getElementById("accLine").innerText = "Реальный винрейт: " + winrate + "% • Сделок: " + total;
+    document.getElementById("statsFooterPill").innerText = "Обновлено: только что • Реальных сделок: " + total + " (" + wins + "+/" + losses + "-)";
 
-    function getHistory() {
-      try {
-        const raw = localStorage.getItem("ai_term_history");
-        return raw ? JSON.parse(raw) : [];
-      } catch (e) {
-        return [];
-      }
+    const basePairs = [
+      { pair: "EUR/USD", tag: "Пробой" },
+      { pair: "GBP/USD", tag: "Отбой" },
+      { pair: "USD/JPY", tag: "Тренд" },
+      { pair: "AUD/USD", tag: "Откат" }
+    ];
+    document.getElementById("pairRatingList").innerHTML = basePairs.map(bp => {
+      const pTrades = closed.filter(x => x.pair.startsWith(bp.pair));
+      const pWins = pTrades.filter(x => x.status === "WIN").length;
+      const pct = pTrades.length > 0 ? ((pWins / pTrades.length) * 100).toFixed(1) : "0.0";
+      return '<div class="pair-bar-item"><div class="pair-bar-top"><div>' + bp.pair + ' • ' + pct + '% <span class="mini-chip">' + bp.tag + ' (' + pTrades.length + ')</span></div><div style="color:var(--green);">' + pct + '%</div></div><div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div></div>';
+    }).join("");
+
+    const histEl = document.getElementById("historyList");
+    if (hist.length === 0) {
+      histEl.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:12px 0;">Пока 0 сигналов. Нажми «➕ Взять сигнал» в Терминале или загрузи фото в ОТС Скан.</div>';
+      return;
     }
 
-    function saveHistory(arr) {
-      localStorage.setItem("ai_term_history", JSON.stringify(arr));
-      renderRealStats();
+    histEl.innerHTML = hist.map(item => {
+      const isUp = item.dir === "CALL" || item.dir === "ВВЕРХ";
+      const rightHtml = item.status === "WIN"
+        ? '<span class="badge-plus">✔ ПЛЮС</span>'
+        : (item.status === "LOSS"
+          ? '<span class="badge-minus">✖ МИНУС</span>'
+          : '<div style="display:flex;gap:4px;"><button class="res-act win" onclick="setTradeResult(' + item.id + ', \'WIN\')">+ Плюс</button><button class="res-act loss" onclick="setTradeResult(' + item.id + ', \'LOSS\')">- Минус</button></div>');
+
+      return '<div class="hist-item"><div><div style="font-size:13px;font-weight:800;">' + item.pair + ' • ' + item.tf + '</div><div style="margin-top:4px;display:flex;gap:5px;align-items:center;"><span style="font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;background:' + (isUp ? 'rgba(0,224,142,0.14)' : 'rgba(255,77,94,0.14)') + ';color:' + (isUp ? '#00e08e' : '#ff4d5e') + ';">' + (isUp ? 'ВВЕРХ (CALL)' : 'ВНИЗ (PUT)') + '</span><span class="mini-chip">' + item.pattern + '</span></div></div><div style="text-align:right;">' + rightHtml + '<div style="font-size:11px;color:var(--muted);margin-top:5px;">' + item.entry + ' → ' + item.target + '</div></div></div>';
+    }).join("");
+  }
+
+  function switchTab(tab, el) {
+    document.querySelectorAll(".tab-page").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+    document.getElementById("tab-" + tab).classList.add("active");
+    el.classList.add("active");
+    const subs = {
+      terminal: "AI ТЕРМИНАЛ v2.4 • Pocket Option",
+      scan: "AI VISION СКАНЕР • ОТС АНАЛИЗ ПО ФОТО",
+      stats: "AI ТЕРМИНАЛ v2.4 • Pocket Option",
+      indicators: "AI ТЕРМИНАЛ v2.4 • Настройки стратегии"
+    };
+    document.getElementById("topSub").innerText = subs[tab];
+    if (tab === "stats") renderRealStats();
+  }
+
+  function setTf(tf, btn) {
+    currentTf = tf;
+    document.querySelectorAll(".tf-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    loadTerminal();
+  }
+
+  function setMode(mode, btn) {
+    currentMode = mode;
+    document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const desc = {
+      conservative: "Повышенная точность: только при совпадении 4+ индикаторов",
+      balanced: "Оптимальный баланс: совпадение 3+ индикаторов и тренда",
+      aggressive: "Максимум сигналов: быстрый вход по импульсу RSI + EMA"
+    };
+    document.getElementById("modeDesc").innerText = desc[mode];
+    saveConfig();
+    loadTerminal();
+  }
+
+  function toggleNewsGuard() {
+    const on = document.getElementById("newsToggle").checked;
+    document.getElementById("newsBanner").style.display = on ? "flex" : "none";
+    saveConfig();
+  }
+
+  function saveConfig() {
+    document.getElementById("cfgPill").innerText = "Конфигурация сохранена • AI ядро активно";
+  }
+
+  function drawCandles(canvasId, data, isScan) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.strokeStyle = "#16222c";
+    ctx.lineWidth = 1;
+    for (let x = 35; x < w; x += 45) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 25; y < h; y += 35) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+    const candles = data.candles;
+    const allPrices = candles.flatMap(c => [c.high, c.low]);
+    const minP = Math.min.apply(null, allPrices);
+    const maxP = Math.max.apply(null, allPrices);
+    const pad = (maxP - minP) * 0.22 || 0.0002;
+    const lo = minP - pad;
+    const hi = maxP + pad;
+    const toY = p => h - ((p - lo) / (hi - lo)) * (h - 24) - 12;
+
+    const resY = toY(parseFloat(data.resistance));
+    const supY = toY(parseFloat(data.support));
+
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = "#ff4d5e";
+    ctx.beginPath(); ctx.moveTo(10, resY); ctx.lineTo(w - 10, resY); ctx.stroke();
+    ctx.strokeStyle = "#00d2b8";
+    ctx.beginPath(); ctx.moveTo(10, supY); ctx.lineTo(w - 10, supY); ctx.stroke();
+    ctx.restore();
+
+    ctx.font = "bold 10px sans-serif";
+    ctx.fillStyle = "#ff6b7a";
+    ctx.fillText("Сопротивление " + data.resistance, w - 135, Math.max(14, resY - 5));
+    ctx.fillStyle = "#4fd1c5";
+    ctx.fillText("Поддержка " + data.support, w - 118, Math.min(h - 6, supY + 13));
+
+    const stepX = (w - 85) / candles.length;
+    candles.forEach((c, i) => {
+      const x = 14 + i * stepX;
+      const isBull = c.close >= c.open;
+      ctx.strokeStyle = isBull ? "#00e08e" : "#ff4d5e";
+      ctx.fillStyle = isBull ? "#00e08e" : "#ff4d5e";
+      ctx.beginPath(); ctx.moveTo(x + 3, toY(c.high)); ctx.lineTo(x + 3, toY(c.low)); ctx.stroke();
+      const top = toY(Math.max(c.open, c.close));
+      const bot = toY(Math.min(c.open, c.close));
+      ctx.fillRect(x, top, 6, Math.max(2, bot - top));
+    });
+
+    if (data.ema9 && data.ema21) {
+      [{ arr: data.ema9, color: "#00d2b8" }, { arr: data.ema21, color: "#a855f7" }].forEach(line => {
+        ctx.beginPath();
+        ctx.strokeStyle = line.color;
+        ctx.lineWidth = 1.6;
+        line.arr.forEach((val, idx) => {
+          const x = 17 + idx * stepX;
+          const y = toY(val);
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      });
     }
 
-    function recordSignal() {
-      if (!lastSignalData) return;
-      
-      
+    const lastX = 17 + (candles.length - 2) * stepX;
+    const lastY = toY(candles[candles.length - 2].low) + 14;
+    ctx.fillStyle = data.direction === "CALL" ? "#00e08e" : "#ff4d5e";
+    ctx.beginPath();
+    if (data.direction === "CALL") {
+      ctx.moveTo(lastX, lastY - 8); ctx.lineTo(lastX - 6, lastY + 4); ctx.lineTo(lastX + 6, lastY + 4);
+    } else {
+      ctx.moveTo(lastX, lastY + 4); ctx.lineTo(lastX - 6, lastY - 8); ctx.lineTo(lastX + 6, lastY - 8);
+    }
+    ctx.closePath();
+    ctx.fill();
 
-    function clearHistory() {
-      if (confirm("Очистить всю реальную статистику сделок?")) {
-        saveHistory([]);
-      }
+    if (isScan) {
+      ctx.fillStyle = "#4fd1c5";
+      ctx.font = "bold 10px sans-serif";
+      ctx.fillText("AI VISION ENGINE:", 16, 20);
+      ctx.fillText("ОЖИДАНИЕ СКРИНШОТА OTC", 16, 32);
+    } else {
+      const curY = toY(parseFloat(data.price));
+      ctx.fillStyle = "#1b2834";
+      ctx.fillRect(w - 64, curY - 9, 58, 18);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 10px sans-serif";
+    ctx.fillText(data.price, w - 60, curY + 3);
+  }
+}
+
+async function loadTerminal() {
+  const pair = document.getElementById("pairSelect").value;
+  document.getElementById("newsPair").innerText = pair.replace(" OTC", "");
+
+  try {
+    const res = await fetch("/api/analyze?pair=" + encodeURIComponent(pair) + "&tf=" + encodeURIComponent(currentTf) + "&mode=" + currentMode);
+    const d = await res.json();
+    lastSignalData = d;
+
+    document.getElementById("livePrice").innerText = d.price;
+    const chgEl = document.getElementById("liveChange");
+    chgEl.innerText = d.change;
+    chgEl.style.color = d.is_up ? "#00e08e" : "#ff4d5e";
+    document.getElementById("marketBadge").innerText = "● РЫНОК: " + d.market;
+
+    document.getElementById("confNum").innerText = d.confidence + "%";
+    const offset = 213.6 - (213.6 * d.confidence) / 100;
+    document.getElementById("confCircle").setAttribute("stroke-dashoffset", offset);
+    document.getElementById("confLabel").innerText = d.direction === "CALL" ? "УВЕРЕННЫЙ РОСТ" : "УВЕРЕННОЕ ПАДЕНИЕ";
+
+    document.getElementById("rsiTag").innerText = "RSI (" + d.rsi + ") • " + d.rsi_state;
+    document.getElementById("macdTag").innerText = "MACD • " + d.macd_state;
+    document.getElementById("volTag").innerText = "ADX (" + d.adx + ") • " + d.volume_state;
+
+    const isUp = d.direction === "CALL";
+    document.getElementById("recTitle").innerHTML = 'РЕКОМЕНДАЦИЯ: <span class="' + (isUp ? 'up' : 'down') + '">' + (isUp ? 'ВВЕРХ (CALL)' : 'ВНИЗ (PUT)') + '</span> • ЭКСПИРАЦИЯ: ' + d.exp;
+    document.getElementById("recPattern").innerText = "ПАТТЕРН: " + d.pattern;
+    document.getElementById("recLevels").innerText = "Вход: " + d.entry + " • Цель: " + d.target;
+    document.getElementById("engineNote").innerText = "Разработано на базе AI Quant Engine • Источник: " + d.source;
+
+    const nb = document.getElementById("newsBanner");
+    if (d.news_blocked) {
+      nb.style.borderColor = "#ff4d5e";
+      nb.style.background = "rgba(255, 77, 94, 0.12)";
+      nb.innerHTML = '<span>⚠️</span><div>ЭКОН. ФОН: <span style="color:#ff4d5e;font-weight:800;">' + d.news_text + '</span></div>';
+    } else {
+      nb.style.borderColor = "rgba(0, 210, 184, 0.35)";
+      nb.style.background = "rgba(0, 210, 184, 0.08)";
+      nb.innerHTML = '<span>🗓</span><div>ЭКОН. ФОН: <span class="hl">' + (d.news_text || ("СПОКОЙНЫЙ • НЕТ ВАЖНЫХ НОВОСТЕЙ (" + pair + ")")) + '</span></div>';
     }
 
-    function renderRealStats() {
-      const hist = getHistory();
-      const total = hist.length;
-      const closed = hist.filter(x => x.status === "WIN" || x.status === "LOSS");
-      const wins = hist.filter(x => x.status === "WIN").length;
-      const losses = hist.filter(x => x.status === "LOSS").length;
-      const winrate = closed.length > 0 ? ((wins / closed.length) * 100).toFixed(1) : "0.0";
+    drawCandles("liveChart", d, false);
+    drawCandles("scanCanvas", d, true);
+  } catch (err) {
+    console.error(err);
+  }
+  renderRealStats();
+}
 
-      let streak = 0;
-      for (let i = 0; i < closed.length; i++) {
-        if (closed[i].status === "WIN") streak++;
-        else break;
-      }
+async function handleImageUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const t0 = performance.now();
+  document.getElementById("scanStatusText").innerText = "⚡ AI VISION АНАЛИЗИРУЕТ ГРАФИК...";
 
-      document.getElementById("statTotal").innerText = total;
-      document.getElementById("statWinrate").innerText = winrate + "%";
-      document.getElementById("statClosedSub").innerText = "закрытых: " + closed.length;
-      document.getElementById("statStreak").innerText = streak + " 🔥";
-      document.getElementById("accLine").innerText = "Реальный винрейт: " + winrate + "% • Сделок: " + total;
-      document.getElementById("statsFooterPill").innerText = "Обновлено: только что • Реальных сделок: " + total + " (" + wins + "+/" + losses + "-)";
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = async () => {
+      const tmpCanvas = document.createElement("canvas");
+      const scale = Math.min(1, 850 / img.width);
+      tmpCanvas.width = Math.round(img.width * scale);
+      tmpCanvas.height = Math.round(img.height * scale);
+      tmpCanvas.getContext("2d").drawImage(img, 0, 0, tmpCanvas.width, tmpCanvas.height);
+      const fastBase64 = tmpCanvas.toDataURL("image/jpeg", 0.82);
 
-      const basePairs = [
-        { pair: "EUR/USD", tag: "Пробой" },
-        { pair: "GBP/USD", tag: "Отбой" },
-        { pair: "USD/JPY", tag: "Тренд" },
-        { pair: "AUD/USD", tag: "Откат" }
-      ];
-      const ratingEl = document.getElementById("pairRatingList");
-      ratingEl.innerHTML = basePairs.map(bp => {
-        const pTrades = closed.filter(x => x.pair.startsWith(bp.pair));
-        const pWins = pTrades.filter(x => x.status === "WIN").length;
-        const pct = pTrades.length > 0 ? ((pWins / pTrades.length) * 100).toFixed(1) : "0.0";
-        return '<div class="pair-bar-item">' +
-          '<div class="pair-bar-top">' +
-            '<div>' + bp.pair + ' • ' + pct + '% <span class="mini-chip">' + bp.tag + ' (' + pTrades.length + ')</span></div>' +
-            '<div style="color:var(--green);">' + pct + '%</div>' +
-          '</div>' +
-          '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
-        '</div>';
-      }).join("");
-
-      const histEl = document.getElementById("historyList");
-      if (hist.length === 0) {
-        histEl.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:12px 0;">Пока 0 сигналов. Нажми «➕ Взять сигнал» в Терминале или загрузи фото в ОТС Скан.</div>';
-        return;
-      }
-
-      histEl.innerHTML = hist.map(item => {
-        const isUp = item.dir === "CALL" || item.dir === "ВВЕРХ";
-        let rightHtml = "";
-        if (item.status === "WIN") {
-          rightHtml = '<span class="badge-plus">✔ ПЛЮС</span>';
-        } else if (item.status === "LOSS") {
-          rightHtml = '<span class="badge-minus">✖ МИНУС</span>';
-        } else {
-          rightHtml = '<div style="display:flex;gap:4px;">' +
-            '<button class="res-act win" onclick="setTradeResult(' + item.id + ', \'WIN\')">+ Плюс</button>' +
-            '<button class="res-act loss" onclick="setTradeResult(' + item.id + ', \'LOSS\')">- Минус</button>' +
-          '</div>';
-        }
-
-        return '<div class="hist-item">' +
-          '<div>' +
-            '<div style="font-size:13px;font-weight:800;">' + item.pair + ' • ' + item.tf + '</div>' +
-            '<div style="margin-top:4px;display:flex;gap:5px;align-items:center;">' +
-              '<span style="font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;background:' + (isUp ? 'rgba(0,224,142,0.14)' : 'rgba(255,77,94,0.14)') + ';color:' + (isUp ? '#00e08e' : '#ff4d5e') + ';">' +
-                (isUp ? 'ВВЕРХ (CALL)' : 'ВНИЗ (PUT)') +
-              '</span>' +
-              '<span class="mini-chip">' + item.pattern + '</span>' +
-            '</div>' +
-          '</div>' +
-          '<div style="text-align:right;">' +
-            rightHtml +
-            '<div style="font-size:11px;color:var(--muted);margin-top:5px;">' + item.entry + ' → ' + item.target + '</div>' +
-          '</div>' +
-        '</div>';
-      }).join("");
-    }
-
-    function switchTab(tab, el) {
-      document.querySelectorAll(".tab-page").forEach(p => p.classList.remove("active"));
-      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
-      document.getElementById("tab-" + tab).classList.add("active");
-      el.classList.add("active");
-
-      const subs = {
-        terminal: "AI ТЕРМИНАЛ v2.4 • Pocket Option",
-        scan: "AI VISION СКАНЕР • ОТС АНАЛИЗ ПО ФОТО",
-        stats: "AI ТЕРМИНАЛ v2.4 • Pocket Option",
-        indicators: "AI ТЕРМИНАЛ v2.4 • Настройки стратегии"
-      };
-      document.getElementById("topSub").innerText = subs[tab];
-      if (tab === "stats") renderRealStats();
-    }
-
-    function setTf(tf, btn) {
-      currentTf = tf;
-      document.querySelectorAll(".tf-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      loadTerminal();
-    }
-
-    function setMode(mode, btn) {
-      currentMode = mode;
-      document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      const desc = {
-        conservative: "Повышенная точность: только при совпадении 4+ индикаторов",
-        balanced: "Оптимальный баланс: совпадение 3+ индикаторов и тренда",
-        aggressive: "Максимум сигналов: быстрый вход по импульсу RSI + EMA"
-      };
-      document.getElementById("modeDesc").innerText = desc[mode];
-      saveConfig();
-      loadTerminal();
-    }
-
-    function toggleNewsGuard() {
-      const on = document.getElementById("newsToggle").checked;
-      document.getElementById("newsBanner").style.display = on ? "flex" : "none";
-      saveConfig();
-    }
-
-    function saveConfig() {
-      document.getElementById("cfgPill").innerText = "Конфигурация сохранена • AI ядро активно";
-    }
-
-    function drawCandles(canvasId, data, isScan) {
-      const canvas = document.getElementById(canvasId);
-      if (!canvas) return;
+      const canvas = document.getElementById("scanCanvas");
       const ctx = canvas.getContext("2d");
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
 
-      ctx.strokeStyle = "#16222c";
-      ctx.lineWidth = 1;
-      for (let x = 35; x < w; x += 45) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      let r;
+      try {
+        const resp = await fetch("/api/scan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: fastBase64 })
+        });
+        if (!resp.ok) throw new Error("Ошибка сервера " + resp.status);
+        r = await resp.json();
+      } catch (err) {
+        document.getElementById("scanStatusText").innerText = "❌ " + err.message;
+        e.target.value = "";
+        return;
       }
-      for (let y = 25; y < h; y += 35) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-      }
+      e.target.value = "";
 
-      const candles = data.candles;
-      const allPrices = candles.flatMap(c => [c.high, c.low]);
-      const minP = Math.min.apply(null, allPrices);
-      const maxP = Math.max.apply(null, allPrices);
-      const pad = (maxP - minP) * 0.22 || 0.0002;
-      const lo = minP - pad;
-      const hi = maxP + pad;
-      const toY = p => h - ((p - lo) / (hi - lo)) * (h - 24) - 12;
+      const sec = ((performance.now() - t0) / 1000).toFixed(1);
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
 
-      const resY = toY(parseFloat(data.resistance));
-      const supY = toY(parseFloat(data.support));
+      const toX = pct => (Math.max(4, Math.min(86, pct || 50)) / 100) * w;
+      const toY = pct => (Math.max(8, Math.min(90, pct || 50)) / 100) * h;
 
-      ctx.save();
-      ctx.setLineDash([4, 4]);
+      const ry1 = toY(r.res_y1 || 18);
+      const ry2 = Math.max(ry1 + 9, toY(r.res_y2 || 23));
+      ctx.fillStyle = "rgba(255, 77, 94, 0.20)";
+      ctx.fillRect(10, ry1, w - 62, ry2 - ry1);
       ctx.strokeStyle = "#ff4d5e";
-      ctx.beginPath(); ctx.moveTo(10, resY); ctx.lineTo(w - 10, resY); ctx.stroke();
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(10, ry1, w - 62, ry2 - ry1);
+      ctx.fillStyle = "#ff6b7a";
+      ctx.font = "bold 9.5px sans-serif";
+      ctx.fillText("СОПРОТИВЛЕНИЕ (MAX)", 15, Math.max(11, ry1 - 3));
 
+      const sy1 = toY(r.sup_y1 || 74);
+      const sy2 = Math.max(sy1 + 9, toY(r.sup_y2 || 79));
+      ctx.fillStyle = "rgba(0, 210, 184, 0.20)";
+      ctx.fillRect(10, sy1, w - 62, sy2 - sy1);
       ctx.strokeStyle = "#00d2b8";
-      ctx.beginPath(); ctx.moveTo(10, supY); ctx.lineTo(w - 10, supY); ctx.stroke();
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(10, sy1, w - 62, sy2 - sy1);
+      ctx.fillStyle = "#5eead4";
+      ctx.fillText("ПОДДЕРЖКА (MIN)", 15, Math.min(h - 4, sy2 + 11));
+
+      const tx1 = toX(r.trend_x1 || 12);
+      const ty1 = toY(r.trend_y1 || 75);
+      const tx2 = toX(r.trend_x2 || 80);
+      const ty2 = toY(r.trend_y2 || 36);
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(tx1, ty1);
+      ctx.lineTo(tx2, ty2);
+      ctx.stroke();
       ctx.restore();
 
-      ctx.font = "bold 10px sans-serif";
-      ctx.fillStyle = "#ff6b7a";
-      ctx.fillText("Сопротивление " + data.resistance, w - 135, Math.max(14, resY - 5));
-      ctx.fillStyle = "#4fd1c5";
-      ctx.fillText("Поддержка " + data.support, w - 118, Math.min(h - 6, supY + 13));
+      ctx.fillStyle = "#facc15";
+      ctx.font = "bold 9px sans-serif";
+      ctx.fillText("ЛИНИЯ ТРЕНДА", (tx1 + tx2) / 2 - 32, (ty1 + ty2) / 2 - 6);
 
-      const stepX = (w - 85) / candles.length;
-      candles.forEach((c, i) => {
-        const x = 14 + i * stepX;
-        const isBull = c.close >= c.open;
-        ctx.strokeStyle = isBull ? "#00e08e" : "#ff4d5e";
-        ctx.fillStyle = isBull ? "#00e08e" : "#ff4d5e";
-
-        ctx.beginPath();
-        ctx.moveTo(x + 3, toY(c.high));
-        ctx.lineTo(x + 3, toY(c.low));
-        ctx.stroke();
-
-        const top = toY(Math.max(c.open, c.close));
-        const bot = toY(Math.min(c.open, c.close));
-        ctx.fillRect(x, top, 6, Math.max(2, bot - top));
-      });
-
-      if (data.ema9 && data.ema21) {
-        [
-          { arr: data.ema9, color: "#00d2b8" },
-          { arr: data.ema21, color: "#a855f7" }
-        ].forEach(line => {
-          ctx.beginPath();
-          ctx.strokeStyle = line.color;
-          ctx.lineWidth = 1.6;
-          line.arr.forEach((val, idx) => {
-            const x = 17 + idx * stepX;
-            const y = toY(val);
-            if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-          });
-          ctx.stroke();
-        });
-      }
-
-      const lastX = 17 + (candles.length - 2) * stepX;
-      const lastY = toY(candles[candles.length - 2].low) + 14;
-      ctx.fillStyle = data.direction === "CALL" ? "#00e08e" : "#ff4d5e";
+      const ex = toX(r.entry_x || 80);
+      const ey = toY(r.entry_y || 38);
+      const isUp = r.direction === "ВВЕРХ";
+      ctx.fillStyle = isUp ? "#00e08e" : "#ff4d5e";
       ctx.beginPath();
-      if (data.direction === "CALL") {
-        ctx.moveTo(lastX, lastY - 8);
-        ctx.lineTo(lastX - 6, lastY + 4);
-        ctx.lineTo(lastX + 6, lastY + 4);
+      ctx.arc(ex, ey, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      if (isUp) {
+        ctx.moveTo(ex, ey - 22);
+        ctx.lineTo(ex - 7, ey - 9);
+        ctx.lineTo(ex + 7, ey - 9);
       } else {
-        ctx.moveTo(lastX, lastY + 4);
-        ctx.lineTo(lastX - 6, lastY - 8);
-        ctx.lineTo(lastX + 6, lastY - 8);
+        ctx.moveTo(ex, ey + 22);
+        ctx.lineTo(ex - 7, ey + 9);
+        ctx.lineTo(ex + 7, ey + 9);
       }
       ctx.closePath();
       ctx.fill();
 
-      if (isScan) {
-        ctx.fillStyle = "#4fd1c5";
-        ctx.font = "bold 10px sans-serif";
-        ctx.fillText("AI VISION ENGINE:", 16, 20);
-        ctx.fillText("ОЖИДАНИЕ СКРИНШОТА OTC", 16, 32);
-      } else {
-        const curY = toY(parseFloat(data.price));
-        ctx.fillStyle = "#1b2834";
-        ctx.fillRect(w - 64, curY - 9, 58, 18);
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 10px sans-serif";
-        ctx.fillText(data.price, w - 60, curY + 3);
+      const labelX = Math.max(12, Math.min(w - 135, ex - 65));
+      const labelY = isUp ? Math.max(18, ey - 40) : Math.min(h - 20, ey + 25);
+      ctx.fillStyle = "rgba(8, 13, 17, 0.88)";
+      ctx.fillRect(labelX, labelY, 122, 16);
+      ctx.fillStyle = isUp ? "#00e08e" : "#ff4d5e";
+      ctx.font = "bold 9.5px sans-serif";
+      ctx.fillText((isUp ? "▲ ВХОД ВВЕРХ " : "▼ ВХОД ВНИЗ ") + (r.exp || "10 МИН"), labelX + 5, labelY + 11);
+
+      document.getElementById("scanStatusText").innerText = "✔ РАЗМЕТКА ЗАВЕРШЕНА • АНАЛИЗ: " + sec + " СЕК";
+      document.getElementById("scanDirPill").innerText = (isUp ? "↑" : "↓") + " СТАТУС: ЗАХОДИТЬ (" + r.direction + " • " + (r.exp || "10 МИН") + ")";
+      document.getElementById("scanConfBadge").innerText = r.confidence + "%";
+      document.getElementById("scanConfTitle").innerText = r.confidence + "% УВЕРЕННЫЙ СИГНАЛ";
+      document.getElementById("scanMatchSub").innerText = "Совпадение паттерна: " + r.match;
+      document.getElementById("scanPatternTag").innerText = "ПАТТЕРН: " + r.pattern;
+      document.getElementById("scanTrendTag").innerText = "ТРЕНД: " + r.trend;
+
+      let reasonBox = document.getElementById("scanReasonBox");
+      if (!reasonBox) {
+        reasonBox = document.createElement("div");
+        reasonBox.id = "scanReasonBox";
+        reasonBox.style.cssText = "margin-top:10px;padding:9px 11px;border-radius:10px;background:#0b1218;border:1px solid #1d2c38;font-size:11.5px;line-height:1.45;color:#c7d5e0;";
+        document.getElementById("scanTrendTag").parentElement.parentElement.appendChild(reasonBox);
       }
-    }
+      reasonBox.innerHTML = "🧠 <b>Почему " + r.direction + " (" + (r.exp || "10 МИН") + "):</b> " + (r.reason || "Цена отбилась от уровня с подтверждением тренда.");
 
-    async function loadTerminal() {
-      const pair = document.getElementById("pairSelect").value;
-      document.getElementById("newsPair").innerText = pair.replace(" OTC", "");
+      const hist = getHistory();
+      hist.unshift({
+        id: Date.now(),
+        pair: r.pair || "OTC SCAN",
+        tf: (r.exp || "10 МИН").toLowerCase().replace(" мин", "м"),
+        dir: isUp ? "CALL" : "PUT",
+        pattern: "ОТС Скан • " + (r.pattern || "Паттерн"),
+        entry: r.entry || "1.08450",
+        target: r.target || "1.08485",
+        status: "OPEN"
+      });
+      saveHistory(hist);
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
 
-      try {
-        const res = await fetch("/api/analyze?pair=" + encodeURIComponent(pair) + "&tf=" + encodeURIComponent(currentTf) + "&mode=" + currentMode);
-        const d = await res.json();
-        lastSignalData = d;
+loadTerminal();
 
-        document.getElementById("livePrice").innerText = d.price;
-        const chgEl = document.getElementById("liveChange");
-        chgEl.innerText = d.change;
-        chgEl.style.color = d.is_up ? "#00e08e" : "#ff4d5e";
-        document.getElementById("marketBadge").innerText = "● РЫНОК: " + d.market;
-
-        document.getElementById("confNum").innerText = d.confidence + "%";
-        const offset = 213.6 - (213.6 * d.confidence) / 100;
-        document.getElementById("confCircle").setAttribute("stroke-dashoffset", offset);
-        document.getElementById("confLabel").innerText = d.direction === "CALL" ? "УВЕРЕННЫЙ РОСТ" : "УВЕРЕННОЕ ПАДЕНИЕ";
-
-        document.getElementById("rsiTag").innerText = "RSI (" + d.rsi + ") • " + d.rsi_state;
-        document.getElementById("macdTag").innerText = "MACD • " + d.macd_state;
-        document.getElementById("volTag").innerText = "ADX (" + d.adx + ") • " + d.volume_state;
-
-        const isUp = d.direction === "CALL";
-        document.getElementById("recTitle").innerHTML =
-          'РЕКОМЕНДАЦИЯ: <span class="' + (isUp ? 'up' : 'down') + '">' + (isUp ? 'ВВЕРХ (CALL)' : 'ВНИЗ (PUT)') + '</span> • ЭКСПИРАЦИЯ: ' + d.exp;
-        document.getElementById("recPattern").innerText = "ПАТТЕРН: " + d.pattern;
-        document.getElementById("recLevels").innerText = "Вход: " + d.entry + " • Цель: " + d.target;
-        document.getElementById("engineNote").innerText = "Разработано на базе AI Quant Engine • Источник: " + d.source;
-        const nb = document.getElementById("newsBanner");
-        if (d.news_blocked) {
-          nb.style.borderColor = "#ff4d5e";
-          nb.style.background = "rgba(255, 77, 94, 0.12)";
-          nb.innerHTML = '<span>⚠️</span><div>ЭКОН. ФОН: <span style="color:#ff4d5e;font-weight:800;">' + d.news_text + '</span></div>';
-        } else {
-          nb.style.borderColor = "rgba(0, 210, 184, 0.35)";
-          nb.style.background = "rgba(0, 210, 184, 0.08)";
-          nb.innerHTML = '<span>🗓</span><div>ЭКОН. ФОН: <span class="hl">' + d.news_text + '</span></div>';
-        }
-
-        drawCandles("liveChart", d, false);
-        drawCandles("scanCanvas", d, true);
-      } catch (err) {
-        console.error(err);
-      }
-      renderRealStats();
-    }
-    async function handleImageUpload(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const t0 = performance.now();
-      document.getElementById("scanStatusText").innerText = "⚡ AI VISION АНАЛИЗИРУЕТ ГРАФИК...";
-
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = async () => {
-          // Fast resize before upload for 2x faster AI response
-          const tmpCanvas = document.createElement("canvas");
-          const scale = Math.min(1, 850 / img.width);
-          tmpCanvas.width = Math.round(img.width * scale);
-          tmpCanvas.height = Math.round(img.height * scale);
-          tmpCanvas.getContext("2d").drawImage(img, 0, 0, tmpCanvas.width, tmpCanvas.height);
-          const fastBase64 = tmpCanvas.toDataURL("image/jpeg", 0.82);
-
-          const canvas = document.getElementById("scanCanvas");
-          const ctx = canvas.getContext("2d");
-          const w = canvas.width;
-          const h = canvas.height;
-          ctx.clearRect(0, 0, w, h);
-          ctx.drawImage(img, 0, 0, w, h);
-
-          let r;
-          try {
-            const resp = await fetch("/api/scan", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ image: fastBase64 })
-            });
-            if (!resp.ok) throw new Error("Сервер " + resp.status);
-            r = await resp.json();
-          } catch (err) {
-            document.getElementById("scanStatusText").innerText = "❌ " + err.message;
-            e.target.value = "";
-            return;
-          }
-          e.target.value = "";
- 
-          
-          const sec = ((performance.now() - t0) / 1000).toFixed(1);
-
-          ctx.clearRect(0, 0, w, h);
-          ctx.drawImage(img, 0, 0, w, h);
-
-          const toX = pct => (Math.max(4, Math.min(86, pct || 50)) / 100) * w;
-          const toY = pct => (Math.max(8, Math.min(90, pct || 50)) / 100) * h;
-
-          // 1. Resistance Zone (Neat horizontal band)
-          const ry1 = toY(r.res_y1 || 18);
-          const ry2 = Math.max(ry1 + 9, toY(r.res_y2 || 23));
-          ctx.fillStyle = "rgba(255, 77, 94, 0.20)";
-          ctx.fillRect(10, ry1, w - 62, ry2 - ry1);
-          ctx.strokeStyle = "#ff4d5e";
-          ctx.lineWidth = 1.4;
-          ctx.strokeRect(10, ry1, w - 62, ry2 - ry1);
-          ctx.fillStyle = "#ff6b7a";
-          ctx.font = "bold 9.5px sans-serif";
-          ctx.fillText("СОПРОТИВЛЕНИЕ (MAX)", 15, Math.max(11, ry1 - 3));
-
-          // 2. Support Zone (Neat horizontal band)
-          const sy1 = toY(r.sup_y1 || 74);
-          const sy2 = Math.max(sy1 + 9, toY(r.sup_y2 || 79));
-          ctx.fillStyle = "rgba(0, 210, 184, 0.20)";
-          ctx.fillRect(10, sy1, w - 62, sy2 - sy1);
-          ctx.strokeStyle = "#00d2b8";
-          ctx.lineWidth = 1.4;
-          ctx.strokeRect(10, sy1, w - 62, sy2 - sy1);
-          ctx.fillStyle = "#5eead4";
-          ctx.fillText("ПОДДЕРЖКА (MIN)", 15, Math.min(h - 4, sy2 + 11));
-
-          // 3. Trend Line + Label
-          const tx1 = toX(r.trend_x1 || 12);
-          const ty1 = toY(r.trend_y1 || 75);
-          const tx2 = toX(r.trend_x2 || 80);
-          const ty2 = toY(r.trend_y2 || 36);
-          ctx.save();
-          ctx.setLineDash([5, 4]);
-          ctx.strokeStyle = "#facc15";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(tx1, ty1);
-          ctx.lineTo(tx2, ty2);
-          ctx.stroke();
-          ctx.restore();
-
-          ctx.fillStyle = "#facc15";
-          ctx.font = "bold 9px sans-serif";
-          ctx.fillText("ЛИНИЯ ТРЕНДА", (tx1 + tx2) / 2 - 32, (ty1 + ty2) / 2 - 6);
-
-          // 4. Entry Marker & Arrow
-          const ex = toX(r.entry_x || 80);
-          const ey = toY(r.entry_y || 38);
-          const isUp = r.direction === "ВВЕРХ";
-          ctx.fillStyle = isUp ? "#00e08e" : "#ff4d5e";
-          ctx.beginPath();
-          ctx.arc(ex, ey, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.beginPath();
-          if (isUp) {
-            ctx.moveTo(ex, ey - 22);
-            ctx.lineTo(ex - 7, ey - 9);
-            ctx.lineTo(ex + 7, ey - 9);
-          } else {
-            ctx.moveTo(ex, ey + 22);
-            ctx.lineTo(ex - 7, ey + 9);
-            ctx.lineTo(ex + 7, ey + 9);
-          }
-          ctx.closePath();
-          ctx.fill();
-
-          const labelX = Math.max(12, Math.min(w - 135, ex - 65));
-          const labelY = isUp ? Math.max(18, ey - 40) : Math.min(h - 20, ey + 25);
-          ctx.fillStyle = "rgba(8, 13, 17, 0.88)";
-          ctx.fillRect(labelX, labelY, 122, 16);
-          ctx.fillStyle = isUp ? "#00e08e" : "#ff4d5e";
-          ctx.font = "bold 9.5px sans-serif";
-          ctx.fillText((isUp ? "▲ ВХОД ВВЕРХ " : "▼ ВХОД ВНИЗ ") + (r.exp || "10 МИН"), labelX + 5, labelY + 11);
-
-          // Update Card & Reason Block
-          document.getElementById("scanStatusText").innerText = "✔ РАЗМЕТКА ЗАВЕРШЕНА • АНАЛИЗ: " + sec + " СЕК";
-          document.getElementById("scanDirPill").innerText = (isUp ? "↑" : "↓") + " СТАТУС: ЗАХОДИТЬ (" + r.direction + " • " + (r.exp || "10 МИН") + ")";
-          document.getElementById("scanConfBadge").innerText = r.confidence + "%";
-          document.getElementById("scanConfTitle").innerText = r.confidence + "% УВЕРЕННЫЙ СИГНАЛ";
-          document.getElementById("scanMatchSub").innerText = "Совпадение паттерна: " + r.match;
-          document.getElementById("scanPatternTag").innerText = "ПАТТЕРН: " + r.pattern;
-          document.getElementById("scanTrendTag").innerText = "ТРЕНД: " + r.trend;
-
-          let reasonBox = document.getElementById("scanReasonBox");
-          if (!reasonBox) {
-            reasonBox = document.createElement("div");
-            reasonBox.id = "scanReasonBox";
-            reasonBox.style.cssText = "margin-top:10px;padding:9px 11px;border-radius:10px;background:#0b1218;border:1px solid #1d2c38;font-size:11.5px;line-height:1.45;color:#c7d5e0;";
-            document.getElementById("scanTrendTag").parentElement.parentElement.appendChild(reasonBox);
-          }
-          reasonBox.innerHTML = "🧠 <b>Почему " + r.direction + " (" + (r.exp || "10 МИН") + "):</b> " + (r.reason || "Цена отбилась от уровня с подтверждением тренда.");
-
-          const hist = getHistory();
-          hist.unshift({
-            id: Date.now(),
-            pair: r.pair || "OTC SCAN",
-            tf: (r.exp || "10 МИН").toLowerCase().replace(" мин", "м"),
-            dir: isUp ? "CALL" : "PUT",
-            pattern: "ОТС Скан • " + (r.pattern || "Паттерн"),
-            entry: r.entry || "1.08450",
-            target: r.target || "1.08485",
-            status: "OPEN"
-          });
-          saveHistory(hist);
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    }
-  }
-  
-    loadTerminal();
   </script>
 </body>
 </html>
