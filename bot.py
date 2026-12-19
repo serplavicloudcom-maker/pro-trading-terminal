@@ -1442,7 +1442,7 @@ def scan_chart():
         try:
             img_bytes = base64.b64decode(img_b64)
             pil_img = Image.open(io.BytesIO(img_bytes))
-                       prompt = (
+            prompt = (
                 "Ты элитный трейдер-аналитик бинарных опционов (Pocket Option) и эксперт по Price Action и Smart Money. "
                 "Анализируй скриншот графика с учетом рабочего таймфрейма свечей M1 (1 минута). "
                 "Подбери оптимальное время экспирации сделки строго в диапазоне от 5 до 20 минут "
