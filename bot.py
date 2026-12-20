@@ -25,6 +25,7 @@ gemini_client = genai.Client(api_key=GEMINI_KEY) if GEMINI_KEY else None
 
 TF_MAP = {"1м": "1min", "3м": "5min", "5м": "5min", "10м": "15min", "15м": "15min"}
 NEWS_CACHE = {"ts": 0, "events": []}
+H1_CACHE = {}
 
 def check_news_guard(pair):
     if "OTC" in pair:
@@ -96,6 +97,40 @@ def calc_adx(candles, period=14):
     mdi = 100 * (sum(minus_dm[-period:]) / period) / atr
     dx = 100 * abs(pdi - mdi) / (pdi + mdi) if (pdi + mdi) > 0 else 20.0
     return round(dx, 1)
+
+def calc_atr(candles, period=14):
+    if len(candles) < period + 1:
+        return 0.0
+    trs = []
+    for i in range(1, len(candles)):
+        h, l, pc = candles[i]["high"], candles[i]["low"], candles[i - 1]["close"]
+        trs.append(max(h - l, abs(h - pc), abs(l - pc)))
+    return sum(trs[-period:]) / period
+
+def get_h1_bias(clean_symbol):
+    if not TWELVE_KEY:
+        return "NEUTRAL"
+    now = time.time()
+    cached = H1_CACHE.get(clean_symbol)
+    if cached and now - cached["ts"] < 1800:
+        return cached["bias"]
+    try:
+        url = (
+            "https://twelvedata.com"
+            f"?symbol={clean_symbol}&interval=1h&outputsize=30&apikey={TWELVE_KEY}"
+        )
+        r = requests.get(url, timeout=6).json()
+        if "values" in r and len(r["values"]) >= 21:
+            closes = [float(x["close"]) for x in reversed(r["values"])]
+            e9 = calc_ema(closes, 9)[-1]
+            e21 = calc_ema(closes, 21)[-1]
+            bias = "UP" if e9 > e21 and closes[-1] > e21 else ("DOWN" if e9 < e21 and closes[-1] < e21 else "NEUTRAL")
+            H1_CACHE[clean_symbol] = {"ts": now, "bias": bias}
+            return bias
+    except Exception:
+        pass
+    return "NEUTRAL"
+
 @app.route("/")
 def index():
     return render_template("index.html")
@@ -165,40 +200,113 @@ def analyze():
     closes = [c["close"] for c in candles]
     highs = [c["high"] for c in candles]
     lows = [c["low"] for c in candles]
+    opens = [c["open"] for c in candles]
 
     last_price = closes[-1]
     prev_price = closes[-2] if len(closes) > 1 else closes[0]
     pct_change = round(((last_price - prev_price) / prev_price) * 100, 2)
     digits = 5 if last_price < 10 else 2
 
-    resistance = round(max(highs[-20:]), digits)
-    support = round(min(lows[-20:]), digits)
+    resistance = round(max(highs[-22:-1]), digits)
+    support = round(min(lows[-22:-1]), digits)
+    channel_h = max(resistance - support, 1e-6)
+
     rsi = calc_rsi(closes, 14)
     adx = calc_adx(candles, 14)
+    atr = calc_atr(candles, 14)
     ema9 = calc_ema(closes, 9)
     ema21 = calc_ema(closes, 21)
+    ema50 = calc_ema(closes, 50)
+    h1_bias = get_h1_bias(clean_symbol) if "OTC" not in pair else "NEUTRAL"
+
+    last_o, last_h, last_l, last_c = opens[-1], highs[-1], lows[-1], closes[-1]
+    prev_o, prev_c = opens[-2], closes[-2]
+    body = max(abs(last_c - last_o), 1e-6)
+    upper_wick = last_h - max(last_o, last_c)
+    lower_wick = min(last_o, last_c) - last_l
+
+    bull_pin = lower_wick >= body * 1.5 and lower_wick > upper_wick * 1.4
+    bear_pin = upper_wick >= body * 1.5 and upper_wick > lower_wick * 1.4
+    bull_engulf = (prev_c < prev_o) and (last_c > last_o) and (last_c >= prev_o)
+    bear_engulf = (prev_c > prev_o) and (last_c < last_o) and (last_c <= prev_o)
+    bull_sweep = (last_l < support) and (last_c > support)
+    bear_sweep = (last_h > resistance) and (last_c < resistance)
+
+    dist_sup = (last_c - support) / channel_h
+    dist_res = (resistance - last_c) / channel_h
+
+    up_pts = 50
+    dn_pts = 50
+    pattern_up = "ТРЕНД UP • ИМПУЛЬС"
+    pattern_dn = "ТРЕНД DOWN • ИМПУЛЬС"
+
+    if ema9[-1] > ema21[-1]:
+        up_pts += 12
+    else:
+        dn_pts += 12
+
+    if ema9[-1] > ema21[-1] > ema50[-1]:
+        up_pts += 8
+    elif ema9[-1] < ema21[-1] < ema50[-1]:
+        dn_pts += 8
+
+    if h1_bias == "UP":
+        up_pts += 10
+        dn_pts -= 8
+    elif h1_bias == "DOWN":
+        dn_pts += 10
+        up_pts -= 8
+
+    if bull_sweep:
+        up_pts += 22
+        pattern_up = "LIQUIDITY SWEEP • СНЯТИЕ СТОПОВ СНИЗУ"
+    elif dist_sup <= 0.18 and (bull_pin or bull_engulf):
+        up_pts += 18
+        pattern_up = "ОТБОЙ ОТ ПОДДЕРЖКИ + ПОДТВЕРЖДЕНИЕ"
+    elif ema9[-1] > ema21[-1] and abs(last_l - ema21[-1]) <= atr * 0.5 and last_c > ema21[-1]:
+        up_pts += 14
+        pattern_up = "КОРРЕКЦИЯ К EMA21 • ПРОДОЛЖЕНИЕ UP"
+
+    if bear_sweep:
+        dn_pts += 22
+        pattern_dn = "АПТРАСТ (SWEEP) • ЛОЖНЫЙ ПРОБОЙ ВВЕРХ"
+    elif dist_res <= 0.18 and (bear_pin or bear_engulf):
+        dn_pts += 18
+        pattern_dn = "ОТБОЙ ОТ СОПРОТИВЛЕНИЯ + ПИН-БАР"
+    elif ema9[-1] < ema21[-1] and abs(last_h - ema21[-1]) <= atr * 0.5 and last_c < ema21[-1]:
+        dn_pts += 14
+        pattern_dn = "ОТКАТ К EMA21 • ПРОДОЛЖЕНИЕ DOWN"
+
+    if rsi < 35:
+        up_pts += 10
+    elif rsi > 65:
+        dn_pts += 10
+
+    if adx > 23:
+        if up_pts > dn_pts:
+            up_pts += 6
+        else:
+            dn_pts += 6
+
+    is_bullish = up_pts >= dn_pts
+    direction = "CALL" if is_bullish else "PUT"
+    score = up_pts if is_bullish else dn_pts
+    pattern_text = pattern_up if is_bullish else pattern_dn
+
+    in_middle = (0.25 < dist_sup < 0.75) and not (bull_sweep or bear_sweep or bull_pin or bear_pin)
+    if in_middle:
+        score -= 14
+        pattern_text = "ЦЕНА В СЕРЕДИНЕ КАНАЛА • ЖДАТЬ УРОВЕНЬ"
+
+    if mode == "conservative":
+        score = min(96, max(54, score))
+    elif mode == "balanced":
+        score = min(94, max(56, score - 2))
+    else:
+        score = min(91, max(58, score - 4))
 
     macd_val = round(ema9[-1] - ema21[-1], digits + 1)
-    is_bullish = ema9[-1] >= ema21[-1]
-    direction = "CALL" if is_bullish else "PUT"
-
-    score = 73
-    if is_bullish and rsi < 64:
-        score += 8
-    elif not is_bullish and rsi > 36:
-        score += 8
-    if adx > 22:
-        score += 7
-    if (is_bullish and macd_val > 0) or (not is_bullish and macd_val < 0):
-        score += 5
-    if mode == "conservative":
-        score = min(96, max(72, score))
-    elif mode == "balanced":
-        score = min(93, max(70, score - 2))
-    else:
-        score = min(89, max(68, score - 4))
-
-    spread = round(max(abs(resistance - support) * 0.08, (0.00005 if digits == 5 else 0.02)), digits)
+    spread = round(max(channel_h * 0.08, (0.00005 if digits == 5 else 0.02)), digits)
     entry_low = round(last_price - spread, digits)
     entry_high = round(last_price + spread, digits)
     target = round(last_price + (spread * 3.5 if is_bullish else -spread * 3.5), digits)
@@ -215,13 +323,13 @@ def analyze():
         "support": f"{support:.{digits}f}",
         "rsi": rsi,
         "adx": adx,
-        "rsi_state": "ПЕРЕПРОДАН" if rsi < 40 else ("ПЕРЕКУПЛЕН" if rsi > 65 else "НОРМА"),
+        "rsi_state": "ПЕРЕПРОДАН" if rsi < 38 else ("ПЕРЕКУПЛЕН" if rsi > 62 else "НОРМА"),
         "macd_state": "БЫЧИЙ КРОСС" if macd_val >= 0 else "МЕДВЕЖИЙ КРОСС",
         "volume_state": "ВЫСОКИЙ" if adx >= 22 else "СРЕДНИЙ",
         "confidence": score,
         "direction": direction,
         "exp": tf_label.upper().replace("М", " МИН"),
-        "pattern": "ПРОБОЙ СОПРОТИВЛЕНИЯ • ТРЕНД UP" if is_bullish else "ОТБОЙ ОТ УРОВНЯ • ТРЕНД DOWN",
+        "pattern": pattern_text,
         "entry": f"{entry_low:.{digits}f} - {entry_high:.{digits}f}",
         "target": f"{target:.{digits}f}",
         "news_blocked": news_info["blocked"],
@@ -230,7 +338,6 @@ def analyze():
         "ema9": [round(x, digits) for x in ema9[-32:]],
         "ema21": [round(x, digits) for x in ema21[-32:]]
     })
-
 @app.route("/api/scan", methods=["POST"])
 def scan_chart():
     data = request.get_json(silent=True) or {}
